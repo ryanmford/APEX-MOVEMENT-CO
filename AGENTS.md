@@ -7,10 +7,10 @@ This file (`AGENTS.md`) is automatically read by the AI assistant at the start o
 
 ## Brand Voice & Copywriting
 * **Brand Name:** Always spell it as **APEX MOVEMENT**, Apex Movement, or simply APEX or Apex.
-* **Tone & Perspective:** Direct. Declarative. Minimalist. Treat the user as smart. Use "you" heavily. Avoid "I" or "we" when possible. Speak directly to the user's goals. 
+* **Tone & Perspective:** Direct. Declarative. Minimalist. Treat the user as smart. Use "you" heavily. Avoid "I" or "we" when possible. Speak directly to the user's goals.
 * **Structure & Punctuation:** Write in short sentences and paragraphs (1-3 sentences max). Use line breaks instead of commas. Land punchlines on strong, short nouns.
 * **Rhetorical Patterns:** Use clear contrasts (e.g., theory vs. practice, amateur vs. professional) and parallel structures. State uncomfortable truths about training and mastery directly.
-* **Banned Language:** NO jargon, NO cliches, and NO "cheesy" or "hustle-culture" marketing language. 
+* **Banned Language:** NO jargon, NO cliches, and NO "cheesy" or "hustle-culture" marketing language.
 * **Tactical Diplomacy:** When discussing our methods versus others, maintain "Professional Excellence." We operate quietly and effectively. Avoid rebellious or overly aggressive tropes; we are the standard-bearers, not the underdogs.
 
 ## Key Project Concepts
@@ -27,12 +27,12 @@ This file (`AGENTS.md`) is automatically read by the AI assistant at the start o
 
 ## Metadata & Content Conventions
 * **Educational Taxonomy:** Group stats, library resources, and curriculum logically by discipline, difficulty level, and progression stage.
-* **Structural Integrity:** Ensure that FAQs, Testimonials, and Project showcases are strictly categorized and easy to filter. 
+* **Structural Integrity:** Ensure that FAQs, Testimonials, and Project showcases are strictly categorized and easy to filter.
 
 ## Design & UI Guidelines
 * **Input Focus Zoom Prevention:** Never use font sizes smaller than 16px (e.g., `text-sm`, `text-[12px]`) on `<input>`, `<textarea>`, or `<select>` elements. iOS Safari automatically zooms out/in on any form element with a font size under 16px, which severely breaks layouts. Always force inputs to be at least `text-[16px]` or `text-base`.
 * **Aesthetic:** Minimalist, high-fidelity design. Professional, authoritative, and clean. Complexity happens by default; simplicity happens by design.
-* **Visual Integration:** Visuals break up text and reinforce the core points. They do not exist just to decorate. 
+* **Visual Integration:** Visuals break up text and reinforce the core points. They do not exist just to decorate.
 * **Media Proof:** Place a heavy, uncompromising emphasis on high-quality imagery and videos of actual world-class performers and coaches.
 * **Typography & Theming (Single Source of Truth):** Never hardcode font families on individual components. All fonts must be defined as variables (`--font-display`, `--font-sans`) in `src/index.css`. Components must only reference their structural role via Tailwind classes (e.g., `font-display`, `font-sans`). Maintain refined contrast, purposeful outlines, and clear hierarchical highlights.
 * **States & Loading:** Never flash blank screens or raw, unstyled data. Always default to loading states (Skeletons) during data fetch cycles and use polished empty states for null results so the UI never feels broken.
@@ -47,3 +47,29 @@ This file (`AGENTS.md`) is automatically read by the AI assistant at the start o
   * `/src/contexts`: React context providers.
   * `/src/data`: Static mock or localized app data.
 * **Data Flow & State:** Rely aggressively on simple React principles. Use `AppContext` for global UI state and keep local state scoped to its component. Avoid creating temporary local state for anything that affects the global interface.
+
+## Apex Ecosystem & Cross-App Sync Protocol
+**APEX MOVEMENT / HQ** is the parent anchor repo of the four sister apps in the Apex Ecosystem. Keep brand feel, UI ergonomics, performance standards, and bug fixes converging upward across all four repos while strictly preserving each app's domain boundaries.
+
+* **The 4 Public Sister Repositories & Ledger ID Prefixes:**
+  * `SKILL` — **Apex Skill Run** (`https://github.com/ryanmford/apexskillrun`)
+  * `SPEED` — **Apex Speed Run** (`https://github.com/ryanmford/apexspeedrun`)
+  * `APW` — **Apex Parkour World** (`https://github.com/ryanmford/apexparkourworld`)
+  * `HQ` — **Apex Movement / HQ** (`https://github.com/ryanmford/APEX-MOVEMENT-CO`) — *This repo*
+* **Shared Ecosystem Constitution (Hosted Here):**
+  * `/APEX_ECOSYSTEM.md` (`https://raw.githubusercontent.com/ryanmford/APEX-MOVEMENT-CO/main/APEX_ECOSYSTEM.md`)
+* **How to Read Sister Repos (Fast, Zero Rate-Limit, Zero Stale Cache):**
+  * Resolve live `main` commit SHAs via `git ls-remote --heads https://github.com/ryanmford/<repo>.git`, then fetch exact files from `https://raw.githubusercontent.com/ryanmford/<repo>/<SHA>/<path>`.
+  * For deep commit-history audits (catching unlogged fixes), use a shallow `git clone --depth 15` into `/tmp`.
+  * **Never** rely on `search_web` for code parity and avoid heavy `api.github.com` loops (60 req/hr unauthenticated cap).
+* **Trigger 1 — On-Demand Audit (`"apex sync check"` / `"cross-reference apex"`) or Before Major Shared-Primitive Refactors:**
+  * Fetch `UPGRADES.md` from the 3 sister repos.
+  * Compare sister upgrade IDs (`SKILL-###`, `SPEED-###`, `APW-###`) against local `/UPGRADES.md` (`## Synced / Skipped From Sister Apps`).
+  * Report unported items prioritized by impact (bugs/perf > UX ergonomics > visual polish). Fetch only the exact source files listed for approved items.
+* **Trigger 2 — Port-and-Elevate (Never Blindly Overwrite):**
+  * Diff incoming sister code against local files so local fixes and domain rules are never regressed.
+  * Never leak another app's domain terminology, scoring math, or heavy league infrastructure into this repo.
+  * If you improve a ported pattern further here, log a new `HQ-###` entry noting it is a v2 back-port for sister apps.
+  * Mark intentionally non-applicable sister items as `[N/A]` with a brief reason in local `/UPGRADES.md` so they are never re-suggested.
+* **Trigger 3 — Auto-Log Transferable Wins on Ship:**
+  * Whenever you complete a transferable bug fix, performance win, UX upgrade, or shared-component improvement in this repo, append a concise entry (`HQ-###`) to `/UPGRADES.md` before finishing the turn so hitting Publish immediately exposes it to all sister apps.
