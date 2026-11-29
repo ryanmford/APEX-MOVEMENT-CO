@@ -3,6 +3,7 @@ import { useLocation, useOutlet } from 'react-router-dom';
 import { Navigation } from '../components/Navigation';
 import { Footer } from '../components/Footer';
 import { ErrorBoundary } from '../components/ErrorBoundary';
+import { scrollIntoViewSafe } from '../lib/apex-utils';
 
 export default function RootLayout() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -14,7 +15,7 @@ export default function RootLayout() {
       const targetId = hash.replace('#', '');
       const el = document.getElementById(targetId);
       if (el) {
-        el.scrollIntoView({ behavior: 'smooth' });
+        scrollIntoViewSafe(el);
         return;
       }
     }

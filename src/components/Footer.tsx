@@ -5,16 +5,17 @@ import { useAppContext } from '../contexts/AppContext';
 import { CONFIG } from '../data';
 import { buildSisterAppUrl } from '../lib/apex-utils';
 import { ModalShell } from './ModalShell';
+import { InquiriesList } from './InquiriesList';
 
-type LegalModalType = 'about' | 'privacy' | 'terms' | null;
+type FooterModalType = 'about' | 'inquiries' | 'privacy' | 'terms' | null;
 
 export function Footer() {
   const { theme } = useAppContext();
-  const [activeModal, setActiveModal] = useState<LegalModalType>(null);
+  const [activeModal, setActiveModal] = useState<FooterModalType>(null);
   const handleClose = useCallback(() => setActiveModal(null), []);
 
   const modalContent: Record<
-    Exclude<LegalModalType, null>,
+    Exclude<FooterModalType, null>,
     { title: string; body: React.ReactNode }
   > = {
     about: {
@@ -32,6 +33,10 @@ export function Footer() {
           <p>Real environments. Measurable standards. Long-term mastery.</p>
         </div>
       ),
+    },
+    inquiries: {
+      title: 'Projects, Media & Inquiries',
+      body: <InquiriesList />,
     },
     privacy: {
       title: 'Privacy Policy',
@@ -139,6 +144,13 @@ export function Footer() {
               >
                 Merch
               </a>
+              <button
+                type="button"
+                onClick={() => setActiveModal('inquiries')}
+                className="min-h-[44px] hover:text-zinc-950 dark:hover:text-white transition-colors cursor-pointer"
+              >
+                Inquiries
+              </button>
               <button
                 type="button"
                 onClick={() => setActiveModal('about')}

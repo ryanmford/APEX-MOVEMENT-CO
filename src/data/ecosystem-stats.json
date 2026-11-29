@@ -1,0 +1,26 @@
+{
+  "syncedAt": "2026-11-29T20:38:00.000Z",
+  "apw": {
+    "players": 286,
+    "coaches": 13,
+    "setters": 162,
+    "spots": 344,
+    "clips": 1472,
+    "countries": 21,
+    "cities": 117
+  },
+  "speed": {
+    "players": 285,
+    "courses": 254,
+    "runs": 1278,
+    "countries": 22,
+    "cities": 115
+  },
+  "skill": {
+    "players": 17,
+    "challenges": 90,
+    "sends": 97,
+    "countries": 8,
+    "cities": 28
+  }
+}

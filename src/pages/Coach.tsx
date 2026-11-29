@@ -20,7 +20,8 @@ import {
   PROGRAM_MODULES,
   COACH_FAQS,
 } from '../data/coach';
-import { cn } from '../lib/apex-utils';
+import { useAppContext } from '../contexts/AppContext';
+import { buildSisterAppUrl, cn, scrollIntoViewSafe } from '../lib/apex-utils';
 import type { ProgramModule } from '../types';
 
 function ModuleIcon({ iconKey }: { iconKey: ProgramModule['iconKey'] }) {
@@ -42,17 +43,38 @@ function ModuleIcon({ iconKey }: { iconKey: ProgramModule['iconKey'] }) {
 }
 
 export default function Coach() {
+  const { theme } = useAppContext();
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
 
   const coachingModules = PROGRAM_MODULES.filter((m) => m.track === 'coaching');
   const businessModules = PROGRAM_MODULES.filter((m) => m.track === 'business');
+  const apwCoachesLedgerUrl = buildSisterAppUrl(CONFIG.links.apw, {
+    path: '/coaches',
+    theme,
+  });
 
   return (
-    <div className="w-full bg-[#fafafa] dark:bg-[#030303] text-zinc-950 dark:text-white transition-colors duration-200">
+    <div className="w-full bg-[#fafafa] dark:bg-[#030303] text-zinc-950 dark:text-white transition-colors duration-200 pt-14 sm:pt-16">
       <SEO route="coach" />
 
+      {/* Single-Source Cohort Announcement Strip (In-flow on /coach so global header stays at y=0) */}
+      <a
+        id="coach-cohort-banner"
+        href={CONFIG.calendlyLink}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label={CONFIG.cohort.bannerAria}
+        className="w-full min-h-[36px] flex items-center justify-center px-4 py-1.5 text-center font-mono text-[11px] sm:text-xs font-bold uppercase tracking-wider bg-amber-400 hover:bg-amber-300 transition-colors text-zinc-950"
+      >
+        <span className="hidden min-[480px]:inline truncate">{CONFIG.cohort.bannerFull}</span>
+        <span className="hidden min-[350px]:inline min-[480px]:hidden truncate">
+          {CONFIG.cohort.bannerMedium}
+        </span>
+        <span className="min-[350px]:hidden truncate">{CONFIG.cohort.bannerShort}</span>
+      </a>
+
       {/* Hero Section */}
-      <section className="relative pt-36 pb-20 sm:pt-44 sm:pb-28 px-4 sm:px-6 border-b border-zinc-200 dark:border-white/[0.08]">
+      <section className="relative pt-14 pb-20 sm:pt-20 sm:pb-28 px-4 sm:px-6 border-b border-zinc-200 dark:border-white/[0.08]">
         <div className="max-w-4xl mx-auto text-center">
           <p className="font-mono text-xs uppercase tracking-[0.18em] text-amber-700 dark:text-amber-400 mb-5 tabular-nums">
             Apex Method Mentorship · 3-Month Cohort · {CONFIG.cohort.nextCohort}
@@ -83,9 +105,7 @@ export default function Coach() {
 
             <button
               type="button"
-              onClick={() =>
-                document.getElementById('alumni')?.scrollIntoView({ behavior: 'smooth' })
-              }
+              onClick={() => scrollIntoViewSafe(document.getElementById('alumni'))}
               className="inline-flex w-full sm:w-auto items-center justify-center gap-2 min-h-[52px] px-6 rounded-xl border border-zinc-300 dark:border-white/15 text-zinc-900 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-white/[0.06] font-semibold text-sm transition-colors cursor-pointer whitespace-nowrap"
             >
               <span>See 350+ Alumni</span>
@@ -98,16 +118,27 @@ export default function Coach() {
       {/* Alumni Directory */}
       <section
         id="alumni"
-        className="py-16 sm:py-24 px-4 sm:px-6 border-b border-zinc-200 dark:border-white/[0.08] bg-zinc-50/70 dark:bg-white/[0.015] scroll-mt-24"
+        className="py-16 sm:py-24 px-4 sm:px-6 border-b border-zinc-200 dark:border-white/[0.08] bg-zinc-50/70 dark:bg-white/[0.015] scroll-mt-20"
       >
         <div className="max-w-6xl mx-auto">
-          <div className="max-w-2xl mx-auto text-center mb-12">
-            <p className="font-mono text-xs uppercase tracking-[0.16em] text-zinc-500 dark:text-zinc-400 mb-2 tabular-nums">
+          <div className="max-w-2xl mx-auto text-center mb-12 space-y-3">
+            <p className="font-mono text-xs uppercase tracking-[0.16em] text-zinc-500 dark:text-zinc-400 tabular-nums">
               Alumni Track Record
             </p>
             <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight">
               350+ coaches, gym owners, and educators trained since 2011
             </h2>
+            <div>
+              <a
+                href={apwCoachesLedgerUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 min-h-[44px] text-xs sm:text-sm font-medium text-amber-700 dark:text-amber-400 hover:underline"
+              >
+                <span>Verify certified coaches on the public APW Coach Ledger</span>
+                <ArrowUpRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              </a>
+            </div>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
@@ -190,8 +221,9 @@ export default function Coach() {
           <div className="md:col-span-5">
             <div className="aspect-[4/5] rounded-2xl overflow-hidden border border-zinc-200 dark:border-white/10 bg-zinc-200 dark:bg-zinc-900">
               <img
-                src="/ryanford.jpg"
-                alt="Ryan Ford, Apex Founder & Head Coach"
+                src="/ryanford.webp"
+                alt="Ryan Ford, Apex Founder and Head Coach"
+                referrerPolicy="no-referrer"
                 loading="lazy"
                 decoding="async"
                 className="w-full h-full object-cover"
@@ -264,7 +296,8 @@ export default function Coach() {
                 <div className="aspect-square w-full overflow-hidden bg-zinc-200 dark:bg-zinc-900">
                   <img
                     src={coach.image}
-                    alt={coach.name}
+                    alt={`${coach.name}, ${coach.role}`}
+                    referrerPolicy="no-referrer"
                     loading="lazy"
                     decoding="async"
                     className="w-full h-full object-cover object-top"
@@ -290,17 +323,28 @@ export default function Coach() {
       {/* Program Details */}
       <section className="py-20 sm:py-28 px-4 sm:px-6 border-b border-zinc-200 dark:border-white/[0.08] bg-zinc-50/70 dark:bg-white/[0.015]">
         <div className="max-w-6xl mx-auto">
-          <div className="max-w-2xl mb-14">
-            <p className="font-mono text-xs uppercase tracking-[0.16em] text-zinc-500 dark:text-zinc-400 mb-2">
-              Curriculum
-            </p>
-            <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-tight mb-3">
-              Inside the 3-month program
-            </h2>
-            <p className="text-base text-zinc-600 dark:text-zinc-400">
-              Not passive video courses—hands-on implementation across coaching craft and business
-              execution.
-            </p>
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-14">
+            <div className="max-w-2xl">
+              <p className="font-mono text-xs uppercase tracking-[0.16em] text-zinc-500 dark:text-zinc-400 mb-2">
+                Curriculum
+              </p>
+              <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-tight mb-3">
+                Inside the 3-month program
+              </h2>
+              <p className="text-base text-zinc-600 dark:text-zinc-400">
+                Not passive video courses—hands-on implementation across coaching craft and business
+                execution.
+              </p>
+            </div>
+            <a
+              href={apwCoachesLedgerUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-xl border border-zinc-200 dark:border-white/12 bg-white dark:bg-[#09090b] text-xs font-display font-bold uppercase tracking-wider text-zinc-950 dark:text-white hover:border-zinc-400 dark:hover:border-white/25 transition-colors whitespace-nowrap shrink-0 self-start md:self-auto"
+            >
+              <span>View 4-Track Cert Ledger</span>
+              <ArrowUpRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            </a>
           </div>
 
           <div className="mb-14">
@@ -368,11 +412,15 @@ export default function Coach() {
           <div className="divide-y divide-zinc-200 dark:divide-white/[0.08] border-y border-zinc-200 dark:border-white/[0.08]">
             {COACH_FAQS.map((faq, i) => {
               const isOpen = openFaqIndex === i;
+              const triggerId = `coach-faq-trigger-${i}`;
+              const panelId = `coach-faq-panel-${i}`;
               return (
                 <div key={faq.q}>
                   <button
+                    id={triggerId}
                     type="button"
                     aria-expanded={isOpen}
+                    aria-controls={panelId}
                     onClick={() => setOpenFaqIndex(isOpen ? null : i)}
                     className="w-full text-left py-5 flex items-center justify-between gap-4 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white rounded-lg"
                   >
@@ -387,11 +435,15 @@ export default function Coach() {
                       aria-hidden="true"
                     />
                   </button>
-                  {isOpen && (
-                    <div className="pb-5 text-sm sm:text-base leading-relaxed text-zinc-600 dark:text-zinc-300">
-                      {faq.a}
-                    </div>
-                  )}
+                  <div
+                    id={panelId}
+                    role="region"
+                    aria-labelledby={triggerId}
+                    hidden={!isOpen}
+                    className="pb-5 text-sm sm:text-base leading-relaxed text-zinc-600 dark:text-zinc-300"
+                  >
+                    {faq.a}
+                  </div>
                 </div>
               );
             })}

@@ -5,11 +5,18 @@ import {
   SITE_ORIGIN,
   CANONICAL_SAME_AS,
   buildOrganizationJsonLd,
+  buildWebSiteJsonLd,
+  buildEcosystemItemListJsonLd,
   buildCourseJsonLd,
+  buildFaqPageJsonLd,
   type RouteSeoMeta,
 } from '../src/lib/apex-utils';
+import { renderHqOgPng } from '../src/lib/hq-og';
+import { COACH_FAQS } from '../src/data/coach';
+import { CONFIG, ECOSYSTEM_STATS } from '../src/data';
 
 const DIST_DIR = path.resolve(process.cwd(), 'dist');
+const PUBLIC_DIR = path.resolve(process.cwd(), 'public');
 
 function escapeHtml(value: string): string {
   return value
@@ -88,12 +95,22 @@ function injectRouteMeta(
     `<meta name="twitter:image:alt" content="${escapeHtml(meta.imageAlt)}" />`,
   );
 
+  html = html.replace(/<meta\s+name="robots"\s+content="[^"]*"\s*\/?>\s*/gi, '');
+  if (meta.robots) {
+    html = html.replace(
+      '</head>',
+      `    <meta name="robots" content="${escapeHtml(meta.robots)}" />\n  </head>`,
+    );
+  }
+
   html = html.replace(/<script\s+type="application\/ld\+json">[\s\S]*?<\/script>\s*/gi, '');
   const ldTags = jsonLdScripts
     .map((schema) => `    <script type="application/ld+json">${JSON.stringify(schema)}</script>`)
     .join('\n');
 
-  html = html.replace('</head>', `${ldTags}\n  </head>`);
+  if (ldTags) {
+    html = html.replace('</head>', `${ldTags}\n  </head>`);
+  }
   return html;
 }
 
@@ -118,8 +135,16 @@ async function run() {
 
   const orgSchema = buildOrganizationJsonLd(CANONICAL_SAME_AS);
 
+  // Render crisp 1200x630 OpenGraph PNG cards for Home and Coach
+  const homeOgPng = renderHqOgPng('home', ECOSYSTEM_STATS, CONFIG.cohort.nextCohort);
+  const coachOgPng = renderHqOgPng('coach', ECOSYSTEM_STATS, CONFIG.cohort.nextCohort);
+
   // Home (/)
-  const homeHtml = injectRouteMeta(baseHtml, ROUTES_SEO.home, [orgSchema]);
+  const homeHtml = injectRouteMeta(baseHtml, ROUTES_SEO.home, [
+    orgSchema,
+    buildWebSiteJsonLd(),
+    buildEcosystemItemListJsonLd(),
+  ]);
   await fs.writeFile(indexPath, homeHtml, 'utf-8');
 
   // Coach (/coach)
@@ -128,22 +153,30 @@ async function run() {
   const coachHtml = injectRouteMeta(baseHtml, ROUTES_SEO.coach, [
     orgSchema,
     buildCourseJsonLd(ROUTES_SEO.coach.description, ROUTES_SEO.coach.canonicalUrl),
+    buildFaqPageJsonLd(COACH_FAQS),
   ]);
   await fs.writeFile(path.join(coachDir, 'index.html'), coachHtml, 'utf-8');
 
-  // SPA fallback 404.html, GitHub Pages .nojekyll, robots.txt, and sitemap.xml
+  // SPA fallback 404.html (with noindex), GitHub Pages .nojekyll, robots.txt, sitemap.xml, and OG cards
+  const notFoundHtml = injectRouteMeta(baseHtml, ROUTES_SEO.notFound, [orgSchema]);
   const sitemapXml = buildSitemapXml([ROUTES_SEO.home, ROUTES_SEO.coach]);
   const robotsTxt = buildRobotsTxt();
 
   await Promise.all([
     fs.rm(path.join(DIST_DIR, 'assets', 'aistudio'), { recursive: true, force: true }),
-    fs.writeFile(path.join(DIST_DIR, '404.html'), homeHtml, 'utf-8'),
+    fs.writeFile(path.join(DIST_DIR, 'og-home.png'), homeOgPng),
+    fs.writeFile(path.join(DIST_DIR, 'og-coach.png'), coachOgPng),
+    fs.writeFile(path.join(PUBLIC_DIR, 'og-home.png'), homeOgPng),
+    fs.writeFile(path.join(PUBLIC_DIR, 'og-coach.png'), coachOgPng),
+    fs.writeFile(path.join(DIST_DIR, '404.html'), notFoundHtml, 'utf-8'),
     fs.writeFile(path.join(DIST_DIR, '.nojekyll'), '', 'utf-8'),
     fs.writeFile(path.join(DIST_DIR, 'sitemap.xml'), sitemapXml, 'utf-8'),
     fs.writeFile(path.join(DIST_DIR, 'robots.txt'), robotsTxt, 'utf-8'),
   ]);
 
-  console.log('Prerendered static SEO assets: /, /coach, /404.html, /sitemap.xml, /robots.txt');
+  console.log(
+    'Prerendered static SEO assets: /, /coach, /404.html (noindex), /og-home.png, /og-coach.png, /sitemap.xml, /robots.txt',
+  );
 }
 
 run().catch((err) => {

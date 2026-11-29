@@ -3,6 +3,8 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches: ["main"]
+  schedule:
+    - cron: "0 6 * * *"
   workflow_dispatch:
 
 permissions:
@@ -31,13 +33,10 @@ jobs:
           cache: 'npm'
 
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --no-audit --no-fund || npm install --no-audit --no-fund
 
-      - name: Typecheck
-        run: npm run lint
-
-      - name: Run tests
-        run: npm test
+      - name: Quality gate (typecheck, lint, test)
+        run: npm run typecheck && npm run lint && npm test
 
       - name: Build & Prerender
         run: npm run build

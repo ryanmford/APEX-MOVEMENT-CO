@@ -1,6 +1,17 @@
 import React from 'react';
 import { Instagram, Youtube, Twitter } from 'lucide-react';
-import type { EcosystemApp, PortfolioProject } from '../types';
+import ecosystemStatsJson from './ecosystem-stats.json';
+import type {
+  EcosystemApp,
+  EcosystemPathwayStep,
+  EcosystemStatsSnapshot,
+  HeroClip,
+  PortfolioProject,
+} from '../types';
+
+export const ECOSYSTEM_STATS: EcosystemStatsSnapshot = ecosystemStatsJson;
+
+const fmt = (n: number) => n.toLocaleString('en-US');
 
 export const CONFIG = {
   brand: 'Apex Movement',
@@ -43,9 +54,24 @@ export const CONFIG = {
     },
   },
   socials: [
-    { key: 'instagram', label: 'Instagram', url: 'https://instagram.com/apexmovement', icon: <Instagram size={18} aria-hidden="true" /> },
-    { key: 'youtube', label: 'YouTube', url: 'https://youtube.com/apexmovement', icon: <Youtube size={18} aria-hidden="true" /> },
-    { key: 'x', label: 'X', url: 'https://x.com/apexmvmnt', icon: <Twitter size={18} aria-hidden="true" /> },
+    {
+      key: 'instagram',
+      label: 'Instagram',
+      url: 'https://instagram.com/apexmovement',
+      icon: <Instagram size={18} aria-hidden="true" />,
+    },
+    {
+      key: 'youtube',
+      label: 'YouTube',
+      url: 'https://youtube.com/apexmovement',
+      icon: <Youtube size={18} aria-hidden="true" />,
+    },
+    {
+      key: 'x',
+      label: 'X',
+      url: 'https://x.com/apexmvmnt',
+      icon: <Twitter size={18} aria-hidden="true" />,
+    },
   ],
 };
 
@@ -57,6 +83,36 @@ export const SAME_AS_URLS = [
   CONFIG.links.skillRun,
   CONFIG.links.apw,
   CONFIG.links.denver,
+];
+
+export const HERO_CLIPS: HeroClip[] = [
+  {
+    id: 'rooftop-run',
+    label: '01',
+    mp4: '/media/apex-hero-1.mp4',
+    poster: '/media/apex-hero-1.webp',
+    fallbackGif:
+      'https://assets.skool.com/f/0c9cb7a4934f4cb49036984b608de8ff/6b32f8106414469b8c5a2912216ab78df1df0c5669fb463fbd4018a2d95142a2.gif',
+    alt: 'Apex athlete moving across rooftop architecture',
+  },
+  {
+    id: 'stride-flow',
+    label: '02',
+    mp4: '/media/apex-hero-2.mp4',
+    poster: '/media/apex-hero-2.webp',
+    fallbackGif:
+      'https://assets.skool.com/f/0c9cb7a4934f4cb49036984b608de8ff/7e442be4b6c24198a081b90338bc2f839dec9e3bd2354297a58e085da53ebacf.gif',
+    alt: 'Apex athlete striding through an outdoor urban line',
+  },
+  {
+    id: 'aerial-flip',
+    label: '03',
+    mp4: '/media/apex-hero-3.mp4',
+    poster: '/media/apex-hero-3.webp',
+    fallbackGif:
+      'https://assets.skool.com/f/0c9cb7a4934f4cb49036984b608de8ff/5f256ddb9a5f4b9cb26db788a3bf0d30dd408047109545d8844ae7bc46cbefca.gif',
+    alt: 'Apex athlete executing a flip over concrete ruins',
+  },
 ];
 
 export const ECOSYSTEM_APPS: EcosystemApp[] = [
@@ -74,7 +130,7 @@ export const ECOSYSTEM_APPS: EcosystemApp[] = [
     id: 'apw',
     name: 'APEX PARKOUR WORLD',
     shortName: 'APW',
-    tagline: 'Global player belts (0–100+) & coach cert ledger',
+    tagline: 'Open Level-Up System (0–100+), spot map & coach cert ledger',
     url: CONFIG.links.apw,
     accent: 'neutral',
     supportsThemeParam: true,
@@ -83,7 +139,7 @@ export const ECOSYSTEM_APPS: EcosystemApp[] = [
     id: 'speed',
     name: 'APEX SPEED RUN',
     shortName: 'Speed Run',
-    tagline: 'Timed speed courses, splits & global spot map',
+    tagline: 'Timed speed courses, LQ rankings & global spot map',
     url: CONFIG.links.speedRun,
     accent: 'blue',
     supportsThemeParam: true,
@@ -106,13 +162,20 @@ export const PORTFOLIO_APPS: PortfolioProject[] = [
     category: 'Global Ledger',
     title: 'Apex Parkour World',
     summary:
-      'One public progression record for parkour players and coaches. Tracks Speed, Skill, and Style belts from 0 to 100+, Foundations proofs, and 4-track coaching certifications.',
-    meta: 'Belts 0–100+ · Certs 0–400 · Open Record',
+      'One public progression record for parkour players, course setters, and coaches. Tracks the Level-Up System (0–100+) across Speed, Skill, and Style, Foundations proofs, a unified global spot map, and 4-track coaching certifications.',
+    meta: 'Level-Up System 0–100+ · Certs 0–400 · Unified Spot Map',
+    statsLine: `${fmt(ECOSYSTEM_STATS.apw.players)} players · ${fmt(ECOSYSTEM_STATS.apw.spots)} spots · ${fmt(ECOSYSTEM_STATS.apw.clips)} clips · ${fmt(ECOSYSTEM_STATS.apw.setters)} setters`,
     ctaLabel: 'Open Ledger',
     href: CONFIG.links.apw,
     accent: 'neutral',
     supportsThemeParam: true,
     featured: true,
+    deepLinks: [
+      { label: 'Players', path: '/players' },
+      { label: 'Spot Map', path: '/map' },
+      { label: 'Coach Certs', path: '/coaches' },
+      { label: 'Hall of Fame', path: '/hof' },
+    ],
   },
   {
     id: 'speed',
@@ -122,10 +185,16 @@ export const PORTFOLIO_APPS: PortfolioProject[] = [
     summary:
       'Finding the fastest humans in real environments. Standardized outdoor time trials, Locomotive Quotient rankings, and an interactive world course map.',
     meta: 'Timed Courses · LQ Math · World Map',
+    statsLine: `${fmt(ECOSYSTEM_STATS.speed.courses)} courses · ${fmt(ECOSYSTEM_STATS.speed.runs)} runs · ${fmt(ECOSYSTEM_STATS.speed.countries)} countries`,
     ctaLabel: 'Play Speed Run',
     href: CONFIG.links.speedRun,
     accent: 'blue',
     supportsThemeParam: true,
+    deepLinks: [
+      { label: 'Course Map', path: '/courses' },
+      { label: 'Rankings', path: '/rankings' },
+      { label: 'Hall of Fame', path: '/hof' },
+    ],
   },
   {
     id: 'skill',
@@ -135,10 +204,62 @@ export const PORTFOLIO_APPS: PortfolioProject[] = [
     summary:
       'Technical movement progression from foundational lines to world-class sends. 5-tier LVL 1–100 difficulty scale, verified video proofs, and community setters.',
     meta: 'LVL 1–100 · Verified Sends · Spot Directory',
+    statsLine: `${fmt(ECOSYSTEM_STATS.skill.challenges)} challenges · ${fmt(ECOSYSTEM_STATS.skill.sends)} sends · ${fmt(ECOSYSTEM_STATS.skill.countries)} countries`,
     ctaLabel: 'Play Skill Run',
     href: CONFIG.links.skillRun,
     accent: 'violet',
     supportsThemeParam: true,
+    deepLinks: [
+      { label: 'Challenges', path: '/challenges' },
+      { label: 'Rankings', path: '/rankings' },
+      { label: 'Hall of Fame', path: '/hof' },
+    ],
+  },
+];
+
+export const ECOSYSTEM_PATHWAY: EcosystemPathwayStep[] = [
+  {
+    step: '01',
+    verb: 'Train',
+    title: 'Build foundations',
+    summary:
+      'Learn physics-based movement progressions, strength protocols, and Foundations benchmarks online or in Denver.',
+    destinationLabel: 'Parkour Skool',
+    href: CONFIG.skoolLink,
+    accent: 'neutral',
+  },
+  {
+    step: '02',
+    verb: 'Compete',
+    title: 'Test on real spots',
+    summary:
+      'Run standardized outdoor time trials on Speed Run or send LVL 1–100 technical challenges on Skill Run.',
+    destinationLabel: 'Speed & Skill Run',
+    href: CONFIG.links.speedRun,
+    supportsThemeParam: true,
+    accent: 'blue',
+  },
+  {
+    step: '03',
+    verb: 'Record',
+    title: 'Level up on the ledger',
+    summary:
+      'Every verified clip builds your permanent Level-Up System profile across Speed, Skill, Style, and Setting.',
+    destinationLabel: 'Apex Parkour World',
+    href: CONFIG.links.apw,
+    supportsThemeParam: true,
+    accent: 'violet',
+  },
+  {
+    step: '04',
+    verb: 'Coach',
+    title: 'Turn craft into a career',
+    summary:
+      'Earn USPK-accredited certifications and build a sustainable coaching practice in the 3-month mentorship.',
+    destinationLabel: 'Coach Mentorship',
+    href: '/coach',
+    internal: true,
+    accent: 'amber',
   },
 ];
 
@@ -203,5 +324,36 @@ export const PORTFOLIO_RESOURCES = [
     meta: '100k+ Subscribers · YouTube',
     href: 'https://youtube.com/apexmovement',
     ctaLabel: 'Watch YouTube',
+  },
+];
+
+export const INQUIRY_CHANNELS = [
+  {
+    title: 'Coach Mentorship & Certification',
+    detail: 'Apply for the next 3-month cohort or book an intro call with our coaching team.',
+    ctaLabel: 'Book Intro Call',
+    href: CONFIG.calendlyLink,
+    external: true,
+  },
+  {
+    title: 'Facility, Classes & Private Events',
+    detail: 'In-person classes, camps, and facility bookings at our original Denver gym.',
+    ctaLabel: 'Visit Apex Denver',
+    href: CONFIG.links.denver,
+    external: true,
+  },
+  {
+    title: 'Online Training & Foundations Support',
+    detail: 'Training feedback, curriculum questions, and Foundations verification inside Skool.',
+    ctaLabel: 'Open Parkour Skool',
+    href: CONFIG.skoolLink,
+    external: true,
+  },
+  {
+    title: 'Commercial, Stunt, Media & Partnerships',
+    detail: 'Production inquiries, brand collaborations, and press requests via our official channels.',
+    ctaLabel: 'Message @apexmovement',
+    href: 'https://instagram.com/apexmovement',
+    external: true,
   },
 ];

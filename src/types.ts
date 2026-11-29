@@ -11,6 +11,20 @@ export interface EcosystemApp {
   supportsThemeParam?: boolean;
 }
 
+export interface ProjectDeepLink {
+  label: string;
+  path: string;
+}
+
+export interface HeroClip {
+  id: string;
+  label: string;
+  mp4: string;
+  poster: string;
+  fallbackGif: string;
+  alt: string;
+}
+
 export interface PortfolioProject {
   id: string;
   index: string;
@@ -18,12 +32,53 @@ export interface PortfolioProject {
   title: string;
   summary: string;
   meta: string;
+  statsLine?: string;
   ctaLabel: string;
   href: string;
   internal?: boolean;
   accent: EcosystemAccent;
   supportsThemeParam?: boolean;
   featured?: boolean;
+  deepLinks?: ProjectDeepLink[];
+}
+
+export interface EcosystemPathwayStep {
+  step: string;
+  verb: string;
+  title: string;
+  summary: string;
+  destinationLabel: string;
+  href: string;
+  internal?: boolean;
+  supportsThemeParam?: boolean;
+  accent: EcosystemAccent;
+}
+
+export interface EcosystemStatsSnapshot {
+  syncedAt: string;
+  apw: {
+    players: number;
+    coaches: number;
+    setters: number;
+    spots: number;
+    clips: number;
+    countries: number;
+    cities: number;
+  };
+  speed: {
+    players: number;
+    courses: number;
+    runs: number;
+    countries: number;
+    cities: number;
+  };
+  skill: {
+    players: number;
+    challenges: number;
+    sends: number;
+    countries: number;
+    cities: number;
+  };
 }
 
 export interface CoachAlumni {

@@ -14,7 +14,12 @@ import { useAppContext } from '../contexts/AppContext';
 import { useScroll } from '../hooks/useScroll';
 import { useModalBehavior } from '../hooks/useModalBehavior';
 import { CONFIG, ECOSYSTEM_APPS } from '../data';
-import { buildSisterAppUrl, cn } from '../lib/apex-utils';
+import {
+  buildSisterAppUrl,
+  cn,
+  scrollIntoViewSafe,
+  scrollToTopSafe,
+} from '../lib/apex-utils';
 import type { EcosystemAccent } from '../types';
 
 interface NavigationProps {
@@ -35,7 +40,19 @@ export function Navigation({ isMenuOpen, setIsMenuOpen }: NavigationProps) {
   const location = useLocation();
   const navigate = useNavigate();
 
-  const [switcherOpen, setSwitcherOpen] = useState(false);
+  const routeKey = `${location.pathname}${location.hash}`;
+  const [openedForRoute, setOpenedForRoute] = useState<string | null>(null);
+  const switcherOpen = openedForRoute === routeKey;
+  const setSwitcherOpen = useCallback(
+    (next: boolean | ((prev: boolean) => boolean)) => {
+      setOpenedForRoute((prev) => {
+        const wasOpen = prev === routeKey;
+        const shouldOpen = typeof next === 'function' ? next(wasOpen) : next;
+        return shouldOpen ? routeKey : null;
+      });
+    },
+    [routeKey],
+  );
   const switcherRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -47,13 +64,9 @@ export function Navigation({ isMenuOpen, setIsMenuOpen }: NavigationProps) {
   useModalBehavior(isMenuOpen, closeDrawer, drawerRef);
 
   useEffect(() => {
-    setSwitcherOpen(false);
-  }, [location.pathname, location.hash]);
-
-  useEffect(() => {
     if (!switcherOpen) return;
 
-    const handlePointerDown = (e: MouseEvent) => {
+    const handlePointerDown = (e: PointerEvent) => {
       if (switcherRef.current && !switcherRef.current.contains(e.target as Node)) {
         setSwitcherOpen(false);
       }
@@ -87,13 +100,13 @@ export function Navigation({ isMenuOpen, setIsMenuOpen }: NavigationProps) {
       }
     };
 
-    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('pointerdown', handlePointerDown);
     document.addEventListener('keydown', handleKeyDown);
     return () => {
-      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('pointerdown', handlePointerDown);
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [switcherOpen]);
+  }, [switcherOpen, setSwitcherOpen]);
 
   const handleNav = useCallback(
     (path: string, hash?: string) => {
@@ -101,19 +114,19 @@ export function Navigation({ isMenuOpen, setIsMenuOpen }: NavigationProps) {
       setSwitcherOpen(false);
       if (hash) {
         if (location.pathname === '/') {
-          document.getElementById(hash)?.scrollIntoView({ behavior: 'smooth' });
+          scrollIntoViewSafe(document.getElementById(hash));
         } else {
           navigate(`/#${hash}`);
         }
         return;
       }
       if (path === location.pathname) {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        scrollToTopSafe();
       } else {
         navigate(path);
       }
     },
-    [location.pathname, navigate, setIsMenuOpen],
+    [location.pathname, navigate, setIsMenuOpen, setSwitcherOpen],
   );
 
   const navLinks = useMemo(
@@ -150,33 +163,18 @@ export function Navigation({ isMenuOpen, setIsMenuOpen }: NavigationProps) {
 
   return (
     <>
-      {/* Single-Source Cohort Announcement Bar (CONFIG.cohort) */}
-      <button
-        id="top-cohort-banner"
-        type="button"
-        onClick={() => handleNav('/coach')}
-        aria-label={CONFIG.cohort.bannerAria}
-        className="fixed top-0 inset-x-0 w-full z-[310] h-[30px] md:h-[32px] flex items-center justify-center px-3 text-center font-mono text-[10px] min-[360px]:text-[11px] sm:text-xs font-bold uppercase tracking-wider whitespace-nowrap overflow-hidden bg-amber-400 hover:bg-amber-300 transition-colors cursor-pointer text-zinc-950 select-none"
-      >
-        <span className="hidden min-[480px]:inline truncate">{CONFIG.cohort.bannerFull}</span>
-        <span className="hidden min-[350px]:inline min-[480px]:hidden truncate">
-          {CONFIG.cohort.bannerMedium}
-        </span>
-        <span className="min-[350px]:hidden truncate">{CONFIG.cohort.bannerShort}</span>
-      </button>
-
-      {/* Main 3-Zone Top Bar */}
+      {/* Main 3-Zone Top Bar — Solo y=0 aligned symmetrically across all 4 Apex apps */}
       <header
         className={cn(
-          'fixed top-[30px] md:top-[32px] inset-x-0 w-full z-[300] transition-colors duration-200 border-b',
+          'fixed top-0 inset-x-0 w-full z-[300] pt-[var(--safe-top)] transition-colors duration-200 border-b',
           scrolled || currentView !== 'home'
-            ? 'bg-white/90 dark:bg-[#030303]/88 backdrop-blur-xl border-zinc-200/90 dark:border-white/[0.08]'
-            : 'bg-white/65 dark:bg-[#030303]/65 backdrop-blur-md border-zinc-200/50 dark:border-white/[0.05]',
+            ? 'bg-white/92 dark:bg-[#030303]/90 backdrop-blur-xl border-zinc-200/90 dark:border-white/[0.08]'
+            : 'bg-white/75 dark:bg-[#030303]/75 backdrop-blur-md border-zinc-200/60 dark:border-white/[0.06]',
         )}
       >
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-4 lg:gap-8">
           {/* Zone 1: Brand Wordmark + 4-App Apex Network Switcher */}
-          <div ref={switcherRef} className="relative flex items-center gap-1 shrink-0">
+          <div ref={switcherRef} className="relative flex items-center gap-1.5 shrink-0">
             <Link
               to="/"
               onClick={(e) => {
@@ -201,10 +199,24 @@ export function Navigation({ isMenuOpen, setIsMenuOpen }: NavigationProps) {
               ref={triggerRef}
               type="button"
               onClick={() => setSwitcherOpen((open) => !open)}
+              onKeyDown={(e) => {
+                if (e.key === 'ArrowDown' && !switcherOpen) {
+                  e.preventDefault();
+                  setSwitcherOpen(true);
+                  window.requestAnimationFrame(() => {
+                    menuRef.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+                  });
+                }
+              }}
               aria-label="Switch Apex Ecosystem app"
               aria-expanded={switcherOpen}
               aria-haspopup="menu"
-              className="min-w-[44px] min-h-[44px] rounded-xl inline-flex items-center justify-center text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-white/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
+              className={cn(
+                'min-w-[44px] min-h-[44px] rounded-xl inline-flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white',
+                switcherOpen
+                  ? 'bg-zinc-100 dark:bg-white/10 text-zinc-950 dark:text-white'
+                  : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-white/10',
+              )}
             >
               <ChevronDown
                 className={cn(
@@ -340,7 +352,7 @@ export function Navigation({ isMenuOpen, setIsMenuOpen }: NavigationProps) {
             )}
           </nav>
 
-          {/* Zone 3: Theme Toggle + Single Primary CTA + Mobile Menu */}
+          {/* Zone 3: Primary CTA + Theme Toggle + Mobile Menu */}
           <div className="flex items-center gap-2 shrink-0">
             <a
               href={CONFIG.skoolLink}
@@ -385,9 +397,9 @@ export function Navigation({ isMenuOpen, setIsMenuOpen }: NavigationProps) {
           aria-modal="true"
           aria-label="Mobile Navigation"
           tabIndex={-1}
-          className="fixed inset-0 z-[400] bg-white dark:bg-[#030303] text-zinc-950 dark:text-white flex flex-col pt-[calc(1.25rem+var(--safe-top))] pb-[calc(1.5rem+var(--safe-bottom))] px-6 overflow-y-auto focus:outline-none"
+          className="fixed inset-0 z-[400] bg-white dark:bg-[#030303] text-zinc-950 dark:text-white flex flex-col pt-[calc(0.75rem+var(--safe-top))] pb-[calc(1rem+var(--safe-bottom))] px-5 overflow-y-auto focus:outline-none"
         >
-          <div className="flex items-center justify-between pb-6 border-b border-zinc-200 dark:border-white/10 shrink-0">
+          <div className="flex items-center justify-between pb-3.5 border-b border-zinc-200 dark:border-white/10 shrink-0">
             <Link
               to="/"
               onClick={(e) => {
@@ -414,7 +426,7 @@ export function Navigation({ isMenuOpen, setIsMenuOpen }: NavigationProps) {
             </button>
           </div>
 
-          <div className="flex flex-col py-6 divide-y divide-zinc-200/70 dark:divide-white/[0.06]">
+          <div className="flex flex-col py-2 divide-y divide-zinc-200/70 dark:divide-white/[0.06]">
             {navLinks.map((link) =>
               link.external ? (
                 <a
@@ -423,10 +435,10 @@ export function Navigation({ isMenuOpen, setIsMenuOpen }: NavigationProps) {
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={closeDrawer}
-                  className="flex items-center justify-between py-4 min-h-[56px] font-display text-2xl font-bold tracking-tight text-zinc-700 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white transition-colors"
+                  className="flex items-center justify-between py-2.5 min-h-[46px] font-display text-xl font-bold tracking-tight text-zinc-700 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white transition-colors"
                 >
                   <span>{link.label}</span>
-                  <ArrowUpRight className="w-5 h-5 opacity-40" aria-hidden="true" />
+                  <ArrowUpRight className="w-4 h-4 opacity-40" aria-hidden="true" />
                 </a>
               ) : (
                 <Link
@@ -437,21 +449,21 @@ export function Navigation({ isMenuOpen, setIsMenuOpen }: NavigationProps) {
                     link.onClick?.();
                   }}
                   className={cn(
-                    'flex items-center justify-between py-4 min-h-[56px] font-display text-2xl font-bold tracking-tight transition-colors',
+                    'flex items-center justify-between py-2.5 min-h-[46px] font-display text-xl font-bold tracking-tight transition-colors',
                     link.active
                       ? 'text-zinc-950 dark:text-white'
                       : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white',
                   )}
                 >
                   <span>{link.label}</span>
-                  <ChevronRight className="w-5 h-5 opacity-40" aria-hidden="true" />
+                  <ChevronRight className="w-4 h-4 opacity-40" aria-hidden="true" />
                 </Link>
               ),
             )}
           </div>
 
-          <div className="mt-2 pt-6 border-t border-zinc-200 dark:border-white/10">
-            <div className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-500 dark:text-zinc-400 mb-3">
+          <div className="pt-3.5 border-t border-zinc-200 dark:border-white/10">
+            <div className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-500 dark:text-zinc-400 mb-2">
               APEX APPS
             </div>
             <div className="space-y-1.5">
@@ -468,7 +480,7 @@ export function Navigation({ isMenuOpen, setIsMenuOpen }: NavigationProps) {
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={closeDrawer}
-                    className="flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-white/[0.03] min-h-[44px]"
+                    className="flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl border border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-white/[0.03] min-h-[44px]"
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
                       <span
@@ -486,13 +498,13 @@ export function Navigation({ isMenuOpen, setIsMenuOpen }: NavigationProps) {
             </div>
           </div>
 
-          <div className="mt-auto pt-8 flex flex-col gap-5">
+          <div className="mt-auto pt-4 flex flex-col gap-2">
             <a
               href={CONFIG.skoolLink}
               target="_blank"
               rel="noopener noreferrer"
               onClick={closeDrawer}
-              className="w-full min-h-[48px] rounded-xl bg-zinc-950 text-white dark:bg-white dark:text-zinc-950 font-semibold text-sm flex items-center justify-center gap-2 hover:opacity-90 transition-opacity"
+              className="w-full min-h-[46px] rounded-xl bg-zinc-950 text-white dark:bg-white dark:text-zinc-950 font-semibold text-sm flex items-center justify-center gap-2 hover:opacity-90 transition-opacity"
             >
               {CONFIG.cta}
               <ArrowUpRight className="w-4 h-4" aria-hidden="true" />

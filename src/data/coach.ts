@@ -49,21 +49,21 @@ export const ASSISTANT_COACHES: CoachTeamMember[] = [
     role: 'Assistant Coach',
     credentials: 'World Champion · 640k Instagram',
     focus: 'Speed parkour, content, marketing',
-    image: '/taylor-carpenter.JPG',
+    image: '/taylor-carpenter.webp',
   },
   {
     name: 'Autumn Goodridge',
     role: 'Assistant Coach',
     credentials: 'Apex Denver Owner',
     focus: 'Sales, leadership, business',
-    image: '/autumn.jpg',
+    image: '/autumn.webp',
   },
   {
     name: 'Rob Schihl',
     role: 'Assistant Coach',
     credentials: 'World Champion · Apex Denver Owner',
     focus: 'Parkour, community, culture',
-    image: '/rob.jpg',
+    image: '/rob.webp',
   },
 ];
 
