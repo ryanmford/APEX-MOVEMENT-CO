@@ -136,6 +136,7 @@ async function run() {
   const robotsTxt = buildRobotsTxt();
 
   await Promise.all([
+    fs.rm(path.join(DIST_DIR, 'assets', 'aistudio'), { recursive: true, force: true }),
     fs.writeFile(path.join(DIST_DIR, '404.html'), homeHtml, 'utf-8'),
     fs.writeFile(path.join(DIST_DIR, '.nojekyll'), '', 'utf-8'),
     fs.writeFile(path.join(DIST_DIR, 'sitemap.xml'), sitemapXml, 'utf-8'),

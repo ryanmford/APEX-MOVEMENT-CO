@@ -8,6 +8,11 @@ Keep entries concise (4–6 lines). Do **not** log HQ-only marketing copy or coh
 
 ## Shipped Here (Available for Sister Apps)
 
+### [HQ-006] 2026-11-29 — CI Node 22 + Node 24 Actions Upgrade, Lockfile Sync & Prerender Asset Strip
+* **Files:** `.github/workflows/deploy.yml`, `package-lock.json`, `scripts/prerender.ts`, `src/lib/__tests__/hq-core.test.ts`
+* **Change:** Synced `package-lock.json` after bun-managed dependency edits so `npm ci` passes, bumped CI `node-version` to `22` (required by `vitest@5` / `vite@8`), upgraded GitHub Actions to Node 24 majors (`checkout@v7`, `setup-node@v7`, `configure-pages@v6`, `upload-pages-artifact@v5`, `deploy-pages@v5`), and added `dist/assets/aistudio` cleanup in `scripts/prerender.ts`.
+* **Applies To:** `apexskillrun`, `apexspeedrun`, `apexparkourworld` (any sister repo upgrading to Vite 8 / Vitest 5 or hitting GitHub Actions Node 20 deprecation warnings)
+
 ### [HQ-005] 2026-11-28 — Public Asset Leak Prevention, Auto `sitemap.xml`/`robots.txt` & Accessibility Hardening
 * **Files:** `.gitignore`, `scripts/prerender.ts`, `src/hooks/useModalBehavior.ts`, `src/layouts/RootLayout.tsx`, `src/contexts/AppContext.tsx`, `src/lib/__tests__/hq-core.test.ts`
 * **Change:** Blocked `public/assets/aistudio/` deploy leaks via `.gitignore` + Vitest guard, emitted `sitemap.xml`/`robots.txt` + exact `og:image` dimensions/alt in prerender, added `Tab`/`Shift+Tab` modal focus trap, skip-to-content link, `scroll-padding-top`, and cross-tab `storage` theme sync.

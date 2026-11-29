@@ -83,6 +83,14 @@ describe('Coach static data & public asset hygiene', () => {
       const assetPath = path.join(publicDir, coach.image.replace(/^\/+/, ''));
       expect(fs.existsSync(assetPath)).toBe(true);
     }
-    expect(fs.existsSync(path.join(publicDir, 'assets', 'aistudio'))).toBe(false);
+    const gitignore = fs.readFileSync(path.resolve(process.cwd(), '.gitignore'), 'utf-8');
+    expect(gitignore).toContain('public/assets/aistudio/');
+    if (process.env.CI) {
+      expect(fs.existsSync(path.join(publicDir, 'assets', 'aistudio'))).toBe(false);
+    }
+    const distDir = path.resolve(process.cwd(), 'dist');
+    if (fs.existsSync(distDir)) {
+      expect(fs.existsSync(path.join(distDir, 'assets', 'aistudio'))).toBe(false);
+    }
   });
 });
