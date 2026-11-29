@@ -1,11 +1,13 @@
 {
-  "name": "react-example",
+  "name": "apex-movement-hq",
   "private": true,
   "version": "0.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite --port=3000 --host=0.0.0.0",
-    "build": "vite build && cp dist/index.html dist/404.html && mkdir -p dist/blog dist/coach dist/apply && cp dist/index.html dist/blog/index.html && cp dist/index.html dist/coach/index.html && cp dist/index.html dist/apply/index.html",
+    "build": "vite build && tsx scripts/prerender.ts",
+    "prerender": "tsx scripts/prerender.ts",
+    "test": "vitest run",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit"
@@ -14,17 +16,19 @@
     "@tailwindcss/vite": "^4.1.14",
     "@vitejs/plugin-react": "^5.0.4",
     "lucide-react": "^0.577.0",
-    "motion": "^12.23.24",
     "react": "^19.0.1",
     "react-dom": "^19.0.1",
     "react-helmet-async": "^3.0.0",
-    "react-router-dom": "^7.18.1",
-    "tailwindcss-animate": "^1.0.7"
+    "react-router-dom": "^7.18.1"
   },
   "devDependencies": {
     "@types/node": "^22.14.0",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
     "tailwindcss": "^4.1.14",
+    "tsx": "^4.23.15",
     "typescript": "~5.8.2",
-    "vite": "^8.2.2"
+    "vite": "^8.2.2",
+    "vitest": "^5.1.2"
   }
 }

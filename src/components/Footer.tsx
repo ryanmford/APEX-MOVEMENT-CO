@@ -1,29 +1,197 @@
-import React from 'react';
+import React, { useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
+import { ArrowUpRight } from 'lucide-react';
 import { useAppContext } from '../contexts/AppContext';
 import { CONFIG } from '../data';
+import { buildSisterAppUrl } from '../lib/apex-utils';
+import { ModalShell } from './ModalShell';
+
+type LegalModalType = 'about' | 'privacy' | 'terms' | null;
 
 export function Footer() {
   const { theme } = useAppContext();
+  const [activeModal, setActiveModal] = useState<LegalModalType>(null);
+  const handleClose = useCallback(() => setActiveModal(null), []);
+
+  const modalContent: Record<
+    Exclude<LegalModalType, null>,
+    { title: string; body: React.ReactNode }
+  > = {
+    about: {
+      title: 'About Apex Movement',
+      body: (
+        <div className="space-y-3 text-sm text-zinc-600 dark:text-zinc-300 leading-relaxed">
+          <p>
+            Apex Movement is a parkour coaching collective founded in Denver, Colorado in 2009.
+          </p>
+          <p>
+            The ecosystem connects systematic movement education, USPK-accredited coaching
+            certifications, and open global progression platforms across Apex Parkour World, Apex
+            Speed Run, and Apex Skill Run.
+          </p>
+          <p>Real environments. Measurable standards. Long-term mastery.</p>
+        </div>
+      ),
+    },
+    privacy: {
+      title: 'Privacy Policy',
+      body: (
+        <div className="space-y-3 text-sm text-zinc-600 dark:text-zinc-300 leading-relaxed">
+          <p>
+            Apex Movement does not sell personal data or run invasive ad trackers on this site.
+          </p>
+          <p>
+            Your Light/Dark theme preference is stored locally in your browser. External services
+            linked from this hub—including Skool, Calendly, Substack, and our merchandise store—are
+            governed by their own privacy policies.
+          </p>
+        </div>
+      ),
+    },
+    terms: {
+      title: 'Terms & Assumption of Risk',
+      body: (
+        <div className="space-y-3 text-sm text-zinc-600 dark:text-zinc-300 leading-relaxed">
+          <p className="font-semibold text-red-600 dark:text-red-400">
+            Parkour is an inherently dangerous physical activity.
+          </p>
+          <ul className="list-disc pl-5 space-y-2">
+            <li>
+              <strong>Dynamic environments:</strong> Outdoor surfaces and structures change
+              constantly due to weather, wear, and maintenance.
+            </li>
+            <li>
+              <strong>Personal responsibility:</strong> You are 100% responsible for checking
+              surfaces, testing structures, and assessing your capability before attempting any
+              movement or protocol.
+            </li>
+            <li>
+              <strong>Assumption of risk:</strong> Educational content is for informational
+              purposes. You assume all risk of injury or property damage; Apex Movement and its
+              coaches are not liable for injuries or legal consequences.
+            </li>
+            <li>
+              <strong>Respect spaces:</strong> Do not trespass on private property and respect
+              pedestrians and public infrastructure.
+            </li>
+          </ul>
+        </div>
+      ),
+    },
+  };
+
+  const sisterLinks = [
+    { label: 'Apex Parkour World', href: buildSisterAppUrl(CONFIG.links.apw, { theme }) },
+    { label: 'Apex Speed Run', href: buildSisterAppUrl(CONFIG.links.speedRun, { theme }) },
+    { label: 'Apex Skill Run', href: buildSisterAppUrl(CONFIG.links.skillRun, { theme }) },
+    { label: 'Apex Parkour Skool', href: CONFIG.skoolLink },
+    { label: 'Apex Denver', href: CONFIG.links.denver },
+  ];
+
   return (
-    <div id="footer" className="snap-start snap-always">
-      <footer className={`${theme === 'dark' ? 'bg-neutral-50 text-black' : 'bg-zinc-950 text-white'} py-20 px-6 relative z-20 transition-colors duration-200`}>
-        <div className="max-w-6xl mx-auto flex flex-col items-center gap-12">
-          <div className="flex gap-12">
-            {CONFIG.socials.map((s) => (
-              <a key={s.key} href={s.url} target="_blank" rel="noreferrer" className="hover:opacity-100 transition-all opacity-40 text-current hover:scale-125">{s.icon}</a>
-            ))}
+    <>
+      <footer
+        id="footer"
+        className="w-full border-t border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#070709] text-zinc-600 dark:text-zinc-400 pt-12 pb-[calc(3rem+var(--safe-bottom))] px-4 sm:px-6 transition-colors duration-200"
+      >
+        <div className="max-w-6xl mx-auto space-y-8">
+          <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8">
+            <div className="space-y-2">
+              <div className="font-display text-sm font-bold uppercase tracking-tight text-zinc-950 dark:text-white">
+                {CONFIG.brand}
+              </div>
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs">
+                {sisterLinks.map((item) => (
+                  <a
+                    key={item.label}
+                    href={item.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 min-h-[44px] hover:text-zinc-950 dark:hover:text-white transition-colors"
+                  >
+                    <span>{item.label}</span>
+                    <ArrowUpRight className="w-3 h-3 opacity-60" aria-hidden="true" />
+                  </a>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs font-medium">
+              <Link
+                to="/coach"
+                className="inline-flex items-center min-h-[44px] hover:text-zinc-950 dark:hover:text-white transition-colors"
+              >
+                Coach
+              </Link>
+              <a
+                href={CONFIG.blogLink}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center min-h-[44px] hover:text-zinc-950 dark:hover:text-white transition-colors"
+              >
+                Blog
+              </a>
+              <a
+                href={CONFIG.merchLink}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center min-h-[44px] hover:text-zinc-950 dark:hover:text-white transition-colors"
+              >
+                Merch
+              </a>
+              <button
+                type="button"
+                onClick={() => setActiveModal('about')}
+                className="min-h-[44px] hover:text-zinc-950 dark:hover:text-white transition-colors cursor-pointer"
+              >
+                About
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveModal('privacy')}
+                className="min-h-[44px] hover:text-zinc-950 dark:hover:text-white transition-colors cursor-pointer"
+              >
+                Privacy
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveModal('terms')}
+                className="min-h-[44px] hover:text-zinc-950 dark:hover:text-white transition-colors cursor-pointer"
+              >
+                Terms &amp; Risk
+              </button>
+            </div>
           </div>
-          <div className="flex flex-row justify-center gap-3 sm:gap-6 md:gap-10 text-[10px] sm:text-xs font-black uppercase tracking-widest opacity-60 w-full whitespace-nowrap overflow-hidden">
-            <Link to="/coach" className="hover:opacity-100 transition-opacity">Coach</Link>
-            <a href={CONFIG.blogLink} target="_blank" rel="noreferrer" className="hover:opacity-100 transition-opacity">Blog</a>
-            <a href={CONFIG.merchLink} target="_blank" rel="noreferrer" className="hover:opacity-100 transition-opacity">Merch</a>
-          </div>
-          <div className="opacity-40 text-[10px] font-black uppercase tracking-[0.7em] text-center leading-loose">
-              © 2026 Apex Movement CO
+
+          <div className="pt-6 border-t border-zinc-200/80 dark:border-white/[0.06] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs">
+            <span className="font-mono tabular-nums text-zinc-500 dark:text-zinc-500">
+              © {new Date().getFullYear()} APEX MOVEMENT CO
+            </span>
+            <div className="flex items-center gap-1">
+              {CONFIG.socials.map((s) => (
+                <a
+                  key={s.key}
+                  href={s.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`Apex Movement on ${s.label}`}
+                  className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-200/60 dark:hover:bg-white/[0.06] transition-colors"
+                >
+                  {s.icon}
+                </a>
+              ))}
+            </div>
           </div>
         </div>
       </footer>
-    </div>
+
+      <ModalShell
+        isOpen={Boolean(activeModal)}
+        onClose={handleClose}
+        title={activeModal ? modalContent[activeModal].title : 'Information'}
+      >
+        {activeModal && modalContent[activeModal].body}
+      </ModalShell>
+    </>
   );
 }

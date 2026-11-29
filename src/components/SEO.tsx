@@ -1,7 +1,14 @@
 import React from 'react';
 import { Helmet } from 'react-helmet-async';
+import {
+  ROUTES_SEO,
+  CANONICAL_SAME_AS,
+  buildCourseJsonLd,
+  buildOrganizationJsonLd,
+} from '../lib/apex-utils';
 
 interface SEOProps {
+  route?: 'home' | 'coach';
   title?: string;
   description?: string;
   image?: string;
@@ -9,61 +16,53 @@ interface SEOProps {
 }
 
 export function SEO({
-  title = "Apex Movement",
-  description = "Apex Movement: The world's leading parkour coaching collective. Physics-based training protocols and biomechanical analysis.",
+  route = 'home',
+  title,
+  description,
   image,
   url,
 }: SEOProps) {
-  const currentOrigin = typeof window !== 'undefined' ? window.location.origin : 'https://apexmovement.co';
-  const resolvedImage = image || `${currentOrigin}/apex-brick-logo-blur.jpg`;
-  const resolvedUrl = url || currentOrigin;
+  const defaults = ROUTES_SEO[route];
+  const resolvedTitle = title
+    ? title === 'Apex Movement'
+      ? title
+      : `${title} | Apex Movement`
+    : defaults.fullTitle;
+  const resolvedDescription = description || defaults.description;
+  const resolvedUrl = url || defaults.canonicalUrl;
+  const resolvedImage = image || defaults.image;
 
-  const fullTitle = title === "Apex Movement" ? title : `${title} | Apex Movement`;
-
-  const organizationSchema = {
-    "@context": "https://schema.org",
-    "@type": "Organization",
-    "name": "Apex Movement",
-    "url": resolvedUrl,
-    "description": description,
-    "logo": resolvedImage,
-    "sameAs": []
-  };
-
-  const courseSchema = {
-    "@context": "https://schema.org",
-    "@type": "Course",
-    "name": "Apex Movement Parkour Coaching",
-    "description": description,
-    "provider": {
-      "@type": "Organization",
-      "name": "Apex Movement",
-      "sameAs": resolvedUrl
-    }
-  };
+  const organizationSchema = buildOrganizationJsonLd(CANONICAL_SAME_AS);
+  const courseSchema =
+    route === 'coach' ? buildCourseJsonLd(resolvedDescription, resolvedUrl) : null;
 
   return (
     <Helmet>
-      <title>{fullTitle}</title>
-      <meta name="description" content={description} />
-      
-      {/* Open Graph / Facebook */}
+      <title>{resolvedTitle}</title>
+      <meta name="description" content={resolvedDescription} />
+      <link rel="canonical" href={resolvedUrl} />
+
       <meta property="og:type" content="website" />
+      <meta property="og:site_name" content="Apex Movement" />
       <meta property="og:url" content={resolvedUrl} />
-      <meta property="og:title" content={fullTitle} />
-      <meta property="og:description" content={description} />
+      <meta property="og:title" content={resolvedTitle} />
+      <meta property="og:description" content={resolvedDescription} />
       <meta property="og:image" content={resolvedImage} />
+      <meta property="og:image:width" content={String(defaults.imageWidth)} />
+      <meta property="og:image:height" content={String(defaults.imageHeight)} />
+      <meta property="og:image:alt" content={defaults.imageAlt} />
 
-      {/* Twitter */}
-      <meta property="twitter:card" content="summary_large_image" />
-      <meta property="twitter:url" content={resolvedUrl} />
-      <meta property="twitter:title" content={fullTitle} />
-      <meta property="twitter:description" content={description} />
-      <meta property="twitter:image" content={resolvedImage} />
+      <meta name="twitter:card" content="summary_large_image" />
+      <meta name="twitter:url" content={resolvedUrl} />
+      <meta name="twitter:title" content={resolvedTitle} />
+      <meta name="twitter:description" content={resolvedDescription} />
+      <meta name="twitter:image" content={resolvedImage} />
+      <meta name="twitter:image:alt" content={defaults.imageAlt} />
 
-      {/* JSON-LD Schemas */}
       <script type="application/ld+json">{JSON.stringify(organizationSchema)}</script>
-      <script type="application/ld+json">{JSON.stringify(courseSchema)}</script>
+      {courseSchema && (
+        <script type="application/ld+json">{JSON.stringify(courseSchema)}</script>
+      )}
     </Helmet>
   );
 }

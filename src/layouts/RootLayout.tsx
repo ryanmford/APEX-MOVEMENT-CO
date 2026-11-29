@@ -1,75 +1,42 @@
 import React, { useState, useEffect } from 'react';
 import { useLocation, useOutlet } from 'react-router-dom';
-import { AnimatePresence, motion } from 'motion/react';
-import { useAppContext } from '../contexts/AppContext';
-import { GlobalModals } from '../components/GlobalModals';
 import { Navigation } from '../components/Navigation';
 import { Footer } from '../components/Footer';
+import { ErrorBoundary } from '../components/ErrorBoundary';
 
 export default function RootLayout() {
-  const { theme, dominantColor } = useAppContext();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const { pathname, hash } = useLocation();
   const currentOutlet = useOutlet();
 
   useEffect(() => {
-    document.documentElement.style.scrollBehavior = 'auto';
-    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-    setTimeout(() => {
-      document.documentElement.style.scrollBehavior = '';
-    }, 10);
-  }, [pathname]);
-
-  useEffect(() => {
     if (hash) {
-      // If there's a hash, we let the browser handle it, or we could handle it here.
+      const targetId = hash.replace('#', '');
+      const el = document.getElementById(targetId);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth' });
+        return;
+      }
     }
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
   }, [pathname, hash]);
 
-  useEffect(() => {
-    if (isMenuOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-    }
-    return () => { document.body.style.overflow = ''; };
-  }, [isMenuOpen]);
-
   return (
-    <div className={`min-h-screen font-sans antialiased overflow-x-hidden transition-colors duration-200 selection:bg-amber-400 selection:text-black ${theme === 'dark' ? 'bg-black text-white' : 'bg-white text-black'}`}>
-      
-      {/* Matte Grain Overlay */}
-      <div className={`fixed inset-0 pointer-events-none z-[1000] bg-[url('/noise.svg')] ${theme === 'dark' ? 'opacity-[0.035]' : 'opacity-[0.04]'}`}></div>
-
-      {/* Dominant Color Bleed */}
-      <div 
-        className="fixed inset-0 pointer-events-none z-0 transition-colors duration-200"
-        style={{
-          background: dominantColor ? `radial-gradient(circle at 50% 50%, ${dominantColor}15 0%, transparent 60%)` : 'transparent',
-          opacity: dominantColor ? 1 : 0
-        }}
-      />
+    <div className="min-h-[100dvh] flex flex-col font-sans antialiased bg-[#fafafa] dark:bg-[#030303] text-zinc-950 dark:text-white selection:bg-amber-400 selection:text-zinc-950 transition-colors duration-200">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[600] focus:px-4 focus:py-2.5 focus:rounded-xl focus:bg-zinc-950 focus:text-white dark:focus:bg-white dark:focus:text-zinc-950 focus:text-xs focus:font-semibold focus:shadow-lg"
+      >
+        Skip to content
+      </a>
 
       <Navigation isMenuOpen={isMenuOpen} setIsMenuOpen={setIsMenuOpen} />
 
-      <GlobalModals />
-      <main className="relative z-10">
-        <AnimatePresence>
-          <motion.div
-            key={pathname || 'empty'}
-            initial={{ opacity: 0, y: 15 }}
-            animate={{ 
-              opacity: 1, 
-              y: 0,
-              transition: { type: "spring", stiffness: 400, damping: 30 }
-            }}
-          >
-            {currentOutlet}
-          </motion.div>
-        </AnimatePresence>
+      <main id="main-content" className="relative z-10 flex-1">
+        <ErrorBoundary resetKey={pathname}>{currentOutlet}</ErrorBoundary>
       </main>
 
-      {pathname !== '/coach' && <Footer />}
+      <Footer />
     </div>
   );
 }

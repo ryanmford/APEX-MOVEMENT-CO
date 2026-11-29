@@ -1,48 +1,69 @@
-import React, { createContext, useContext, useState, useCallback } from 'react';
-import { Movement, Project } from '../types';
+import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
+import {
+  getInitialTheme,
+  syncThemeDom,
+  THEME_STORAGE_KEY,
+  type ThemeMode,
+} from '../lib/apex-utils';
 
 interface AppContextType {
-  theme: 'light' | 'dark';
+  theme: ThemeMode;
+  setTheme: (theme: ThemeMode) => void;
   toggleTheme: () => void;
-  movements: Movement[];
-  projects: Project[];
-  isLoadingMovements: boolean;
-  activeManual: Movement | null;
-  setActiveManual: (m: Movement | null) => void;
-  activeProject: Project | null;
-  setActiveProject: (p: Project | null) => void;
-  dominantColor: string | null;
-  setDominantColor: (c: string | null) => void;
 }
 
 const AppContext = createContext<AppContextType | null>(null);
 
 export const useAppContext = () => {
   const context = useContext(AppContext);
-  if (!context) throw new Error("useAppContext must be used within AppProvider");
+  if (!context) throw new Error('useAppContext must be used within AppProvider');
   return context;
 };
 
 export const AppProvider = ({ children }: { children: React.ReactNode }) => {
-  const [theme, setTheme] = useState<'light' | 'dark'>('dark');
-  const [activeManual, setActiveManual] = useState<Movement | null>(null);
-  const [activeProject, setActiveProject] = useState<Project | null>(null);
-  const [dominantColor, setDominantColor] = useState<string | null>(null);
+  const [theme, setThemeState] = useState<ThemeMode>(getInitialTheme);
 
-  const [movements] = useState<Movement[]>([]);
-  const [projects] = useState<Project[]>([]);
-  const [isLoadingMovements] = useState(false);
+  useEffect(() => {
+    syncThemeDom(theme);
+  }, [theme]);
 
-  const toggleTheme = useCallback(() => setTheme(prev => prev === 'light' ? 'dark' : 'light'), []);
+  useEffect(() => {
+    const handleStorage = (e: StorageEvent) => {
+      if (e.key !== THEME_STORAGE_KEY) return;
+      if (e.newValue === 'light' || e.newValue === 'dark') {
+        syncThemeDom(e.newValue);
+        setThemeState(e.newValue);
+      }
+    };
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
+  }, []);
+
+  const setTheme = useCallback((next: ThemeMode) => {
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, next);
+    } catch {
+      // Ignore storage access errors
+    }
+    syncThemeDom(next);
+    setThemeState(next);
+  }, []);
+
+  const toggleTheme = useCallback(() => {
+    setThemeState((prev) => {
+      const next: ThemeMode = prev === 'dark' ? 'light' : 'dark';
+      try {
+        localStorage.setItem(THEME_STORAGE_KEY, next);
+      } catch {
+        // Ignore storage access errors
+      }
+      syncThemeDom(next);
+      return next;
+    });
+  }, []);
 
   return (
-    <AppContext.Provider value={{
-      theme, toggleTheme,
-      movements, projects, isLoadingMovements,
-      activeManual, setActiveManual,
-      activeProject, setActiveProject,
-      dominantColor, setDominantColor
-    }}>
+    <AppContext.Provider value={{ theme, setTheme, toggleTheme }}>
       {children}
     </AppContext.Provider>
   );

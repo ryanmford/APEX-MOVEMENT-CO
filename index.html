@@ -1,28 +1,99 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="dark">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#030303" />
+    <script>
+      (function () {
+        try {
+          var KEY = "apex_hq_theme_v1";
+          var params = new URLSearchParams(window.location.search);
+          var qTheme = params.get("theme");
+          if (qTheme === "dark" || qTheme === "light") {
+            localStorage.setItem(KEY, qTheme);
+            params.delete("theme");
+            var nextSearch = params.toString();
+            var nextUrl =
+              window.location.pathname +
+              (nextSearch ? "?" + nextSearch : "") +
+              window.location.hash;
+            window.history.replaceState(null, "", nextUrl);
+          }
+          var saved = localStorage.getItem(KEY);
+          var isDark = saved ? saved === "dark" : true;
+          document.documentElement.classList.toggle("dark", isDark);
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute("content", isDark ? "#030303" : "#fafafa");
+        } catch (e) {}
+      })();
+    </script>
+
     <title>Apex Movement</title>
     <meta name="description" content="Apex Movement: The world's leading parkour coaching collective. Physics-based training protocols and biomechanical analysis." />
-    
+    <link rel="canonical" href="https://apexmovement.co/" />
+
     <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://apexmovement.co" />
+    <meta property="og:site_name" content="Apex Movement" />
+    <meta property="og:url" content="https://apexmovement.co/" />
     <meta property="og:title" content="Apex Movement" />
     <meta property="og:description" content="Apex Movement: The world's leading parkour coaching collective. Physics-based training protocols and biomechanical analysis." />
     <meta property="og:image" content="https://apexmovement.co/apex-brick-logo-blur.jpg" />
+    <meta property="og:image:width" content="826" />
+    <meta property="og:image:height" content="826" />
+    <meta property="og:image:alt" content="Apex Movement — Global parkour coaching collective and ecosystem" />
 
-    <meta property="twitter:card" content="summary_large_image" />
-    <meta property="twitter:url" content="https://apexmovement.co" />
-    <meta property="twitter:title" content="Apex Movement" />
-    <meta property="twitter:description" content="Apex Movement: The world's leading parkour coaching collective. Physics-based training protocols and biomechanical analysis." />
-    <meta property="twitter:image" content="https://apexmovement.co/apex-brick-logo-blur.jpg" />
-    
-    <meta name="theme-color" content="#ffffff" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:url" content="https://apexmovement.co/" />
+    <meta name="twitter:title" content="Apex Movement" />
+    <meta name="twitter:description" content="Apex Movement: The world's leading parkour coaching collective. Physics-based training protocols and biomechanical analysis." />
+    <meta name="twitter:image" content="https://apexmovement.co/apex-brick-logo-blur.jpg" />
+    <meta name="twitter:image:alt" content="Apex Movement — Global parkour coaching collective and ecosystem" />
+
+    <link rel="icon" type="image/png" href="/apexlogo.png" />
+    <link rel="apple-touch-icon" href="/apexlogo.png" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap"
+    />
+
+    <style>
+      #root:empty {
+        min-height: 100dvh;
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background-color: #030303;
+      }
+      html:not(.dark) #root:empty {
+        background-color: #fafafa;
+      }
+      #root:empty::before {
+        content: "APEX MOVEMENT";
+        color: #71717a;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-weight: 700;
+        letter-spacing: 0.35em;
+        font-size: 11px;
+        animation: hq-pulse 1.8s ease-in-out infinite;
+      }
+      @keyframes hq-pulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.35; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #root:empty::before {
+          animation: none;
+        }
+      }
+    </style>
   </head>
-  <body>
+  <body class="overflow-x-clip">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
-
