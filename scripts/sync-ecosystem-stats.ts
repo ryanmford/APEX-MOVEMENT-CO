@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { EcosystemStatsSnapshot } from '../src/types';
+import { mergeEcosystemStats } from '../src/lib/apex-utils';
 
 const STATS_FILE = path.resolve(process.cwd(), 'src/data/ecosystem-stats.json');
 
@@ -9,12 +10,6 @@ const SOURCES = {
   speed: 'https://apexspeedrun.com/snapshot-directory.json',
   skill: 'https://apexskillrun.com/snapshot-directory.json',
 } as const;
-
-function positiveInt(value: unknown, fallback: number): number {
-  return typeof value === 'number' && Number.isFinite(value) && value >= 0
-    ? Math.round(value)
-    : fallback;
-}
 
 async function fetchJsonSafe(url: string): Promise<Record<string, unknown> | null> {
   try {
@@ -51,61 +46,29 @@ async function run() {
     fetchJsonSafe(SOURCES.skill),
   ]);
 
-  const apwKpi = getKpiRecord(apwPayload);
-  const speedKpi = getKpiRecord(speedPayload);
-  const skillKpi = getKpiRecord(skillPayload);
+  const { next, updatedCount, rejectedApps } = mergeEcosystemStats(
+    current,
+    {
+      apw: getKpiRecord(apwPayload),
+      speed: getKpiRecord(speedPayload),
+      skill: getKpiRecord(skillPayload),
+    },
+    { allowDrop: process.env.ALLOW_STATS_DROP === '1' },
+  );
 
-  let updatedCount = 0;
-  const next: EcosystemStatsSnapshot = {
-    syncedAt: current.syncedAt,
-    apw: { ...current.apw },
-    speed: { ...current.speed },
-    skill: { ...current.skill },
-  };
-
-  if (apwKpi) {
-    next.apw = {
-      players: positiveInt(apwKpi.totalPlayers, current.apw.players),
-      coaches: positiveInt(apwKpi.totalCoaches, current.apw.coaches),
-      setters: positiveInt(apwKpi.totalSetters, current.apw.setters),
-      spots: positiveInt(apwKpi.totalSpots, current.apw.spots),
-      clips: positiveInt(apwKpi.totalClips, current.apw.clips),
-      countries: positiveInt(apwKpi.totalCountries, current.apw.countries),
-      cities: positiveInt(apwKpi.totalCities, current.apw.cities),
-    };
-    updatedCount += 1;
-  }
-
-  if (speedKpi) {
-    next.speed = {
-      players: positiveInt(speedKpi.players, current.speed.players),
-      courses: positiveInt(speedKpi.courses, current.speed.courses),
-      runs: positiveInt(speedKpi.runs, current.speed.runs),
-      countries: positiveInt(speedKpi.countries, current.speed.countries),
-      cities: positiveInt(speedKpi.cities, current.speed.cities),
-    };
-    updatedCount += 1;
-  }
-
-  if (skillKpi) {
-    next.skill = {
-      players: positiveInt(skillKpi.players, current.skill.players),
-      challenges: positiveInt(skillKpi.challenges, current.skill.challenges),
-      sends: positiveInt(skillKpi.sends, current.skill.sends),
-      countries: positiveInt(skillKpi.countries, current.skill.countries),
-      cities: positiveInt(skillKpi.cities, current.skill.cities),
-    };
-    updatedCount += 1;
+  if (rejectedApps.length > 0) {
+    console.warn(
+      `[sync-stats] Rejected degraded upstream metrics (>50% drop or <=0) for: ${rejectedApps.join(', ')}. Preserved committed values.`,
+    );
   }
 
   if (updatedCount > 0) {
-    next.syncedAt = new Date().toISOString();
     await fs.writeFile(STATS_FILE, `${JSON.stringify(next, null, 2)}\n`, 'utf-8');
     console.log(
-      `[sync-stats] Updated ${updatedCount}/3 sister snapshots (APW: ${next.apw.players} players / ${next.apw.spots} spots, Speed: ${next.speed.courses} courses / ${next.speed.runs} runs, Skill: ${next.skill.challenges} challenges / ${next.skill.sends} sends).`,
+      `[sync-stats] Updated ${updatedCount}/3 sister snapshots (APW: ${next.apw.players} players / ${next.apw.spots} spots / ${next.apw.coaches} coaches, Speed: ${next.speed.courses} courses / ${next.speed.runs} runs, Skill: ${next.skill.challenges} challenges / ${next.skill.sends} sends).`,
     );
   } else {
-    console.log('[sync-stats] Sister endpoints unreachable; preserved existing static snapshot.');
+    console.log('[sync-stats] Sister endpoints unreachable or degraded; preserved existing static snapshot.');
   }
 }
 

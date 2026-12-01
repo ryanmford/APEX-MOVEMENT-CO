@@ -12,7 +12,7 @@ import {
   ChevronDown,
 } from 'lucide-react';
 import { SEO } from '../components/SEO';
-import { CONFIG } from '../data';
+import { CONFIG, ECOSYSTEM_STATS } from '../data';
 import {
   COACH_ALUMNI,
   COACH_METHOD_POINTS,
@@ -23,6 +23,8 @@ import {
 import { useAppContext } from '../contexts/AppContext';
 import { buildSisterAppUrl, cn, scrollIntoViewSafe } from '../lib/apex-utils';
 import type { ProgramModule } from '../types';
+
+const INITIAL_ALUMNI_COUNT = 8;
 
 function ModuleIcon({ iconKey }: { iconKey: ProgramModule['iconKey'] }) {
   const cls = 'w-5 h-5 text-amber-600 dark:text-amber-400';
@@ -45,16 +47,18 @@ function ModuleIcon({ iconKey }: { iconKey: ProgramModule['iconKey'] }) {
 export default function Coach() {
   const { theme } = useAppContext();
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
+  const [showAllAlumni, setShowAllAlumni] = useState(false);
 
   const coachingModules = PROGRAM_MODULES.filter((m) => m.track === 'coaching');
   const businessModules = PROGRAM_MODULES.filter((m) => m.track === 'business');
+  const visibleAlumni = showAllAlumni ? COACH_ALUMNI : COACH_ALUMNI.slice(0, INITIAL_ALUMNI_COUNT);
   const apwCoachesLedgerUrl = buildSisterAppUrl(CONFIG.links.apw, {
     path: '/coaches',
     theme,
   });
 
   return (
-    <div className="w-full bg-[#fafafa] dark:bg-[#030303] text-zinc-950 dark:text-white transition-colors duration-200 pt-14 sm:pt-16">
+    <div className="w-full bg-[#fafafa] dark:bg-[#030303] text-zinc-950 dark:text-white transition-colors duration-200 pt-[calc(3.5rem+var(--safe-top))] sm:pt-[calc(4rem+var(--safe-top))]">
       <SEO route="coach" />
 
       {/* Single-Source Cohort Announcement Strip (In-flow on /coach so global header stays at y=0) */}
@@ -115,7 +119,7 @@ export default function Coach() {
         </div>
       </section>
 
-      {/* Alumni Directory */}
+      {/* Alumni Directory (Compact Proof Wall + Expandable Full Roster) */}
       <section
         id="alumni"
         className="py-16 sm:py-24 px-4 sm:px-6 border-b border-zinc-200 dark:border-white/[0.08] bg-zinc-50/70 dark:bg-white/[0.015] scroll-mt-20"
@@ -133,16 +137,19 @@ export default function Coach() {
                 href={apwCoachesLedgerUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 min-h-[44px] text-xs sm:text-sm font-medium text-amber-700 dark:text-amber-400 hover:underline"
+                className="inline-flex items-center gap-1.5 min-h-[44px] text-xs sm:text-sm font-medium text-amber-700 dark:text-amber-400 hover:underline tabular-nums"
               >
-                <span>Verify certified coaches on the public APW Coach Ledger</span>
+                <span>
+                  Verify {ECOSYSTEM_STATS.apw.coaches.toLocaleString('en-US')} certified coaches on
+                  the public APW Coach Ledger
+                </span>
                 <ArrowUpRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               </a>
             </div>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
-            {COACH_ALUMNI.map((alum) => (
+            {visibleAlumni.map((alum) => (
               <a
                 key={`${alum.name}-${alum.cohort}`}
                 href={alum.url}
@@ -171,6 +178,30 @@ export default function Coach() {
               </a>
             ))}
           </div>
+
+          {COACH_ALUMNI.length > INITIAL_ALUMNI_COUNT && (
+            <div className="mt-8 flex justify-center">
+              <button
+                type="button"
+                onClick={() => setShowAllAlumni((prev) => !prev)}
+                aria-expanded={showAllAlumni}
+                className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 rounded-xl border border-zinc-300 dark:border-white/15 bg-white dark:bg-[#09090b] text-xs sm:text-sm font-semibold text-zinc-900 dark:text-zinc-100 hover:border-zinc-400 dark:hover:border-white/30 transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
+              >
+                <span>
+                  {showAllAlumni
+                    ? 'Show fewer alumni'
+                    : `Show all ${COACH_ALUMNI.length} featured alumni`}
+                </span>
+                <ChevronDown
+                  className={cn(
+                    'w-4 h-4 transition-transform duration-150',
+                    showAllAlumni && 'rotate-180',
+                  )}
+                  aria-hidden="true"
+                />
+              </button>
+            </div>
+          )}
         </div>
       </section>
 
@@ -289,9 +320,12 @@ export default function Coach() {
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
             {ASSISTANT_COACHES.map((coach) => (
-              <div
+              <a
                 key={coach.name}
-                className="rounded-2xl border border-zinc-200 dark:border-white/[0.09] bg-white dark:bg-[#09090b] overflow-hidden flex flex-col"
+                href={coach.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group rounded-2xl border border-zinc-200 dark:border-white/[0.09] bg-white dark:bg-[#09090b] hover:border-zinc-400 dark:hover:border-white/25 overflow-hidden flex flex-col transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
               >
                 <div className="aspect-square w-full overflow-hidden bg-zinc-200 dark:bg-zinc-900">
                   <img
@@ -304,17 +338,22 @@ export default function Coach() {
                   />
                 </div>
                 <div className="p-6 flex-1 flex flex-col">
-                  <h3 className="font-display text-xl font-bold tracking-tight mb-1">
-                    {coach.name}
-                  </h3>
+                  <div className="flex items-start justify-between gap-2 mb-1">
+                    <h3 className="font-display text-xl font-bold tracking-tight">{coach.name}</h3>
+                    <ArrowUpRight
+                      className="w-4 h-4 text-zinc-400 group-hover:text-zinc-950 dark:group-hover:text-white shrink-0 mt-1 transition-colors"
+                      aria-hidden="true"
+                    />
+                  </div>
                   <p className="text-sm text-zinc-600 dark:text-zinc-400 mb-4">
                     {coach.credentials}
                   </p>
-                  <div className="mt-auto pt-3 border-t border-zinc-200/80 dark:border-white/[0.06] font-mono text-xs text-amber-700 dark:text-amber-400">
-                    {coach.focus}
+                  <div className="mt-auto pt-3 border-t border-zinc-200/80 dark:border-white/[0.06] flex items-center justify-between gap-2 font-mono text-xs">
+                    <span className="text-amber-700 dark:text-amber-400">{coach.focus}</span>
+                    <span className="text-zinc-500 dark:text-zinc-500 shrink-0">{coach.handle}</span>
                   </div>
                 </div>
-              </div>
+              </a>
             ))}
           </div>
         </div>
@@ -396,11 +435,38 @@ export default function Coach() {
               ))}
             </div>
           </div>
+
+          {/* Mid-Page Conversion Strip */}
+          <div className="mt-12 p-6 sm:p-8 rounded-2xl border border-zinc-200 dark:border-white/[0.09] bg-white dark:bg-[#09090b] flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <div className="space-y-1.5 max-w-xl">
+              <p className="font-mono text-xs uppercase tracking-[0.16em] text-amber-700 dark:text-amber-400 tabular-nums">
+                {CONFIG.cohort.heroPillLabel}
+              </p>
+              <h3 className="font-display text-xl sm:text-2xl font-bold tracking-tight">
+                Ready to build your coaching practice?
+              </h3>
+              <p className="text-sm text-zinc-600 dark:text-zinc-400">
+                Book an intro call to review fit, cohort schedule, and certification track goals.
+              </p>
+            </div>
+            <a
+              href={CONFIG.calendlyLink}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-2.5 min-h-[48px] px-7 rounded-xl bg-amber-400 hover:bg-amber-300 text-zinc-950 font-display font-bold uppercase tracking-wider text-xs sm:text-sm transition-all active:scale-[0.98] whitespace-nowrap shrink-0"
+            >
+              <span>Apply Now</span>
+              <ArrowRight className="w-4 h-4" aria-hidden="true" />
+            </a>
+          </div>
         </div>
       </section>
 
       {/* FAQs */}
-      <section className="py-20 sm:py-28 px-4 sm:px-6 border-b border-zinc-200 dark:border-white/[0.08]">
+      <section
+        id="faq"
+        className="py-20 sm:py-28 px-4 sm:px-6 border-b border-zinc-200 dark:border-white/[0.08] scroll-mt-20"
+      >
         <div className="max-w-3xl mx-auto">
           <div className="mb-12">
             <p className="font-mono text-xs uppercase tracking-[0.16em] text-zinc-500 dark:text-zinc-400 mb-2">

@@ -2,8 +2,6 @@ import React, { useState, useCallback, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import { SEO } from '../components/SEO';
-import { ModalShell } from '../components/ModalShell';
-import { InquiriesList } from '../components/InquiriesList';
 import {
   CONFIG,
   ECOSYSTEM_PATHWAY,
@@ -14,7 +12,12 @@ import {
   PORTFOLIO_RESOURCES,
 } from '../data';
 import { useAppContext } from '../contexts/AppContext';
-import { buildSisterAppUrl, cn } from '../lib/apex-utils';
+import {
+  buildSisterAppUrl,
+  cn,
+  formatSyncDate,
+  MISSION_TARGETS,
+} from '../lib/apex-utils';
 import type { EcosystemAccent, PortfolioProject } from '../types';
 
 const ACCENT_LINE: Record<EcosystemAccent, string> = {
@@ -54,7 +57,7 @@ function EcosystemAppCard({
   return (
     <article
       className={cn(
-        'group relative flex flex-col justify-between p-6 sm:p-8 rounded-2xl border border-zinc-200 dark:border-white/[0.09] bg-white dark:bg-[#09090b] transition-colors duration-200',
+        'group relative flex flex-col justify-between p-6 sm:p-8 rounded-2xl border border-zinc-200 dark:border-white/[0.09] bg-white dark:bg-[#09090b] transition-colors duration-200 focus-within:ring-2 focus-within:ring-zinc-950 dark:focus-within:ring-white',
         ACCENT_HOVER_BORDER[project.accent],
         className,
       )}
@@ -75,15 +78,13 @@ function EcosystemAppCard({
             </span>
           </div>
 
-          <a
-            href={resolvedHref}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 rounded-lg border border-zinc-200 dark:border-white/12 bg-zinc-50 dark:bg-white/[0.04] hover:bg-zinc-950 hover:text-white hover:border-zinc-950 dark:hover:bg-white dark:hover:text-zinc-950 dark:hover:border-white font-display text-xs font-bold uppercase tracking-wider text-zinc-950 dark:text-white transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
+          <span
+            aria-hidden="true"
+            className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[40px] px-3.5 rounded-lg border border-zinc-200 dark:border-white/12 bg-zinc-50 dark:bg-white/[0.04] group-hover:bg-zinc-950 group-hover:text-white group-hover:border-zinc-950 dark:group-hover:bg-white dark:group-hover:text-zinc-950 dark:group-hover:border-white font-display text-xs font-bold uppercase tracking-wider text-zinc-950 dark:text-white transition-colors whitespace-nowrap shrink-0"
           >
             <span>{project.ctaLabel}</span>
-            <ArrowUpRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-          </a>
+            <ArrowUpRight className="w-3.5 h-3.5 shrink-0" />
+          </span>
         </div>
 
         <h3 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-zinc-950 dark:text-white mb-3">
@@ -91,7 +92,7 @@ function EcosystemAppCard({
             href={resolvedHref}
             target="_blank"
             rel="noopener noreferrer"
-            className="hover:opacity-80 transition-opacity focus-visible:outline-none focus-visible:underline"
+            className="after:absolute after:inset-0 focus-visible:outline-none"
           >
             {project.title}
           </a>
@@ -108,17 +109,20 @@ function EcosystemAppCard({
         )}
       </div>
 
-      {/* Deep-Link Launch Bar + Unboxed Spec Metadata */}
+      {/* Deep-Link Launch Bar (relative z-10 above stretched card link) + Unboxed Spec Metadata */}
       <div className="mt-7 pt-5 border-t border-zinc-200/80 dark:border-white/[0.06] flex flex-col gap-3">
         {project.deepLinks && project.deepLinks.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2" aria-label={`${project.title} quick links`}>
+          <div
+            className="relative z-10 flex flex-wrap items-center gap-2"
+            aria-label={`${project.title} quick links`}
+          >
             {project.deepLinks.map((deep) => (
               <a
                 key={deep.path}
                 href={buildSisterAppUrl(project.href, { path: deep.path, theme })}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 min-h-[44px] sm:min-h-[36px] px-3 rounded-lg border border-zinc-200 dark:border-white/10 bg-zinc-50/90 dark:bg-white/[0.03] text-xs font-medium text-zinc-700 dark:text-zinc-200 hover:border-zinc-400 dark:hover:border-white/25 hover:text-zinc-950 dark:hover:text-white transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
+                className="inline-flex items-center gap-1 min-h-[44px] sm:min-h-[38px] px-3 rounded-lg border border-zinc-200 dark:border-white/10 bg-zinc-50/90 dark:bg-white/[0.03] text-xs font-medium text-zinc-700 dark:text-zinc-200 hover:border-zinc-400 dark:hover:border-white/25 hover:text-zinc-950 dark:hover:text-white transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
               >
                 <span>{deep.label}</span>
                 <ArrowUpRight className="w-3 h-3 opacity-60 shrink-0" aria-hidden="true" />
@@ -229,12 +233,20 @@ const maxActiveCountries = Math.max(
   ECOSYSTEM_STATS.skill.countries,
 );
 
+const maxActiveCities = Math.max(
+  ECOSYSTEM_STATS.apw.cities,
+  ECOSYSTEM_STATS.speed.cities,
+  ECOSYSTEM_STATS.skill.cities,
+);
+
+const syncedDateLabel = formatSyncDate(ECOSYSTEM_STATS.syncedAt);
+
 const PROOF_METRICS = [
   { value: 'Est. 2009', label: 'Original parkour gym in Denver, CO' },
   { value: '350+', label: 'Certified coaches trained worldwide' },
   {
     value: `${ECOSYSTEM_STATS.apw.spots.toLocaleString('en-US')} Spots`,
-    label: `Mapped across ${maxActiveCountries} countries`,
+    label: `${maxActiveCountries} countries · ${maxActiveCities} cities mapped`,
   },
   {
     value: `${ECOSYSTEM_STATS.apw.clips.toLocaleString('en-US')} Clips`,
@@ -242,7 +254,49 @@ const PROOF_METRICS = [
   },
 ];
 
+const MISSION_METRICS = [
+  {
+    label: 'Countries',
+    current: maxActiveCountries,
+    target: MISSION_TARGETS.countries,
+    targetLabel: '100',
+    path: '/map',
+    barClass: 'bg-[#f97316]',
+  },
+  {
+    label: 'Players',
+    current: ECOSYSTEM_STATS.apw.players,
+    target: MISSION_TARGETS.players,
+    targetLabel: '1K',
+    path: '/players',
+    barClass: 'bg-zinc-950 dark:bg-white',
+  },
+  {
+    label: 'Mapped Spots',
+    current: ECOSYSTEM_STATS.apw.spots,
+    target: MISSION_TARGETS.spots,
+    targetLabel: '1K',
+    path: '/map',
+    barClass: 'bg-[#3b82f6]',
+  },
+  {
+    label: 'Verified Clips',
+    current: ECOSYSTEM_STATS.apw.clips,
+    target: MISSION_TARGETS.clips,
+    targetLabel: '10K',
+    path: '/hof',
+    barClass: 'bg-[#a855f7]',
+  },
+];
+
 const HERO_CLIP_STORAGE_KEY = 'apex_hq_hero_clip_index';
+const CROSSFADE_MS = 320;
+const PRE_END_LEAD_SEC = 0.35;
+
+type VideoWithFrameCallback = HTMLVideoElement & {
+  requestVideoFrameCallback?: (callback: () => void) => number;
+  cancelVideoFrameCallback?: (handle: number) => void;
+};
 
 function getInitialHeroClipIndex(): number {
   if (typeof window === 'undefined' || HERO_CLIPS.length === 0) return 0;
@@ -257,89 +311,275 @@ function getInitialHeroClipIndex(): number {
   }
 }
 
-type ClipMediaTier = 'mp4' | 'gif' | 'poster';
+type ClipFallbackTier = 'gif' | 'poster';
 
+/**
+ * Double-buffered A/B hero video deck (adapted from SKILL-015):
+ * - Instant LCP via high-priority <img> poster hidden once first frame paints
+ * - Arms standby slot only after initial clip starts playing
+ * - Seamless 320ms crossfade on auto-advance (0.35s before clip end) and manual clip switch
+ * - Respects IntersectionObserver, visibilitychange, and prefers-reduced-motion
+ */
 function HeroMediaReel() {
-  const [clipIndex, setClipIndex] = useState<number>(getInitialHeroClipIndex);
-  const [tierById, setTierById] = useState<Record<string, ClipMediaTier>>({});
+  const [slotIndices, setSlotIndices] = useState<[number, number]>(() => {
+    const first = getInitialHeroClipIndex();
+    const second = HERO_CLIPS.length > 1 ? (first + 1) % HERO_CLIPS.length : first;
+    return [first, second];
+  });
+  const [activeSlot, setActiveSlot] = useState<0 | 1>(0);
+  const [outgoingSlot, setOutgoingSlot] = useState<0 | 1 | null>(null);
+  const [standbyArmed, setStandbyArmed] = useState(false);
+  const [hasFirstFrame, setHasFirstFrame] = useState(false);
+  const [fallbackById, setFallbackById] = useState<Record<string, ClipFallbackTier>>({});
   const [reducedMotion, setReducedMotion] = useState<boolean>(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
     return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   });
 
   const containerRef = useRef<HTMLDivElement>(null);
-  const videoRef = useRef<HTMLVideoElement>(null);
+  const slotRefs = useRef<[HTMLVideoElement | null, HTMLVideoElement | null]>([null, null]);
+  const activeSlotRef = useRef<0 | 1>(activeSlot);
+  const slotIndicesRef = useRef<[number, number]>(slotIndices);
+  const inViewRef = useRef(true);
+  const reducedMotionRef = useRef(reducedMotion);
+  const isSwappingRef = useRef(false);
+  const swapCleanupTimerRef = useRef<number | null>(null);
+  const swapWaitCleanupRef = useRef<(() => void) | null>(null);
 
-  const activeClip = HERO_CLIPS[clipIndex] ?? HERO_CLIPS[0];
-  const activeTier: ClipMediaTier = tierById[activeClip.id] ?? 'mp4';
+  useEffect(() => {
+    activeSlotRef.current = activeSlot;
+  }, [activeSlot]);
 
-  const fallbackTier = useCallback((clipId: string, nextTier: ClipMediaTier) => {
-    setTierById((prev) => (prev[clipId] === nextTier ? prev : { ...prev, [clipId]: nextTier }));
+  useEffect(() => {
+    slotIndicesRef.current = slotIndices;
+  }, [slotIndices]);
+
+  useEffect(() => {
+    reducedMotionRef.current = reducedMotion;
+  }, [reducedMotion]);
+
+  const activeClipIndex = slotIndices[activeSlot];
+  const activeClip = HERO_CLIPS[activeClipIndex] ?? HERO_CLIPS[0];
+  const standbySlot: 0 | 1 = activeSlot === 0 ? 1 : 0;
+  const activeFallback = fallbackById[activeClip.id];
+
+  const clearPendingSwapTimers = useCallback(() => {
+    if (swapCleanupTimerRef.current !== null) {
+      window.clearTimeout(swapCleanupTimerRef.current);
+      swapCleanupTimerRef.current = null;
+    }
+    if (swapWaitCleanupRef.current) {
+      swapWaitCleanupRef.current();
+      swapWaitCleanupRef.current = null;
+    }
+    isSwappingRef.current = false;
   }, []);
 
-  const selectClip = useCallback((index: number) => {
-    setClipIndex(index);
-    try {
-      window.sessionStorage.setItem(HERO_CLIP_STORAGE_KEY, String(index));
-    } catch {
-      // Ignore storage quota or private-mode restrictions
+  useEffect(() => clearPendingSwapTimers, [clearPendingSwapTimers]);
+
+  const markFallback = useCallback((clipId: string, tier: ClipFallbackTier) => {
+    setFallbackById((prev) => (prev[clipId] === tier ? prev : { ...prev, [clipId]: tier }));
+  }, []);
+
+  const syncPlayback = useCallback(() => {
+    const activeVideo = slotRefs.current[activeSlotRef.current];
+    const inactiveVideo = slotRefs.current[activeSlotRef.current === 0 ? 1 : 0];
+    if (inactiveVideo && !isSwappingRef.current && !inactiveVideo.paused) {
+      inactiveVideo.pause();
+    }
+    if (!activeVideo) return;
+    const shouldPlay =
+      !reducedMotionRef.current &&
+      inViewRef.current &&
+      (typeof document === 'undefined' || document.visibilityState === 'visible');
+
+    if (shouldPlay) {
+      activeVideo.defaultMuted = true;
+      activeVideo.muted = true;
+      if (activeVideo.paused) {
+        activeVideo.play()?.catch(() => {
+          // Autoplay blocked; crisp poster remains visible
+        });
+      }
+    } else if (!activeVideo.paused) {
+      activeVideo.pause();
     }
   }, []);
 
   useEffect(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
-    const mql = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const onChange = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
-    mql.addEventListener('change', onChange);
-    return () => mql.removeEventListener('change', onChange);
-  }, []);
-
-  useEffect(() => {
-    if (activeTier !== 'mp4') return;
-    const video = videoRef.current;
     const container = containerRef.current;
-    if (!video || !container) return;
+    const mql =
+      typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+        ? window.matchMedia('(prefers-reduced-motion: reduce)')
+        : null;
 
-    video.defaultMuted = true;
-    video.muted = true;
-
-    let inView = true;
-
-    const syncPlayback = () => {
-      if (reducedMotion || !inView || document.visibilityState !== 'visible') {
-        video.pause();
-        return;
-      }
-      const playPromise = video.play();
-      if (playPromise && typeof playPromise.catch === 'function') {
-        playPromise.catch(() => {
-          // Autoplay blocked; crisp poster remains visible
-        });
-      }
+    const onMotionChange = (e: MediaQueryListEvent) => {
+      reducedMotionRef.current = e.matches;
+      setReducedMotion(e.matches);
+      syncPlayback();
     };
-
-    syncPlayback();
+    mql?.addEventListener('change', onMotionChange);
 
     let observer: IntersectionObserver | null = null;
-    if (typeof IntersectionObserver !== 'undefined') {
+    if (container && typeof IntersectionObserver !== 'undefined') {
       observer = new IntersectionObserver(
         (entries) => {
-          inView = entries.some((entry) => entry.isIntersecting);
+          inViewRef.current = entries.some((entry) => entry.isIntersecting);
           syncPlayback();
         },
-        { threshold: 0.15 },
+        { threshold: 0.1 },
       );
       observer.observe(container);
     }
 
-    const onVisibilityChange = () => syncPlayback();
-    document.addEventListener('visibilitychange', onVisibilityChange);
+    document.addEventListener('visibilitychange', syncPlayback);
+    syncPlayback();
 
     return () => {
       observer?.disconnect();
-      document.removeEventListener('visibilitychange', onVisibilityChange);
+      mql?.removeEventListener('change', onMotionChange);
+      document.removeEventListener('visibilitychange', syncPlayback);
     };
-  }, [activeClip.id, activeTier, reducedMotion]);
+  }, [syncPlayback]);
+
+  const swapToClipIndex = useCallback(
+    (targetIndex: number, requireBuffered: boolean) => {
+      if (HERO_CLIPS.length <= 1) return;
+      const fromSlot = activeSlotRef.current;
+      const currentIdx = slotIndicesRef.current[fromSlot];
+      if (targetIndex === currentIdx) return;
+
+      const toSlot: 0 | 1 = fromSlot === 0 ? 1 : 0;
+
+      // In reduced-motion or fallback mode, switch immediately without video crossfade
+      if (reducedMotionRef.current || fallbackById[HERO_CLIPS[targetIndex].id]) {
+        clearPendingSwapTimers();
+        const nextStandby = (targetIndex + 1) % HERO_CLIPS.length;
+        setSlotIndices(toSlot === 0 ? [targetIndex, nextStandby] : [nextStandby, targetIndex]);
+        setActiveSlot(toSlot);
+        setOutgoingSlot(null);
+        try {
+          window.sessionStorage.setItem(HERO_CLIP_STORAGE_KEY, String(targetIndex));
+        } catch {
+          // Ignore storage errors
+        }
+        return;
+      }
+
+      if (isSwappingRef.current) {
+        clearPendingSwapTimers();
+      }
+
+      setStandbyArmed(true);
+      const nextVideo = slotRefs.current[toSlot] as VideoWithFrameCallback | null;
+      const currentStandbyIdx = slotIndicesRef.current[toSlot];
+
+      // Ensure standby slot has the desired clip src loaded
+      if (currentStandbyIdx !== targetIndex) {
+        setSlotIndices((prev) =>
+          toSlot === 0 ? [targetIndex, prev[1]] : [prev[0], targetIndex],
+        );
+        if (nextVideo) {
+          nextVideo.src = HERO_CLIPS[targetIndex].mp4;
+          nextVideo.load();
+        }
+      }
+
+      if (!nextVideo) return;
+      if (requireBuffered && nextVideo.readyState < 2) return;
+
+      isSwappingRef.current = true;
+      nextVideo.defaultMuted = true;
+      nextVideo.muted = true;
+      if (nextVideo.currentTime > 0.05) {
+        try {
+          nextVideo.currentTime = 0;
+        } catch {
+          // Ignore seek errors before metadata loads
+        }
+      }
+
+      let committed = false;
+      let frameCbHandle: number | null = null;
+      let rafHandle: number | null = null;
+      let fallbackTimer: number | null = null;
+
+      const detachWaiters = () => {
+        nextVideo.removeEventListener('playing', onNextPlaying);
+        nextVideo.removeEventListener('error', onNextError);
+        if (frameCbHandle !== null && typeof nextVideo.cancelVideoFrameCallback === 'function') {
+          nextVideo.cancelVideoFrameCallback(frameCbHandle);
+          frameCbHandle = null;
+        }
+        if (rafHandle !== null) {
+          window.cancelAnimationFrame(rafHandle);
+          rafHandle = null;
+        }
+        if (fallbackTimer !== null) {
+          window.clearTimeout(fallbackTimer);
+          fallbackTimer = null;
+        }
+      };
+
+      const commitSwap = () => {
+        if (committed) return;
+        committed = true;
+        detachWaiters();
+        swapWaitCleanupRef.current = null;
+
+        setHasFirstFrame(true);
+        setOutgoingSlot(fromSlot);
+        setActiveSlot(toSlot);
+        try {
+          window.sessionStorage.setItem(HERO_CLIP_STORAGE_KEY, String(targetIndex));
+        } catch {
+          // Ignore storage errors
+        }
+
+        swapCleanupTimerRef.current = window.setTimeout(() => {
+          swapCleanupTimerRef.current = null;
+          const oldVideo = slotRefs.current[fromSlot];
+          if (oldVideo) {
+            oldVideo.pause();
+          }
+          const queuedIndex = (targetIndex + 1) % HERO_CLIPS.length;
+          setSlotIndices((prev) =>
+            fromSlot === 0 ? [queuedIndex, prev[1]] : [prev[0], queuedIndex],
+          );
+          setOutgoingSlot(null);
+          isSwappingRef.current = false;
+        }, CROSSFADE_MS + 40);
+      };
+
+      const onNextPlaying = () => {
+        if (typeof nextVideo.requestVideoFrameCallback === 'function') {
+          frameCbHandle = nextVideo.requestVideoFrameCallback(() => commitSwap());
+        } else {
+          rafHandle = window.requestAnimationFrame(() => commitSwap());
+        }
+      };
+
+      const onNextError = () => {
+        detachWaiters();
+        swapWaitCleanupRef.current = null;
+        isSwappingRef.current = false;
+        markFallback(HERO_CLIPS[targetIndex].id, 'gif');
+      };
+
+      swapWaitCleanupRef.current = detachWaiters;
+      nextVideo.addEventListener('playing', onNextPlaying, { once: true });
+      nextVideo.addEventListener('error', onNextError, { once: true });
+      fallbackTimer = window.setTimeout(commitSwap, 450);
+
+      const playPromise = nextVideo.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch(() => commitSwap());
+      }
+    },
+    [clearPendingSwapTimers, fallbackById, markFallback],
+  );
+
+  const slots: Array<0 | 1> = [0, 1];
 
   return (
     <div className="lg:col-span-5 flex justify-center lg:justify-end">
@@ -347,59 +587,113 @@ function HeroMediaReel() {
         ref={containerRef}
         className="relative w-full h-[250px] sm:h-auto sm:max-w-[330px] sm:aspect-[4/5] rounded-2xl overflow-hidden border border-zinc-200 dark:border-white/10 bg-zinc-950"
       >
-        {activeTier === 'mp4' ? (
-          <video
-            key={activeClip.id}
-            ref={videoRef}
-            src={activeClip.mp4}
-            poster={activeClip.poster}
-            autoPlay={!reducedMotion}
-            loop
-            muted
-            playsInline
-            preload="metadata"
-            aria-label={activeClip.alt}
-            onError={() => fallbackTier(activeClip.id, 'gif')}
-            className="w-full h-full object-cover object-[50%_35%]"
-          />
-        ) : activeTier === 'gif' && !reducedMotion ? (
+        {/* High-priority poster backdrop for instant LCP before first video frame paints */}
+        <img
+          src={activeClip.poster}
+          alt={activeClip.alt}
+          fetchPriority="high"
+          decoding="async"
+          referrerPolicy="no-referrer"
+          className={cn(
+            'absolute inset-0 w-full h-full object-cover object-[50%_35%] transition-opacity duration-300',
+            hasFirstFrame && !activeFallback && !reducedMotion ? 'opacity-0' : 'opacity-100',
+          )}
+        />
+
+        {activeFallback === 'gif' && !reducedMotion ? (
           <img
             key={`${activeClip.id}-gif`}
             src={activeClip.fallbackGif}
             alt={activeClip.alt}
             referrerPolicy="no-referrer"
             decoding="async"
-            onError={() => fallbackTier(activeClip.id, 'poster')}
-            className="w-full h-full object-cover object-[50%_35%]"
+            onError={() => markFallback(activeClip.id, 'poster')}
+            className="absolute inset-0 w-full h-full object-cover object-[50%_35%]"
           />
-        ) : (
-          <img
-            key={`${activeClip.id}-poster`}
-            src={activeClip.poster}
-            alt={activeClip.alt}
-            decoding="async"
-            className="w-full h-full object-cover object-[50%_35%]"
-          />
-        )}
+        ) : !activeFallback ? (
+          slots.map((slot) => {
+            const isSlotActive = slot === activeSlot;
+            const isSlotOutgoing = slot === outgoingSlot;
+            const shouldRenderSrc = isSlotActive || isSlotOutgoing || standbyArmed;
+            const clipIndex = slotIndices[slot];
+            const clip = HERO_CLIPS[clipIndex] ?? HERO_CLIPS[0];
+
+            return (
+              <video
+                key={slot}
+                ref={(el) => {
+                  slotRefs.current[slot] = el;
+                }}
+                src={shouldRenderSrc ? clip.mp4 : undefined}
+                poster={isSlotActive ? clip.poster : undefined}
+                autoPlay={isSlotActive && !reducedMotion}
+                muted
+                playsInline
+                preload={isSlotActive ? 'auto' : standbyArmed ? 'auto' : 'none'}
+                aria-label={isSlotActive ? clip.alt : undefined}
+                aria-hidden={!isSlotActive}
+                onPlaying={() => {
+                  if (slot === activeSlotRef.current) {
+                    setHasFirstFrame(true);
+                    setStandbyArmed(true);
+                  }
+                }}
+                onTimeUpdate={(e) => {
+                  if (
+                    slot !== activeSlotRef.current ||
+                    isSwappingRef.current ||
+                    reducedMotionRef.current
+                  ) {
+                    return;
+                  }
+                  const video = e.currentTarget;
+                  if (!Number.isFinite(video.duration) || video.duration <= 0) return;
+                  if (video.duration - video.currentTime <= PRE_END_LEAD_SEC) {
+                    const nextIdx = (slotIndicesRef.current[slot] + 1) % HERO_CLIPS.length;
+                    swapToClipIndex(nextIdx, true);
+                  }
+                }}
+                onEnded={() => {
+                  if (slot !== activeSlotRef.current || reducedMotionRef.current) return;
+                  const nextIdx = (slotIndicesRef.current[slot] + 1) % HERO_CLIPS.length;
+                  swapToClipIndex(nextIdx, false);
+                }}
+                onError={() => {
+                  if (slot === activeSlotRef.current) {
+                    markFallback(clip.id, 'gif');
+                  }
+                }}
+                className={cn(
+                  'absolute inset-0 w-full h-full object-cover object-[50%_35%] transition-opacity duration-300',
+                  isSlotActive
+                    ? 'opacity-100 z-10'
+                    : isSlotOutgoing
+                      ? 'opacity-100 z-0'
+                      : 'opacity-0 z-0 pointer-events-none',
+                )}
+              />
+            );
+          })
+        ) : null}
 
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent"
+          className="pointer-events-none absolute inset-0 z-20 bg-gradient-to-t from-black/80 via-black/15 to-transparent"
         />
 
-        <div className="absolute inset-x-0 bottom-0 px-3 pb-2 pt-3 flex items-center justify-between gap-2">
+        <div className="absolute inset-x-0 bottom-0 z-30 px-3 pb-2 pt-3 flex items-center justify-between gap-2">
           <div className="flex items-center" role="group" aria-label="Apex training footage clips">
             {HERO_CLIPS.map((clip, idx) => {
-              const isActive = idx === clipIndex;
+              const isActive = idx === activeClipIndex;
               return (
                 <button
                   key={clip.id}
                   type="button"
-                  onClick={() => selectClip(idx)}
+                  onClick={() => swapToClipIndex(idx, false)}
                   aria-label={`Play Apex clip ${idx + 1} of ${HERO_CLIPS.length}`}
                   aria-pressed={isActive}
                   className={cn(
-                    'min-h-[44px] min-w-[40px] px-2 inline-flex flex-col items-center justify-center gap-1 font-mono text-[11px] tabular-nums transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white rounded-md',
+                    'min-h-[44px] min-w-[44px] px-2 inline-flex flex-col items-center justify-center gap-1 font-mono text-[11px] tabular-nums transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white rounded-md',
                     isActive ? 'text-white font-semibold' : 'text-zinc-400 hover:text-zinc-200',
                   )}
                 >
@@ -408,7 +702,7 @@ function HeroMediaReel() {
                     aria-hidden="true"
                     className={cn(
                       'h-[2px] w-4 rounded-full transition-colors',
-                      isActive ? 'bg-white' : 'bg-white/20',
+                      isActive ? 'bg-white' : 'bg-white/25',
                     )}
                   />
                 </button>
@@ -420,25 +714,26 @@ function HeroMediaReel() {
             to="/coach"
             className="min-h-[44px] px-2 inline-flex items-center font-mono text-[11px] font-semibold text-amber-300 hover:text-amber-200 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white rounded-md"
           >
-            {CONFIG.cohort.nextCohort} Waitlist
+            {CONFIG.cohort.heroPillLabel}
           </Link>
         </div>
+
+        {/* Keep standbySlot referenced cleanly for clarity */}
+        <span className="sr-only">{`Active clip ${activeClip.label}, standby slot ${standbySlot + 1}`}</span>
       </div>
     </div>
   );
 }
 
 export default function Home() {
-  const { theme } = useAppContext();
-  const [inquiriesOpen, setInquiriesOpen] = useState(false);
-  const closeInquiries = useCallback(() => setInquiriesOpen(false), []);
+  const { theme, openModal } = useAppContext();
 
   return (
     <div className="w-full">
       <SEO route="home" />
 
       {/* Hero Section — Balanced 2-Column Editorial Split + Above-the-Fold Ecosystem Routing */}
-      <section className="relative overflow-hidden border-b border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#050507] pt-[4.75rem] pb-10 sm:pt-24 sm:pb-14 px-4 sm:px-6">
+      <section className="relative overflow-hidden border-b border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#050507] pt-[calc(4.75rem+var(--safe-top))] pb-10 sm:pt-[calc(6rem+var(--safe-top))] sm:pb-14 px-4 sm:px-6">
         <div
           aria-hidden="true"
           className="hq-arch-grid pointer-events-none absolute inset-0 opacity-[0.45] dark:opacity-[0.22]"
@@ -449,7 +744,7 @@ export default function Home() {
             <div className="lg:col-span-7 flex flex-col justify-between">
               <div>
                 {/* Tri-Discipline Architectural Signal Bar */}
-                <div className="inline-flex items-center gap-2 text-[11px] sm:text-xs font-mono text-zinc-500 dark:text-zinc-400 mb-2.5 sm:mb-4">
+                <div className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] sm:text-xs font-mono text-zinc-500 dark:text-zinc-400 mb-2.5 sm:mb-4 tabular-nums">
                   <span className="inline-flex items-center gap-1 shrink-0" aria-hidden="true">
                     <span className="w-3 sm:w-3.5 h-[2px] rounded-full bg-[#3b82f6]" />
                     <span className="w-3 sm:w-3.5 h-[2px] rounded-full bg-[#a855f7]" />
@@ -457,7 +752,10 @@ export default function Home() {
                   </span>
                   <span className="whitespace-nowrap">
                     Denver, CO · Est. 2009
-                    <span className="hidden sm:inline"> · Global Parkour Collective</span>
+                    <span className="hidden sm:inline">
+                      {' '}
+                      · {maxActiveCountries} countries · {maxActiveCities} cities
+                    </span>
                   </span>
                 </div>
 
@@ -492,14 +790,14 @@ export default function Home() {
                 </div>
               </div>
 
-              {/* Above-the-Fold Sister App Quick Launch Strip */}
+              {/* Above-the-Fold Sister App Quick Launch Strip (>= 44px touch height) */}
               <div className="pt-2.5 sm:pt-4 border-t border-zinc-200/80 dark:border-white/[0.07]">
                 <div className="flex items-center justify-between sm:justify-start sm:flex-wrap gap-x-2 sm:gap-x-3 gap-y-1 text-[11px] sm:text-xs font-medium text-zinc-600 dark:text-zinc-400">
                   <a
                     href={buildSisterAppUrl(CONFIG.links.apw, { theme })}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 sm:gap-2 min-h-[40px] hover:text-zinc-950 dark:hover:text-white transition-colors whitespace-nowrap"
+                    className="inline-flex items-center gap-1.5 sm:gap-2 min-h-[44px] hover:text-zinc-950 dark:hover:text-white transition-colors whitespace-nowrap"
                   >
                     <span
                       className="w-2 sm:w-2.5 h-[2px] bg-zinc-950 dark:bg-white shrink-0"
@@ -516,7 +814,7 @@ export default function Home() {
                     href={buildSisterAppUrl(CONFIG.links.speedRun, { theme })}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 sm:gap-2 min-h-[40px] hover:text-zinc-950 dark:hover:text-white transition-colors whitespace-nowrap"
+                    className="inline-flex items-center gap-1.5 sm:gap-2 min-h-[44px] hover:text-zinc-950 dark:hover:text-white transition-colors whitespace-nowrap"
                   >
                     <span className="w-2 sm:w-2.5 h-[2px] bg-[#3b82f6] shrink-0" aria-hidden="true" />
                     <span className="sm:hidden">Speed Run</span>
@@ -530,7 +828,7 @@ export default function Home() {
                     href={buildSisterAppUrl(CONFIG.links.skillRun, { theme })}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 sm:gap-2 min-h-[40px] hover:text-zinc-950 dark:hover:text-white transition-colors whitespace-nowrap"
+                    className="inline-flex items-center gap-1.5 sm:gap-2 min-h-[44px] hover:text-zinc-950 dark:hover:text-white transition-colors whitespace-nowrap"
                   >
                     <span className="w-2 sm:w-2.5 h-[2px] bg-[#a855f7] shrink-0" aria-hidden="true" />
                     <span className="sm:hidden">Skill Run</span>
@@ -541,7 +839,7 @@ export default function Home() {
               </div>
             </div>
 
-            {/* Right Column: Authentic Apex Movement Footage Reel */}
+            {/* Right Column: Double-Buffered Authentic Apex Movement Footage Reel */}
             <HeroMediaReel />
           </div>
 
@@ -561,13 +859,13 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Section 1: The Connected Apex Web Apps (Deep-Link Launchpads) */}
+      {/* Section 1: The Connected Apex Web Apps (Deep-Link Launchpads + Global Mission Strip) */}
       <section id="ecosystem" className="py-16 sm:py-24 px-4 sm:px-6 scroll-mt-20">
         <div className="max-w-6xl mx-auto">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
             <div>
-              <p className="font-mono text-xs text-zinc-500 dark:text-zinc-400 mb-2">
-                Apex Network
+              <p className="font-mono text-xs text-zinc-500 dark:text-zinc-400 mb-2 tabular-nums">
+                Apex Network{syncedDateLabel ? ` · Synced ${syncedDateLabel}` : ''}
               </p>
               <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-zinc-950 dark:text-white">
                 Open parkour platforms
@@ -588,6 +886,55 @@ export default function Home() {
                 className={project.featured ? 'md:col-span-2' : undefined}
               />
             ))}
+          </div>
+
+          {/* Shared 4-Metric Network Mission Strip (100 · 1K · 1K · 10K) */}
+          <div className="mt-8 sm:mt-10 rounded-2xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#09090b] p-5 sm:p-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
+              <div className="font-display text-sm sm:text-base font-bold tracking-tight text-zinc-950 dark:text-white">
+                Global Parkour Mission
+              </div>
+              <div className="font-mono text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
+                Target: 100 countries · 1K players · 1K spots · 10K clips
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+              {MISSION_METRICS.map((m) => {
+                const pct = Math.max(3, Math.min(100, Math.round((m.current / m.target) * 100)));
+                return (
+                  <a
+                    key={m.label}
+                    href={buildSisterAppUrl(CONFIG.links.apw, { path: m.path, theme })}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="group block rounded-xl p-2.5 -m-2.5 hover:bg-zinc-50 dark:hover:bg-white/[0.03] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
+                  >
+                    <div className="flex items-baseline justify-between gap-2 mb-2">
+                      <span className="text-xs font-medium text-zinc-600 dark:text-zinc-400 group-hover:text-zinc-950 dark:group-hover:text-white transition-colors">
+                        {m.label}
+                      </span>
+                      <span className="font-mono text-xs font-semibold tabular-nums text-zinc-950 dark:text-white">
+                        {m.current.toLocaleString('en-US')}
+                        <span className="text-zinc-400 dark:text-zinc-600 font-normal">
+                          {' '}
+                          / {m.targetLabel}
+                        </span>
+                      </span>
+                    </div>
+                    <div
+                      className="h-1.5 w-full rounded-full bg-zinc-200/80 dark:bg-white/[0.08] overflow-hidden"
+                      aria-hidden="true"
+                    >
+                      <div
+                        className={cn('h-full rounded-full transition-opacity', m.barClass)}
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                  </a>
+                );
+              })}
+            </div>
           </div>
         </div>
       </section>
@@ -615,6 +962,59 @@ export default function Home() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border border-zinc-200 dark:border-white/[0.08] rounded-2xl overflow-hidden bg-white dark:bg-[#09090b] divide-y sm:divide-y-0 sm:divide-x divide-zinc-200 dark:divide-white/[0.08]">
             {ECOSYSTEM_PATHWAY.map((item) => {
+              if (item.links && item.links.length > 0) {
+                return (
+                  <div
+                    key={item.step}
+                    className="p-6 flex flex-col justify-between bg-white dark:bg-[#09090b]"
+                  >
+                    <div>
+                      <div className="flex items-center gap-2 font-mono text-xs tabular-nums mb-4">
+                        <span
+                          className={cn('w-3 h-[2px] shrink-0', ACCENT_LINE[item.accent])}
+                          aria-hidden="true"
+                        />
+                        <span className="text-zinc-400 dark:text-zinc-500">{item.step}.</span>
+                        <span className={cn('font-semibold', ACCENT_TEXT[item.accent])}>
+                          {item.verb}
+                        </span>
+                      </div>
+                      <h3 className="font-display text-lg font-bold tracking-tight text-zinc-950 dark:text-white mb-2">
+                        {item.title}
+                      </h3>
+                      <p className="text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
+                        {item.summary}
+                      </p>
+                    </div>
+                    <div className="mt-6 pt-3 border-t border-zinc-200/70 dark:border-white/[0.06] flex flex-wrap items-center gap-x-4 gap-y-1">
+                      {item.links.map((sub) => (
+                        <a
+                          key={sub.label}
+                          href={
+                            sub.supportsThemeParam
+                              ? buildSisterAppUrl(sub.href, { theme })
+                              : sub.href
+                          }
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="group/sub inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[36px] text-xs font-display font-bold uppercase tracking-wider text-zinc-950 dark:text-white hover:opacity-80 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white rounded-md"
+                        >
+                          <span
+                            className={cn('w-2 h-[2px] shrink-0', ACCENT_LINE[sub.accent])}
+                            aria-hidden="true"
+                          />
+                          <span>{sub.label}</span>
+                          <ArrowUpRight
+                            className="w-3.5 h-3.5 text-zinc-400 group-hover/sub:text-zinc-950 dark:group-hover/sub:text-white transition-colors shrink-0"
+                            aria-hidden="true"
+                          />
+                        </a>
+                      ))}
+                    </div>
+                  </div>
+                );
+              }
+
               const resolvedHref = item.supportsThemeParam
                 ? buildSisterAppUrl(item.href, { theme })
                 : item.href;
@@ -752,7 +1152,7 @@ export default function Home() {
 
             <button
               type="button"
-              onClick={() => setInquiriesOpen(true)}
+              onClick={() => openModal('inquiries')}
               className="group w-full text-left py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-zinc-100/60 dark:hover:bg-white/[0.02] -mx-3 px-3 rounded-xl transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
             >
               <div className="space-y-1">
@@ -779,14 +1179,6 @@ export default function Home() {
           </div>
         </div>
       </section>
-
-      <ModalShell
-        isOpen={inquiriesOpen}
-        onClose={closeInquiries}
-        title="Projects, Media & Inquiries"
-      >
-        <InquiriesList />
-      </ModalShell>
     </div>
   );
 }

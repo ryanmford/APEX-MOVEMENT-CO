@@ -13,10 +13,75 @@ export const ECOSYSTEM_STATS: EcosystemStatsSnapshot = ecosystemStatsJson;
 
 const fmt = (n: number) => n.toLocaleString('en-US');
 
+export interface CohortConfig {
+  spotsLeft: number;
+  totalSpots: number;
+  date: string;
+  fullDate: string;
+  endDate: string;
+  nextCohort: string;
+  enrollmentDeadline: string;
+  readonly bannerFull: string;
+  readonly bannerMedium: string;
+  readonly bannerShort: string;
+  readonly bannerAria: string;
+  readonly description: string;
+  readonly heroPillLabel: string;
+}
+
+export function createCohortConfig(
+  base: Pick<
+    CohortConfig,
+    'spotsLeft' | 'totalSpots' | 'date' | 'fullDate' | 'endDate' | 'nextCohort' | 'enrollmentDeadline'
+  >,
+): CohortConfig {
+  return {
+    ...base,
+    get bannerFull() {
+      if (this.spotsLeft > 0) {
+        const spotWord = this.spotsLeft === 1 ? 'SPOT' : 'SPOTS';
+        return `${this.spotsLeft} OF ${this.totalSpots} ${spotWord} LEFT FOR ${this.fullDate.toUpperCase()} COHORT · APPLY BY ${this.enrollmentDeadline.toUpperCase()}`;
+      }
+      return `${this.fullDate.toUpperCase()} COHORT SOLD OUT; APPLY FOR ${this.nextCohort} COHORT`;
+    },
+    get bannerMedium() {
+      if (this.spotsLeft > 0) {
+        const spotWord = this.spotsLeft === 1 ? 'SPOT' : 'SPOTS';
+        return `${this.spotsLeft} ${spotWord} LEFT FOR ${this.date.toUpperCase()} COHORT · APPLY NOW`;
+      }
+      return `${this.date.toUpperCase()} COHORT SOLD OUT; APPLY FOR ${this.nextCohort}`;
+    },
+    get bannerShort() {
+      if (this.spotsLeft > 0) {
+        return `${this.spotsLeft}/${this.totalSpots} SPOTS LEFT · ${this.date.toUpperCase()}`;
+      }
+      return `${this.date.toUpperCase()} SOLD OUT; APPLY FOR ${this.nextCohort}`;
+    },
+    get bannerAria() {
+      if (this.spotsLeft > 0) {
+        return `${this.spotsLeft} of ${this.totalSpots} spots left for ${this.fullDate} cohort; apply by ${this.enrollmentDeadline}`;
+      }
+      return `${this.fullDate} cohort sold out; apply for ${this.nextCohort} cohort`;
+    },
+    get description() {
+      if (this.spotsLeft > 0) {
+        const spotWord = this.spotsLeft === 1 ? 'spot remains' : 'spots remain';
+        return `${this.spotsLeft} of ${this.totalSpots} ${spotWord} for the ${this.fullDate} cohort (runs through ${this.endDate}). Applications close ${this.enrollmentDeadline}.`;
+      }
+      return `The ${this.fullDate} cohort sold out and runs through ${this.endDate}. Next cohort starts in ${this.nextCohort}. The waitlist is now open.`;
+    },
+    get heroPillLabel() {
+      if (this.spotsLeft > 0) {
+        return `${this.spotsLeft}/${this.totalSpots} Spots · ${this.date}`;
+      }
+      return `${this.nextCohort} Waitlist`;
+    },
+  };
+}
+
 export const CONFIG = {
   brand: 'Apex Movement',
   tagline: 'move better in the real world',
-  subline: 'efficiency is the highest form of truth.',
   cta: 'Join Parkour Skool',
   skoolLink: 'https://www.skool.com/apexmovement/about?ref=ceaa23f64b494958924a0fe4b69e4be1',
   merchLink: 'https://shop.apexmovement.com/',
@@ -29,7 +94,7 @@ export const CONFIG = {
     skillRun: 'https://apexskillrun.com',
     denver: 'https://apexdenver.com',
   },
-  cohort: {
+  cohort: createCohortConfig({
     spotsLeft: 0,
     totalSpots: 15,
     date: 'Oct 3',
@@ -37,22 +102,7 @@ export const CONFIG = {
     endDate: 'January 3',
     nextCohort: 'Q1 2027',
     enrollmentDeadline: 'Sep 30',
-    get bannerFull() {
-      return `${this.fullDate.toUpperCase()} COHORT SOLD OUT; APPLY FOR ${this.nextCohort} COHORT`;
-    },
-    get bannerMedium() {
-      return `${this.date.toUpperCase()} COHORT SOLD OUT; APPLY FOR ${this.nextCohort}`;
-    },
-    get bannerShort() {
-      return `${this.date.toUpperCase()} SOLD OUT; APPLY FOR ${this.nextCohort}`;
-    },
-    get bannerAria() {
-      return `${this.fullDate} cohort sold out; apply for ${this.nextCohort} cohort`;
-    },
-    get description() {
-      return `Our ${this.fullDate} cohort sold out and runs through ${this.endDate}. Next cohort starts in ${this.nextCohort}. The waitlist is now open.`;
-    },
-  },
+  }),
   socials: [
     {
       key: 'instagram',
@@ -164,7 +214,7 @@ export const PORTFOLIO_APPS: PortfolioProject[] = [
     summary:
       'One public progression record for parkour players, course setters, and coaches. Tracks the Level-Up System (0–100+) across Speed, Skill, and Style, Foundations proofs, a unified global spot map, and 4-track coaching certifications.',
     meta: 'Level-Up System 0–100+ · Certs 0–400 · Unified Spot Map',
-    statsLine: `${fmt(ECOSYSTEM_STATS.apw.players)} players · ${fmt(ECOSYSTEM_STATS.apw.spots)} spots · ${fmt(ECOSYSTEM_STATS.apw.clips)} clips · ${fmt(ECOSYSTEM_STATS.apw.setters)} setters`,
+    statsLine: `${fmt(ECOSYSTEM_STATS.apw.players)} players · ${fmt(ECOSYSTEM_STATS.apw.spots)} spots · ${fmt(ECOSYSTEM_STATS.apw.clips)} clips · ${fmt(ECOSYSTEM_STATS.apw.cities)} cities`,
     ctaLabel: 'Open Ledger',
     href: CONFIG.links.apw,
     accent: 'neutral',
@@ -238,6 +288,20 @@ export const ECOSYSTEM_PATHWAY: EcosystemPathwayStep[] = [
     href: CONFIG.links.speedRun,
     supportsThemeParam: true,
     accent: 'blue',
+    links: [
+      {
+        label: 'Speed Run',
+        href: CONFIG.links.speedRun,
+        accent: 'blue',
+        supportsThemeParam: true,
+      },
+      {
+        label: 'Skill Run',
+        href: CONFIG.links.skillRun,
+        accent: 'violet',
+        supportsThemeParam: true,
+      },
+    ],
   },
   {
     step: '03',
@@ -271,7 +335,7 @@ export const PORTFOLIO_CORE: PortfolioProject[] = [
     title: 'Apex Method Coach',
     summary:
       'Turn parkour mastery into a sustainable coaching career. 3-month mentorship combining USPK-accredited L1/L2 certifications with client acquisition and delivery systems.',
-    meta: `350+ Alumni · 3-Month Cohort · ${CONFIG.cohort.nextCohort} Waitlist`,
+    meta: `350+ Alumni · 3-Month Cohort · ${CONFIG.cohort.heroPillLabel}`,
     ctaLabel: 'Explore Mentorship',
     href: '/coach',
     internal: true,
@@ -330,14 +394,14 @@ export const PORTFOLIO_RESOURCES = [
 export const INQUIRY_CHANNELS = [
   {
     title: 'Coach Mentorship & Certification',
-    detail: 'Apply for the next 3-month cohort or book an intro call with our coaching team.',
+    detail: 'Apply for the next 3-month cohort or book an intro call with the Apex coaching team.',
     ctaLabel: 'Book Intro Call',
     href: CONFIG.calendlyLink,
     external: true,
   },
   {
     title: 'Facility, Classes & Private Events',
-    detail: 'In-person classes, camps, and facility bookings at our original Denver gym.',
+    detail: 'In-person classes, camps, and facility bookings at Apex Denver.',
     ctaLabel: 'Visit Apex Denver',
     href: CONFIG.links.denver,
     external: true,
@@ -351,7 +415,8 @@ export const INQUIRY_CHANNELS = [
   },
   {
     title: 'Commercial, Stunt, Media & Partnerships',
-    detail: 'Production inquiries, brand collaborations, and press requests via our official channels.',
+    detail:
+      'Production inquiries, stunt casting, brand collaborations, and press requests via official Apex channels.',
     ctaLabel: 'Message @apexmovement',
     href: 'https://instagram.com/apexmovement',
     external: true,

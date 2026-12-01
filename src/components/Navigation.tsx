@@ -14,12 +14,7 @@ import { useAppContext } from '../contexts/AppContext';
 import { useScroll } from '../hooks/useScroll';
 import { useModalBehavior } from '../hooks/useModalBehavior';
 import { CONFIG, ECOSYSTEM_APPS } from '../data';
-import {
-  buildSisterAppUrl,
-  cn,
-  scrollIntoViewSafe,
-  scrollToTopSafe,
-} from '../lib/apex-utils';
+import { buildSisterAppUrl, cn, scrollToTopSafe } from '../lib/apex-utils';
 import type { EcosystemAccent } from '../types';
 
 interface NavigationProps {
@@ -34,7 +29,14 @@ const ACCENT_BAR_CLASS: Record<EcosystemAccent, string> = {
   amber: 'bg-amber-500',
 };
 
-export function Navigation({ isMenuOpen, setIsMenuOpen }: NavigationProps) {
+function isModifiedClick(e: React.MouseEvent): boolean {
+  return e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0;
+}
+
+export const Navigation = React.memo(function Navigation({
+  isMenuOpen,
+  setIsMenuOpen,
+}: NavigationProps) {
   const { theme, toggleTheme } = useAppContext();
   const scrolled = useScroll(24);
   const location = useLocation();
@@ -59,6 +61,7 @@ export function Navigation({ isMenuOpen, setIsMenuOpen }: NavigationProps) {
   const drawerRef = useRef<HTMLDivElement>(null);
 
   const currentView = location.pathname === '/' ? 'home' : location.pathname.replace(/^\/+/, '');
+  const isCoachRoute = currentView === 'coach';
   const closeDrawer = useCallback(() => setIsMenuOpen(false), [setIsMenuOpen]);
 
   useModalBehavior(isMenuOpen, closeDrawer, drawerRef);
@@ -108,42 +111,36 @@ export function Navigation({ isMenuOpen, setIsMenuOpen }: NavigationProps) {
     };
   }, [switcherOpen, setSwitcherOpen]);
 
-  const handleNav = useCallback(
-    (path: string, hash?: string) => {
+  const handleInternalLinkClick = useCallback(
+    (e: React.MouseEvent, targetPath: string) => {
+      if (isModifiedClick(e)) return;
       setIsMenuOpen(false);
       setSwitcherOpen(false);
-      if (hash) {
-        if (location.pathname === '/') {
-          scrollIntoViewSafe(document.getElementById(hash));
-        } else {
-          navigate(`/#${hash}`);
-        }
-        return;
-      }
-      if (path === location.pathname) {
+      if (location.pathname === targetPath && !location.hash) {
+        e.preventDefault();
         scrollToTopSafe();
-      } else {
-        navigate(path);
+      } else if (location.pathname === targetPath && location.hash) {
+        e.preventDefault();
+        navigate(targetPath);
+        scrollToTopSafe();
       }
     },
-    [location.pathname, navigate, setIsMenuOpen, setSwitcherOpen],
+    [location.hash, location.pathname, navigate, setIsMenuOpen, setSwitcherOpen],
   );
 
   const navLinks = useMemo(
     () => [
       {
-        label: 'Ecosystem',
-        href: '/#ecosystem',
+        label: 'Home',
+        href: '/',
         active: currentView === 'home',
         external: false,
-        onClick: () => handleNav('/', 'ecosystem'),
       },
       {
         label: 'Coach',
         href: '/coach',
-        active: currentView === 'coach',
+        active: isCoachRoute,
         external: false,
-        onClick: () => handleNav('/coach'),
       },
       {
         label: 'Blog',
@@ -158,7 +155,7 @@ export function Navigation({ isMenuOpen, setIsMenuOpen }: NavigationProps) {
         external: true,
       },
     ],
-    [currentView, handleNav],
+    [currentView, isCoachRoute],
   );
 
   return (
@@ -173,16 +170,13 @@ export function Navigation({ isMenuOpen, setIsMenuOpen }: NavigationProps) {
         )}
       >
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-4 lg:gap-8">
-          {/* Zone 1: Brand Wordmark + 4-App Apex Network Switcher */}
+          {/* Zone 1: Brand Wordmark + Borderless 4-App Apex Network Switcher */}
           <div ref={switcherRef} className="relative flex items-center gap-1.5 shrink-0">
             <Link
               to="/"
-              onClick={(e) => {
-                e.preventDefault();
-                handleNav('/');
-              }}
+              onClick={(e) => handleInternalLinkClick(e, '/')}
               aria-label="Apex Movement Home"
-              className="flex items-center gap-2.5 py-2 pr-1 text-zinc-950 dark:text-white hover:opacity-80 transition-opacity whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white rounded-lg"
+              className="flex items-center gap-2.5 min-h-[44px] pr-1 text-zinc-950 dark:text-white hover:opacity-80 transition-opacity whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white rounded-lg"
             >
               <img
                 src="/apexlogo.png"
@@ -258,7 +252,7 @@ export function Navigation({ isMenuOpen, setIsMenuOpen }: NavigationProps) {
                           setSwitcherOpen(false);
                           triggerRef.current?.focus();
                         }}
-                        className="w-full min-h-[44px] px-2.5 py-2 rounded-xl bg-zinc-100/90 dark:bg-white/[0.08] flex items-center justify-between gap-2.5 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950/30 dark:focus-visible:ring-white/30"
+                        className="w-full min-h-[44px] px-2.5 py-2 rounded-xl border border-zinc-200 dark:border-white/15 bg-zinc-100/90 dark:bg-white/[0.08] flex items-center justify-between gap-2.5 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950/30 dark:focus-visible:ring-white/30"
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
                           <span
@@ -307,7 +301,7 @@ export function Navigation({ isMenuOpen, setIsMenuOpen }: NavigationProps) {
             )}
           </div>
 
-          {/* Zone 2: Clean Single-Line Nav Links */}
+          {/* Zone 2: Clean Single-Line Nav Links (>= 44px height) */}
           <nav
             className="hidden md:flex items-center gap-6 lg:gap-8 text-sm font-medium shrink-0"
             aria-label="Primary Navigation"
@@ -319,31 +313,28 @@ export function Navigation({ isMenuOpen, setIsMenuOpen }: NavigationProps) {
                   href={link.href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white transition-colors whitespace-nowrap shrink-0 py-1 relative group"
+                  className="inline-flex items-center min-h-[44px] text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white transition-colors whitespace-nowrap shrink-0 relative group"
                 >
-                  {link.label}
-                  <span className="absolute left-0 right-0 -bottom-0.5 h-[1.5px] bg-current scale-x-0 group-hover:scale-x-100 origin-left transition-transform duration-150" />
+                  <span>{link.label}</span>
+                  <span className="absolute left-0 right-0 bottom-2.5 h-[1.5px] bg-current scale-x-0 group-hover:scale-x-100 origin-left transition-transform duration-150" />
                 </a>
               ) : (
                 <Link
                   key={link.label}
                   to={link.href}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    link.onClick?.();
-                  }}
+                  onClick={(e) => handleInternalLinkClick(e, link.href)}
                   aria-current={link.active ? 'page' : undefined}
                   className={cn(
-                    'transition-colors whitespace-nowrap shrink-0 py-1 relative group',
+                    'inline-flex items-center min-h-[44px] transition-colors whitespace-nowrap shrink-0 relative group',
                     link.active
                       ? 'text-zinc-950 dark:text-white font-semibold'
                       : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white',
                   )}
                 >
-                  {link.label}
+                  <span>{link.label}</span>
                   <span
                     className={cn(
-                      'absolute left-0 right-0 -bottom-0.5 h-[1.5px] bg-current origin-left transition-transform duration-150',
+                      'absolute left-0 right-0 bottom-2.5 h-[1.5px] bg-current origin-left transition-transform duration-150',
                       link.active ? 'scale-x-100' : 'scale-x-0 group-hover:scale-x-100',
                     )}
                   />
@@ -352,16 +343,27 @@ export function Navigation({ isMenuOpen, setIsMenuOpen }: NavigationProps) {
             )}
           </nav>
 
-          {/* Zone 3: Primary CTA + Theme Toggle + Mobile Menu */}
+          {/* Zone 3: Contextual Primary CTA + Theme Toggle + Mobile Menu */}
           <div className="flex items-center gap-2 shrink-0">
-            <a
-              href={CONFIG.skoolLink}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hidden md:inline-flex items-center justify-center min-h-[40px] px-4 rounded-xl bg-zinc-950 text-white dark:bg-white dark:text-zinc-950 text-xs font-semibold tracking-wide hover:opacity-90 active:scale-[0.98] transition-all whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
-            >
-              Join Skool
-            </a>
+            {isCoachRoute ? (
+              <a
+                href={CONFIG.calendlyLink}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hidden md:inline-flex items-center justify-center min-h-[40px] px-4 rounded-xl bg-amber-400 hover:bg-amber-300 text-zinc-950 font-display text-xs font-bold uppercase tracking-wider active:scale-[0.98] transition-all whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-amber-400"
+              >
+                Apply Now
+              </a>
+            ) : (
+              <a
+                href={CONFIG.skoolLink}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hidden md:inline-flex items-center justify-center min-h-[40px] px-4 rounded-xl bg-zinc-950 text-white dark:bg-white dark:text-zinc-950 text-xs font-semibold tracking-wide hover:opacity-90 active:scale-[0.98] transition-all whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
+              >
+                Join Skool
+              </a>
+            )}
 
             <button
               type="button"
@@ -402,11 +404,8 @@ export function Navigation({ isMenuOpen, setIsMenuOpen }: NavigationProps) {
           <div className="flex items-center justify-between pb-3.5 border-b border-zinc-200 dark:border-white/10 shrink-0">
             <Link
               to="/"
-              onClick={(e) => {
-                e.preventDefault();
-                handleNav('/');
-              }}
-              className="flex items-center gap-2.5 font-display text-base font-bold uppercase tracking-tight"
+              onClick={(e) => handleInternalLinkClick(e, '/')}
+              className="flex items-center gap-2.5 min-h-[44px] font-display text-base font-bold uppercase tracking-tight"
             >
               <img
                 src="/apexlogo.png"
@@ -444,10 +443,7 @@ export function Navigation({ isMenuOpen, setIsMenuOpen }: NavigationProps) {
                 <Link
                   key={link.label}
                   to={link.href}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    link.onClick?.();
-                  }}
+                  onClick={(e) => handleInternalLinkClick(e, link.href)}
                   className={cn(
                     'flex items-center justify-between py-2.5 min-h-[46px] font-display text-xl font-bold tracking-tight transition-colors',
                     link.active
@@ -467,11 +463,35 @@ export function Navigation({ isMenuOpen, setIsMenuOpen }: NavigationProps) {
               APEX APPS
             </div>
             <div className="space-y-1.5">
-              {ECOSYSTEM_APPS.filter((a) => !a.isCurrent).map((app) => {
-                const barClass =
-                  app.accent === 'neutral'
+              {ECOSYSTEM_APPS.map((app) => {
+                const barClass = app.isCurrent
+                  ? ACCENT_BAR_CLASS[app.accent]
+                  : app.accent === 'neutral'
                     ? 'bg-zinc-400 dark:bg-zinc-500'
                     : ACCENT_BAR_CLASS[app.accent];
+
+                if (app.isCurrent) {
+                  return (
+                    <button
+                      key={app.id}
+                      type="button"
+                      onClick={closeDrawer}
+                      aria-current="page"
+                      className="w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl border border-zinc-300 dark:border-white/15 bg-zinc-100/90 dark:bg-white/[0.08] min-h-[44px] cursor-pointer"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <span
+                          className={cn('w-1 h-4 rounded-full shrink-0', barClass)}
+                          aria-hidden="true"
+                        />
+                        <span className="font-display text-xs font-bold uppercase tracking-tight truncate">
+                          {app.name}
+                        </span>
+                      </div>
+                      <Check className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    </button>
+                  );
+                }
 
                 return (
                   <a
@@ -499,16 +519,29 @@ export function Navigation({ isMenuOpen, setIsMenuOpen }: NavigationProps) {
           </div>
 
           <div className="mt-auto pt-4 flex flex-col gap-2">
-            <a
-              href={CONFIG.skoolLink}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={closeDrawer}
-              className="w-full min-h-[46px] rounded-xl bg-zinc-950 text-white dark:bg-white dark:text-zinc-950 font-semibold text-sm flex items-center justify-center gap-2 hover:opacity-90 transition-opacity"
-            >
-              {CONFIG.cta}
-              <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
-            </a>
+            {isCoachRoute ? (
+              <a
+                href={CONFIG.calendlyLink}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={closeDrawer}
+                className="w-full min-h-[46px] rounded-xl bg-amber-400 hover:bg-amber-300 text-zinc-950 font-display font-bold uppercase tracking-wider text-xs flex items-center justify-center gap-2 transition-colors"
+              >
+                <span>Apply Now</span>
+                <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
+              </a>
+            ) : (
+              <a
+                href={CONFIG.skoolLink}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={closeDrawer}
+                className="w-full min-h-[46px] rounded-xl bg-zinc-950 text-white dark:bg-white dark:text-zinc-950 font-semibold text-sm flex items-center justify-center gap-2 hover:opacity-90 transition-opacity"
+              >
+                {CONFIG.cta}
+                <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
+              </a>
+            )}
             <div className="flex items-center justify-center gap-4">
               {CONFIG.socials.map((s) => (
                 <a
@@ -528,4 +561,4 @@ export function Navigation({ isMenuOpen, setIsMenuOpen }: NavigationProps) {
       )}
     </>
   );
-}
+});

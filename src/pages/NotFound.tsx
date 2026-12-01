@@ -10,7 +10,7 @@ export default function NotFound() {
   const { theme } = useAppContext();
 
   return (
-    <section className="min-h-[70dvh] flex items-center justify-center px-4 sm:px-6 pt-28 pb-20">
+    <section className="min-h-[70dvh] flex items-center justify-center px-4 sm:px-6 pt-[calc(7rem+var(--safe-top))] pb-20">
       <SEO route="notFound" />
       <div className="max-w-lg w-full text-center space-y-6">
         <p className="font-mono text-xs uppercase tracking-[0.18em] text-zinc-500 dark:text-zinc-400">
@@ -21,7 +21,7 @@ export default function NotFound() {
         </h1>
         <p className="text-sm sm:text-base text-zinc-600 dark:text-zinc-400 leading-relaxed">
           That URL does not exist on Apex Movement. Return to the ecosystem hub or jump directly to
-          one of our live platforms.
+          a live Apex platform.
         </p>
 
         <div className="flex flex-wrap items-center justify-center gap-3 pt-2">

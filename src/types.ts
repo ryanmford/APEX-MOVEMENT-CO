@@ -42,6 +42,16 @@ export interface PortfolioProject {
   deepLinks?: ProjectDeepLink[];
 }
 
+export type GlobalModalType = 'about' | 'inquiries' | 'privacy' | 'terms';
+
+export interface EcosystemPathwayLink {
+  label: string;
+  href: string;
+  accent: EcosystemAccent;
+  supportsThemeParam?: boolean;
+  internal?: boolean;
+}
+
 export interface EcosystemPathwayStep {
   step: string;
   verb: string;
@@ -52,6 +62,7 @@ export interface EcosystemPathwayStep {
   internal?: boolean;
   supportsThemeParam?: boolean;
   accent: EcosystemAccent;
+  links?: EcosystemPathwayLink[];
 }
 
 export interface EcosystemStatsSnapshot {
@@ -94,6 +105,8 @@ export interface CoachTeamMember {
   credentials: string;
   focus: string;
   image: string;
+  url: string;
+  handle: string;
 }
 
 export interface ProgramModule {

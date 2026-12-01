@@ -1,15 +1,5 @@
-import React from 'react';
-import { Helmet } from 'react-helmet-async';
-import {
-  ROUTES_SEO,
-  CANONICAL_SAME_AS,
-  buildCourseJsonLd,
-  buildEcosystemItemListJsonLd,
-  buildFaqPageJsonLd,
-  buildOrganizationJsonLd,
-  buildWebSiteJsonLd,
-} from '../lib/apex-utils';
-import { COACH_FAQS } from '../data/coach';
+import { useEffect } from 'react';
+import { ROUTES_SEO } from '../lib/apex-utils';
 
 interface SEOProps {
   route?: 'home' | 'coach' | 'notFound';
@@ -19,6 +9,30 @@ interface SEOProps {
   url?: string;
 }
 
+function upsertMeta(attr: 'name' | 'property', key: string, content: string): void {
+  let el = document.head.querySelector<HTMLMetaElement>(`meta[${attr}="${key}"]`);
+  if (!el) {
+    el = document.createElement('meta');
+    el.setAttribute(attr, key);
+    document.head.appendChild(el);
+  }
+  el.setAttribute('content', content);
+}
+
+function upsertCanonical(href: string): void {
+  let el = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+  if (!el) {
+    el = document.createElement('link');
+    el.setAttribute('rel', 'canonical');
+    document.head.appendChild(el);
+  }
+  el.setAttribute('href', href);
+}
+
+/**
+ * Zero-dependency in-place head synchronizer for client-side route transitions.
+ * Updates existing prerendered tags in place without duplicating meta/JSON-LD nodes.
+ */
 export function SEO({
   route = 'home',
   title,
@@ -35,47 +49,35 @@ export function SEO({
   const resolvedDescription = description || defaults.description;
   const resolvedUrl = url || defaults.canonicalUrl;
   const resolvedImage = image || defaults.image;
+  const robots = defaults.robots;
+  const imageAlt = defaults.imageAlt;
 
-  const schemas: object[] = [buildOrganizationJsonLd(CANONICAL_SAME_AS)];
-  if (route === 'home') {
-    schemas.push(buildWebSiteJsonLd(), buildEcosystemItemListJsonLd());
-  } else if (route === 'coach') {
-    schemas.push(
-      buildCourseJsonLd(resolvedDescription, resolvedUrl),
-      buildFaqPageJsonLd(COACH_FAQS),
-    );
-  }
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
 
-  return (
-    <Helmet>
-      <title>{resolvedTitle}</title>
-      <meta name="description" content={resolvedDescription} />
-      {defaults.robots && <meta name="robots" content={defaults.robots} />}
-      <link rel="canonical" href={resolvedUrl} />
+    document.title = resolvedTitle;
+    upsertMeta('name', 'description', resolvedDescription);
+    upsertCanonical(resolvedUrl);
 
-      <meta property="og:type" content="website" />
-      <meta property="og:site_name" content="Apex Movement" />
-      <meta property="og:url" content={resolvedUrl} />
-      <meta property="og:title" content={resolvedTitle} />
-      <meta property="og:description" content={resolvedDescription} />
-      <meta property="og:image" content={resolvedImage} />
-      <meta property="og:image:type" content="image/png" />
-      <meta property="og:image:width" content={String(defaults.imageWidth)} />
-      <meta property="og:image:height" content={String(defaults.imageHeight)} />
-      <meta property="og:image:alt" content={defaults.imageAlt} />
+    upsertMeta('property', 'og:url', resolvedUrl);
+    upsertMeta('property', 'og:title', resolvedTitle);
+    upsertMeta('property', 'og:description', resolvedDescription);
+    upsertMeta('property', 'og:image', resolvedImage);
+    upsertMeta('property', 'og:image:alt', imageAlt);
 
-      <meta name="twitter:card" content="summary_large_image" />
-      <meta name="twitter:url" content={resolvedUrl} />
-      <meta name="twitter:title" content={resolvedTitle} />
-      <meta name="twitter:description" content={resolvedDescription} />
-      <meta name="twitter:image" content={resolvedImage} />
-      <meta name="twitter:image:alt" content={defaults.imageAlt} />
+    upsertMeta('name', 'twitter:url', resolvedUrl);
+    upsertMeta('name', 'twitter:title', resolvedTitle);
+    upsertMeta('name', 'twitter:description', resolvedDescription);
+    upsertMeta('name', 'twitter:image', resolvedImage);
+    upsertMeta('name', 'twitter:image:alt', imageAlt);
 
-      {schemas.map((schema, idx) => (
-        <script key={idx} type="application/ld+json">
-          {JSON.stringify(schema)}
-        </script>
-      ))}
-    </Helmet>
-  );
+    const existingRobots = document.head.querySelector<HTMLMetaElement>('meta[name="robots"]');
+    if (robots) {
+      upsertMeta('name', 'robots', robots);
+    } else if (existingRobots) {
+      existingRobots.remove();
+    }
+  }, [resolvedTitle, resolvedDescription, resolvedUrl, resolvedImage, imageAlt, robots]);
+
+  return null;
 }

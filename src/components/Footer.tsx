@@ -1,89 +1,79 @@
-import React, { useState, useCallback } from 'react';
+import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight } from 'lucide-react';
 import { useAppContext } from '../contexts/AppContext';
 import { CONFIG } from '../data';
-import { buildSisterAppUrl } from '../lib/apex-utils';
+import { buildSisterAppUrl, SITE_ORIGIN } from '../lib/apex-utils';
 import { ModalShell } from './ModalShell';
 import { InquiriesList } from './InquiriesList';
+import type { GlobalModalType } from '../types';
 
-type FooterModalType = 'about' | 'inquiries' | 'privacy' | 'terms' | null;
+const MODAL_CONTENT: Record<GlobalModalType, { title: string; body: React.ReactNode }> = {
+  about: {
+    title: 'About Apex Movement',
+    body: (
+      <div className="space-y-3 text-sm text-zinc-600 dark:text-zinc-300 leading-relaxed">
+        <p>Apex Movement is a parkour coaching collective founded in Denver, Colorado in 2009.</p>
+        <p>
+          The ecosystem connects systematic movement education, USPK-accredited coaching
+          certifications, and open global progression platforms across Apex Parkour World, Apex
+          Speed Run, and Apex Skill Run.
+        </p>
+        <p>Real environments. Measurable standards. Long-term mastery.</p>
+      </div>
+    ),
+  },
+  inquiries: {
+    title: 'Projects, Media & Inquiries',
+    body: <InquiriesList />,
+  },
+  privacy: {
+    title: 'Privacy Policy',
+    body: (
+      <div className="space-y-3 text-sm text-zinc-600 dark:text-zinc-300 leading-relaxed">
+        <p>Apex Movement does not sell personal data or run invasive ad trackers on this site.</p>
+        <p>
+          Your Light/Dark theme preference is stored locally in your browser. External services
+          linked from this hub—including Skool, Calendly, Substack, and the Apex merchandise
+          store—are governed by their own privacy policies.
+        </p>
+      </div>
+    ),
+  },
+  terms: {
+    title: 'Terms & Assumption of Risk',
+    body: (
+      <div className="space-y-3 text-sm text-zinc-600 dark:text-zinc-300 leading-relaxed">
+        <p className="font-semibold text-red-600 dark:text-red-400">
+          Parkour is an inherently dangerous physical activity.
+        </p>
+        <ul className="list-disc pl-5 space-y-2">
+          <li>
+            <strong>Dynamic environments:</strong> Outdoor surfaces and structures change constantly
+            due to weather, wear, and maintenance.
+          </li>
+          <li>
+            <strong>Personal responsibility:</strong> You are 100% responsible for checking
+            surfaces, testing structures, and assessing your capability before attempting any
+            movement or protocol.
+          </li>
+          <li>
+            <strong>Assumption of risk:</strong> Educational content is for informational purposes.
+            You assume all risk of injury or property damage; Apex Movement and its coaches are not
+            liable for injuries or legal consequences.
+          </li>
+          <li>
+            <strong>Respect spaces:</strong> Do not trespass on private property and respect
+            pedestrians and public infrastructure.
+          </li>
+        </ul>
+      </div>
+    ),
+  },
+};
 
-export function Footer() {
-  const { theme } = useAppContext();
-  const [activeModal, setActiveModal] = useState<FooterModalType>(null);
-  const handleClose = useCallback(() => setActiveModal(null), []);
-
-  const modalContent: Record<
-    Exclude<FooterModalType, null>,
-    { title: string; body: React.ReactNode }
-  > = {
-    about: {
-      title: 'About Apex Movement',
-      body: (
-        <div className="space-y-3 text-sm text-zinc-600 dark:text-zinc-300 leading-relaxed">
-          <p>
-            Apex Movement is a parkour coaching collective founded in Denver, Colorado in 2009.
-          </p>
-          <p>
-            The ecosystem connects systematic movement education, USPK-accredited coaching
-            certifications, and open global progression platforms across Apex Parkour World, Apex
-            Speed Run, and Apex Skill Run.
-          </p>
-          <p>Real environments. Measurable standards. Long-term mastery.</p>
-        </div>
-      ),
-    },
-    inquiries: {
-      title: 'Projects, Media & Inquiries',
-      body: <InquiriesList />,
-    },
-    privacy: {
-      title: 'Privacy Policy',
-      body: (
-        <div className="space-y-3 text-sm text-zinc-600 dark:text-zinc-300 leading-relaxed">
-          <p>
-            Apex Movement does not sell personal data or run invasive ad trackers on this site.
-          </p>
-          <p>
-            Your Light/Dark theme preference is stored locally in your browser. External services
-            linked from this hub—including Skool, Calendly, Substack, and our merchandise store—are
-            governed by their own privacy policies.
-          </p>
-        </div>
-      ),
-    },
-    terms: {
-      title: 'Terms & Assumption of Risk',
-      body: (
-        <div className="space-y-3 text-sm text-zinc-600 dark:text-zinc-300 leading-relaxed">
-          <p className="font-semibold text-red-600 dark:text-red-400">
-            Parkour is an inherently dangerous physical activity.
-          </p>
-          <ul className="list-disc pl-5 space-y-2">
-            <li>
-              <strong>Dynamic environments:</strong> Outdoor surfaces and structures change
-              constantly due to weather, wear, and maintenance.
-            </li>
-            <li>
-              <strong>Personal responsibility:</strong> You are 100% responsible for checking
-              surfaces, testing structures, and assessing your capability before attempting any
-              movement or protocol.
-            </li>
-            <li>
-              <strong>Assumption of risk:</strong> Educational content is for informational
-              purposes. You assume all risk of injury or property damage; Apex Movement and its
-              coaches are not liable for injuries or legal consequences.
-            </li>
-            <li>
-              <strong>Respect spaces:</strong> Do not trespass on private property and respect
-              pedestrians and public infrastructure.
-            </li>
-          </ul>
-        </div>
-      ),
-    },
-  };
+export const Footer = React.memo(function Footer() {
+  const { theme, activeModal, openModal, closeModal } = useAppContext();
 
   const sisterLinks = [
     { label: 'Apex Parkour World', href: buildSisterAppUrl(CONFIG.links.apw, { theme }) },
@@ -92,6 +82,8 @@ export function Footer() {
     { label: 'Apex Parkour Skool', href: CONFIG.skoolLink },
     { label: 'Apex Denver', href: CONFIG.links.denver },
   ];
+
+  const shareUrl = activeModal ? `${SITE_ORIGIN}/?modal=${activeModal}` : undefined;
 
   return (
     <>
@@ -146,28 +138,28 @@ export function Footer() {
               </a>
               <button
                 type="button"
-                onClick={() => setActiveModal('inquiries')}
+                onClick={() => openModal('inquiries')}
                 className="min-h-[44px] hover:text-zinc-950 dark:hover:text-white transition-colors cursor-pointer"
               >
                 Inquiries
               </button>
               <button
                 type="button"
-                onClick={() => setActiveModal('about')}
+                onClick={() => openModal('about')}
                 className="min-h-[44px] hover:text-zinc-950 dark:hover:text-white transition-colors cursor-pointer"
               >
                 About
               </button>
               <button
                 type="button"
-                onClick={() => setActiveModal('privacy')}
+                onClick={() => openModal('privacy')}
                 className="min-h-[44px] hover:text-zinc-950 dark:hover:text-white transition-colors cursor-pointer"
               >
                 Privacy
               </button>
               <button
                 type="button"
-                onClick={() => setActiveModal('terms')}
+                onClick={() => openModal('terms')}
                 className="min-h-[44px] hover:text-zinc-950 dark:hover:text-white transition-colors cursor-pointer"
               >
                 Terms &amp; Risk
@@ -199,11 +191,12 @@ export function Footer() {
 
       <ModalShell
         isOpen={Boolean(activeModal)}
-        onClose={handleClose}
-        title={activeModal ? modalContent[activeModal].title : 'Information'}
+        onClose={closeModal}
+        title={activeModal ? MODAL_CONTENT[activeModal].title : 'Information'}
+        shareUrl={shareUrl}
       >
-        {activeModal && modalContent[activeModal].body}
+        {activeModal && MODAL_CONTENT[activeModal].body}
       </ModalShell>
     </>
   );
-}
+});

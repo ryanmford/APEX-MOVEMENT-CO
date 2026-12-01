@@ -50,6 +50,8 @@ export const ASSISTANT_COACHES: CoachTeamMember[] = [
     credentials: 'World Champion · 640k Instagram',
     focus: 'Speed parkour, content, marketing',
     image: '/taylor-carpenter.webp',
+    url: 'https://www.instagram.com/tlynncarpenter',
+    handle: '@tlynncarpenter',
   },
   {
     name: 'Autumn Goodridge',
@@ -57,6 +59,8 @@ export const ASSISTANT_COACHES: CoachTeamMember[] = [
     credentials: 'Apex Denver Owner',
     focus: 'Sales, leadership, business',
     image: '/autumn.webp',
+    url: 'https://apexdenver.com',
+    handle: 'apexdenver.com',
   },
   {
     name: 'Rob Schihl',
@@ -64,6 +68,8 @@ export const ASSISTANT_COACHES: CoachTeamMember[] = [
     credentials: 'World Champion · Apex Denver Owner',
     focus: 'Parkour, community, culture',
     image: '/rob.webp',
+    url: 'https://www.instagram.com/apexdenver',
+    handle: '@apexdenver',
   },
 ];
 
@@ -121,11 +127,11 @@ export const PROGRAM_MODULES: ProgramModule[] = [
 export const COACH_FAQS: FaqItem[] = [
   {
     q: 'I already make good money as a coach. Why do I need the Apex Method?',
-    a: 'Even successful coaches hit income and lifestyle ceilings. The Apex Method helps you move to premium pricing while working fewer hours. Many of our strongest graduates were already experienced coaches looking for the methodology that separates industry leaders.',
+    a: 'Even successful coaches hit income and lifestyle ceilings. The Apex Method helps you move to premium pricing while working fewer hours. Many top graduates were already experienced coaches looking for the methodology that separates industry leaders.',
   },
   {
     q: 'How is the Apex Method different from other parkour certifications?',
-    a: 'Most certifications only hand you information. This program teaches the complete Apex Method through implementation. You build your coaching practice inside our ecosystem during the cohort with direct feedback from our team—graduating with a working practice, not just a certificate.',
+    a: 'Most certifications only hand you information. This program teaches the complete Apex Method through implementation. You build your coaching practice inside the Apex ecosystem during the cohort with direct feedback from experienced mentors—graduating with a working practice, not just a certificate.',
   },
   {
     q: 'What exactly is the Apex Method?',

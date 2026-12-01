@@ -8,6 +8,11 @@ import {
   buildEcosystemItemListJsonLd,
   buildCourseJsonLd,
   buildFaqPageJsonLd,
+  isDegradedMetricSet,
+  isGlobalModalType,
+  mergeEcosystemStats,
+  formatSyncDate,
+  MISSION_TARGETS,
   ROUTES_SEO,
   SITE_ORIGIN,
   CANONICAL_SAME_AS,
@@ -15,6 +20,7 @@ import {
 import { renderHqOgPng, OG_WIDTH, OG_HEIGHT } from '../hq-og';
 import {
   CONFIG,
+  createCohortConfig,
   ECOSYSTEM_APPS,
   ECOSYSTEM_PATHWAY,
   ECOSYSTEM_STATS,
@@ -25,7 +31,7 @@ import {
 } from '../../data';
 import { COACH_ALUMNI, ASSISTANT_COACHES, PROGRAM_MODULES, COACH_FAQS } from '../../data/coach';
 
-describe('buildSisterAppUrl', () => {
+describe('buildSisterAppUrl & global modal helpers', () => {
   it('appends theme query param cleanly to bare URLs', () => {
     expect(buildSisterAppUrl('https://apexspeedrun.com/', { theme: 'dark' })).toBe(
       'https://apexspeedrun.com?theme=dark',
@@ -43,10 +49,67 @@ describe('buildSisterAppUrl', () => {
       buildSisterAppUrl('https://apexspeedrun.com?ref=hq', { theme: 'light' }),
     ).toBe('https://apexspeedrun.com?ref=hq&theme=light');
   });
+
+  it('validates modal query params and sync dates cleanly', () => {
+    expect(isGlobalModalType('inquiries')).toBe(true);
+    expect(isGlobalModalType('privacy')).toBe(true);
+    expect(isGlobalModalType('terms')).toBe(true);
+    expect(isGlobalModalType('about')).toBe(true);
+    expect(isGlobalModalType('unknown')).toBe(false);
+    expect(isGlobalModalType(null)).toBe(false);
+    expect(formatSyncDate('2026-11-29T20:38:00.000Z')).toContain('2026');
+    expect(formatSyncDate('not-a-date')).toBe('');
+  });
 });
 
-describe('ROUTES_SEO, structured data & OG cards', () => {
-  it('defines distinct 1200x630 OG metadata per route and noindex on 404', () => {
+describe('Ecosystem stats degradation guard & Skill Run fallback keys', () => {
+  it('rejects zero or >50% dropped upstream payloads while preserving committed stats', () => {
+    expect(isDegradedMetricSet({ players: 286, spots: 344 }, { players: 0, spots: 344 }, ['players', 'spots'])).toBe(true);
+    expect(isDegradedMetricSet({ players: 286, spots: 344 }, { players: 120, spots: 344 }, ['players', 'spots'])).toBe(true);
+    expect(isDegradedMetricSet({ players: 286, spots: 344 }, { players: 290, spots: 350 }, ['players', 'spots'])).toBe(false);
+
+    const degraded = mergeEcosystemStats(
+      ECOSYSTEM_STATS,
+      {
+        apw: { totalPlayers: 0, totalSpots: 344, totalClips: 1472, totalCountries: 21 },
+        speed: { players: 50, courses: 254, runs: 1278, countries: 22 },
+      },
+      { nowIso: '2026-12-01T00:00:00.000Z' },
+    );
+
+    expect(degraded.updatedCount).toBe(0);
+    expect(degraded.rejectedApps).toEqual(['apw', 'speed']);
+    expect(degraded.next.apw.players).toBe(ECOSYSTEM_STATS.apw.players);
+    expect(degraded.next.speed.players).toBe(ECOSYSTEM_STATS.speed.players);
+    expect(degraded.next.syncedAt).toBe(ECOSYSTEM_STATS.syncedAt);
+  });
+
+  it('supports Skill Run legacy fallback kpiStats keys cleanly', () => {
+    const updated = mergeEcosystemStats(
+      ECOSYSTEM_STATS,
+      {
+        skill: {
+          totalAthletes: ECOSYSTEM_STATS.skill.players + 2,
+          totalSkills: ECOSYSTEM_STATS.skill.challenges + 3,
+          totalRuns: ECOSYSTEM_STATS.skill.sends + 5,
+          totalCountries: ECOSYSTEM_STATS.skill.countries + 1,
+          cities: ECOSYSTEM_STATS.skill.cities + 1,
+        },
+      },
+      { nowIso: '2026-12-01T00:00:00.000Z' },
+    );
+
+    expect(updated.updatedCount).toBe(1);
+    expect(updated.rejectedApps).toEqual([]);
+    expect(updated.next.skill.players).toBe(ECOSYSTEM_STATS.skill.players + 2);
+    expect(updated.next.skill.challenges).toBe(ECOSYSTEM_STATS.skill.challenges + 3);
+    expect(updated.next.skill.sends).toBe(ECOSYSTEM_STATS.skill.sends + 5);
+    expect(updated.next.syncedAt).toBe('2026-12-01T00:00:00.000Z');
+  });
+});
+
+describe('ROUTES_SEO, structured data & deterministic OG cards', () => {
+  it('defines distinct 1200x630 OG metadata per route and noindex, nofollow on 404', () => {
     expect(ROUTES_SEO.home.canonicalUrl).toBe(`${SITE_ORIGIN}/`);
     expect(ROUTES_SEO.coach.canonicalUrl).toBe(`${SITE_ORIGIN}/coach`);
     expect(ROUTES_SEO.home.fullTitle).not.toBe(ROUTES_SEO.coach.fullTitle);
@@ -57,15 +120,19 @@ describe('ROUTES_SEO, structured data & OG cards', () => {
     expect(ROUTES_SEO.coach.imageHeight).toBe(OG_HEIGHT);
     expect(ROUTES_SEO.home.image).toBe(`${SITE_ORIGIN}/og-home.png`);
     expect(ROUTES_SEO.coach.image).toBe(`${SITE_ORIGIN}/og-coach.png`);
-    expect(ROUTES_SEO.notFound.robots).toBe('noindex, follow');
+    expect(ROUTES_SEO.notFound.robots).toBe('noindex, nofollow');
     expect(CANONICAL_SAME_AS.length).toBeGreaterThanOrEqual(5);
   });
 
-  it('renders valid 1200x630 PNG buffers for home and coach OG cards', () => {
+  it('bundles deterministic Space Grotesk & JetBrains Mono TTFs and renders valid 1200x630 PNGs', () => {
+    const fontsDir = path.resolve(process.cwd(), 'assets/fonts');
+    expect(fs.existsSync(path.join(fontsDir, 'SpaceGrotesk-Bold.ttf'))).toBe(true);
+    expect(fs.existsSync(path.join(fontsDir, 'JetBrainsMono-Bold.ttf'))).toBe(true);
+    expect(fs.existsSync(path.join(fontsDir, 'JetBrainsMono-SemiBold.ttf'))).toBe(true);
+
     const homePng = renderHqOgPng('home', ECOSYSTEM_STATS, CONFIG.cohort.nextCohort);
     const coachPng = renderHqOgPng('coach', ECOSYSTEM_STATS, CONFIG.cohort.nextCohort);
 
-    // PNG signature bytes: 89 50 4E 47 0D 0A 1A 0A
     expect(homePng.subarray(0, 8)).toEqual(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
     expect(coachPng.subarray(0, 8)).toEqual(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
     expect(homePng.readUInt32BE(16)).toBe(OG_WIDTH);
@@ -92,15 +159,29 @@ describe('ROUTES_SEO, structured data & OG cards', () => {
 });
 
 describe('CONFIG, Ecosystem parity & APW-009 terminology discipline', () => {
-  it('keeps CONFIG.cohort strings synchronized with cohort fields', () => {
+  it('dynamically switches CONFIG.cohort banners between sold-out and open spots', () => {
     expect(CONFIG.cohort.bannerFull).toContain(CONFIG.cohort.nextCohort);
     expect(CONFIG.cohort.bannerMedium).toContain(CONFIG.cohort.nextCohort);
     expect(CONFIG.cohort.bannerShort).toContain(CONFIG.cohort.nextCohort);
     expect(CONFIG.cohort.description).toContain(CONFIG.cohort.nextCohort);
     expect(CONFIG.cohort.description).toContain(CONFIG.cohort.fullDate);
+
+    const openCohort = createCohortConfig({
+      spotsLeft: 4,
+      totalSpots: 15,
+      date: 'Jan 10',
+      fullDate: 'January 10',
+      endDate: 'April 10',
+      nextCohort: 'Q2 2027',
+      enrollmentDeadline: 'Jan 7',
+    });
+    expect(openCohort.bannerFull).toContain('4 OF 15 SPOTS LEFT');
+    expect(openCohort.bannerFull).not.toContain('SOLD OUT');
+    expect(openCohort.description).toContain('4 of 15 spots remain');
+    expect(openCohort.heroPillLabel).toContain('4/15 Spots');
   });
 
-  it('includes all 4 Apex Ecosystem apps symmetrically with deep links and pathway steps', () => {
+  it('includes all 4 Apex Ecosystem apps symmetrically, dual Step 02 links, and Mission targets', () => {
     const ids = ECOSYSTEM_APPS.map((a) => a.id);
     expect(ids).toEqual(['hq', 'apw', 'speed', 'skill']);
     expect(ECOSYSTEM_APPS.filter((a) => a.isCurrent)).toHaveLength(1);
@@ -108,6 +189,20 @@ describe('CONFIG, Ecosystem parity & APW-009 terminology discipline', () => {
     expect(PORTFOLIO_CORE).toHaveLength(3);
     expect(ECOSYSTEM_PATHWAY).toHaveLength(4);
     expect(INQUIRY_CHANNELS.length).toBeGreaterThanOrEqual(4);
+
+    // Step 02 must link directly to both Speed Run and Skill Run
+    const competeStep = ECOSYSTEM_PATHWAY.find((s) => s.step === '02');
+    expect(competeStep?.links?.map((l) => l.href)).toEqual([
+      CONFIG.links.speedRun,
+      CONFIG.links.skillRun,
+    ]);
+
+    expect(MISSION_TARGETS).toEqual({
+      countries: 100,
+      players: 1000,
+      spots: 1000,
+      clips: 10000,
+    });
 
     for (const app of PORTFOLIO_APPS) {
       expect(app.deepLinks && app.deepLinks.length).toBeGreaterThanOrEqual(3);
@@ -132,8 +227,8 @@ describe('CONFIG, Ecosystem parity & APW-009 terminology discipline', () => {
   });
 });
 
-describe('Coach static data & public asset hygiene', () => {
-  it('keeps alumni URLs aligned with platform labels', () => {
+describe('Coach static data, CSP fonts & repo asset hygiene', () => {
+  it('keeps alumni URLs aligned with platform labels and assistant coaches linked', () => {
     expect(COACH_ALUMNI.length).toBe(32);
     for (const alum of COACH_ALUMNI) {
       expect(alum.url).toMatch(/^https:\/\//);
@@ -144,19 +239,25 @@ describe('Coach static data & public asset hygiene', () => {
         expect(alum.url).toContain('instagram.com');
       }
     }
+
+    expect(ASSISTANT_COACHES).toHaveLength(3);
+    for (const coach of ASSISTANT_COACHES) {
+      expect(coach.url).toMatch(/^https:\/\//);
+      expect(coach.handle.length).toBeGreaterThan(0);
+    }
   });
 
-  it('has complete staff, 6 curriculum modules, FAQs, and optimized WebP local images', () => {
-    expect(ASSISTANT_COACHES).toHaveLength(3);
+  it('enforces clean assets, single lockfile, CSP-safe fonts, and zero Helmet dependency', () => {
     expect(PROGRAM_MODULES.filter((m) => m.track === 'coaching')).toHaveLength(3);
     expect(PROGRAM_MODULES.filter((m) => m.track === 'business')).toHaveLength(3);
     expect(COACH_FAQS.length).toBeGreaterThanOrEqual(10);
 
-    const publicDir = path.resolve(process.cwd(), 'public');
+    const rootDir = process.cwd();
+    const publicDir = path.resolve(rootDir, 'public');
+
     for (const coach of ASSISTANT_COACHES) {
       expect(coach.image).toMatch(/^\/[a-z0-9-]+\.webp$/);
-      const assetPath = path.join(publicDir, coach.image.replace(/^\/+/, ''));
-      expect(fs.existsSync(assetPath)).toBe(true);
+      expect(fs.existsSync(path.join(publicDir, coach.image.replace(/^\/+/, '')))).toBe(true);
     }
     expect(fs.existsSync(path.join(publicDir, 'ryanford.webp'))).toBe(true);
 
@@ -168,12 +269,23 @@ describe('Coach static data & public asset hygiene', () => {
       expect(fs.existsSync(path.join(publicDir, clip.poster.replace(/^\/+/, '')))).toBe(true);
     }
 
-    const gitignore = fs.readFileSync(path.resolve(process.cwd(), '.gitignore'), 'utf-8');
+    // Repo & CSP hygiene guards
+    expect(fs.existsSync(path.join(rootDir, 'bun.lock'))).toBe(false);
+    expect(fs.existsSync(path.join(publicDir, 'apex-brick-logo-blur.webp'))).toBe(false);
+
+    const indexHtml = fs.readFileSync(path.join(rootDir, 'index.html'), 'utf-8');
+    expect(indexHtml).not.toContain('media="print"');
+    expect(indexHtml).not.toContain('onload=');
+
+    const pkgJson = JSON.parse(fs.readFileSync(path.join(rootDir, 'package.json'), 'utf-8'));
+    expect(pkgJson.dependencies['react-helmet-async']).toBeUndefined();
+
+    const gitignore = fs.readFileSync(path.join(rootDir, '.gitignore'), 'utf-8');
     expect(gitignore).toContain('public/assets/aistudio/');
     if (process.env.CI) {
       expect(fs.existsSync(path.join(publicDir, 'assets', 'aistudio'))).toBe(false);
     }
-    const distDir = path.resolve(process.cwd(), 'dist');
+    const distDir = path.resolve(rootDir, 'dist');
     if (fs.existsSync(distDir)) {
       expect(fs.existsSync(path.join(distDir, 'assets', 'aistudio'))).toBe(false);
     }

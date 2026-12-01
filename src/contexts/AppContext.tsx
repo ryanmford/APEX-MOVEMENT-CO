@@ -1,15 +1,20 @@
 import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
 import {
   getInitialTheme,
+  isGlobalModalType,
   syncThemeDom,
   THEME_STORAGE_KEY,
   type ThemeMode,
 } from '../lib/apex-utils';
+import type { GlobalModalType } from '../types';
 
 interface AppContextType {
   theme: ThemeMode;
   setTheme: (theme: ThemeMode) => void;
   toggleTheme: () => void;
+  activeModal: GlobalModalType | null;
+  openModal: (modal: GlobalModalType) => void;
+  closeModal: () => void;
 }
 
 const AppContext = createContext<AppContextType | null>(null);
@@ -20,8 +25,38 @@ export const useAppContext = () => {
   return context;
 };
 
+function readInitialModalFromUrl(): GlobalModalType | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const param = new URLSearchParams(window.location.search).get('modal');
+    return isGlobalModalType(param) ? param : null;
+  } catch {
+    return null;
+  }
+}
+
+function syncModalUrlParam(modal: GlobalModalType | null): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const url = new URL(window.location.href);
+    const current = url.searchParams.get('modal');
+    if (modal) {
+      if (current === modal) return;
+      url.searchParams.set('modal', modal);
+    } else {
+      if (!current) return;
+      url.searchParams.delete('modal');
+    }
+    const nextUrl = `${url.pathname}${url.search}${url.hash}`;
+    window.history.replaceState(window.history.state, '', nextUrl);
+  } catch {
+    // Ignore history API restrictions
+  }
+}
+
 export const AppProvider = ({ children }: { children: React.ReactNode }) => {
   const [theme, setThemeState] = useState<ThemeMode>(getInitialTheme);
+  const [activeModal, setActiveModal] = useState<GlobalModalType | null>(readInitialModalFromUrl);
 
   useEffect(() => {
     syncThemeDom(theme);
@@ -37,6 +72,14 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
     };
     window.addEventListener('storage', handleStorage);
     return () => window.removeEventListener('storage', handleStorage);
+  }, []);
+
+  useEffect(() => {
+    const handlePopState = () => {
+      setActiveModal(readInitialModalFromUrl());
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
   const setTheme = useCallback((next: ThemeMode) => {
@@ -62,8 +105,20 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
     });
   }, []);
 
+  const openModal = useCallback((modal: GlobalModalType) => {
+    setActiveModal(modal);
+    syncModalUrlParam(modal);
+  }, []);
+
+  const closeModal = useCallback(() => {
+    setActiveModal(null);
+    syncModalUrlParam(null);
+  }, []);
+
   return (
-    <AppContext.Provider value={{ theme, setTheme, toggleTheme }}>
+    <AppContext.Provider
+      value={{ theme, setTheme, toggleTheme, activeModal, openModal, closeModal }}
+    >
       {children}
     </AppContext.Provider>
   );

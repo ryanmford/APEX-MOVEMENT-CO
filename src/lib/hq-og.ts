@@ -1,8 +1,22 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { Resvg } from '@resvg/resvg-js';
 import type { EcosystemStatsSnapshot } from '../types';
 
 export const OG_WIDTH = 1200;
 export const OG_HEIGHT = 630;
+
+const BUNDLED_FONT_FILES = [
+  path.resolve(process.cwd(), 'assets/fonts/SpaceGrotesk-Bold.ttf'),
+  path.resolve(process.cwd(), 'assets/fonts/JetBrainsMono-Bold.ttf'),
+  path.resolve(process.cwd(), 'assets/fonts/JetBrainsMono-SemiBold.ttf'),
+].filter((filePath) => {
+  try {
+    return fs.existsSync(filePath);
+  } catch {
+    return false;
+  }
+});
 
 function escapeXml(value: string): string {
   return value
@@ -29,8 +43,8 @@ export function buildHqOgSvg(
   const line1 = isCoach ? 'Turn parkour craft into' : 'Move better in';
   const line2 = isCoach ? 'scalable coaching systems.' : 'the real world.';
   const subtitle = isCoach
-    ? 'USPK-accredited L1/L2 certifications, client acquisition, and coaching delivery.'
-    : 'Coaching collective, accredited mentorship, and open global progression apps.';
+    ? 'USPK-accredited L1/L2 certifications, client acquisition, and delivery.'
+    : 'Coaching collective, accredited mentorship, and open progression apps.';
 
   const maxCountries = Math.max(stats.apw.countries, stats.speed.countries, stats.skill.countries);
   const footerCells = isCoach
@@ -65,8 +79,8 @@ export function buildHqOgSvg(
       return `
         <g transform="translate(${x}, 472)">
           <rect x="0" y="0" width="24" height="3" rx="1.5" fill="${cell.accent}" />
-          <text x="0" y="42" fill="#fafafa" font-family="'JetBrains Mono', 'DejaVu Sans Mono', monospace" font-size="30" font-weight="700">${escapeXml(cell.value)}</text>
-          <text x="0" y="68" fill="#a1a1aa" font-family="'JetBrains Mono', 'DejaVu Sans Mono', monospace" font-size="13" font-weight="600" letter-spacing="1.6">${escapeXml(cell.label)}</text>
+          <text x="0" y="42" fill="#fafafa" font-family="'JetBrains Mono', monospace" font-size="30" font-weight="700">${escapeXml(cell.value)}</text>
+          <text x="0" y="68" fill="#a1a1aa" font-family="'JetBrains Mono', monospace" font-size="13" font-weight="600" letter-spacing="1.6">${escapeXml(cell.label)}</text>
         </g>
       `;
     })
@@ -93,21 +107,21 @@ export function buildHqOgSvg(
     <rect x="0" y="-12" width="18" height="3" rx="1.5" fill="#3b82f6" />
     <rect x="24" y="-12" width="18" height="3" rx="1.5" fill="#a855f7" />
     <rect x="48" y="-12" width="18" height="3" rx="1.5" fill="#f97316" />
-    <text x="82" y="-6" fill="#fafafa" font-family="'Noto Sans', 'Liberation Sans', 'DejaVu Sans', sans-serif" font-size="18" font-weight="700" letter-spacing="2.2">APEX MOVEMENT</text>
-    <text x="1040" y="-6" text-anchor="end" fill="#71717a" font-family="'JetBrains Mono', 'DejaVu Sans Mono', monospace" font-size="15" font-weight="600">${isCoach ? 'apexmovement.co/coach' : 'apexmovement.co'}</text>
+    <text x="82" y="-5" fill="#fafafa" font-family="'Space Grotesk', sans-serif" font-size="19" font-weight="700" letter-spacing="2.0">APEX MOVEMENT</text>
+    <text x="1040" y="-5" text-anchor="end" fill="#71717a" font-family="'JetBrains Mono', monospace" font-size="15" font-weight="600">${isCoach ? 'apexmovement.co/coach' : 'apexmovement.co'}</text>
   </g>
 
   <line x1="80" y1="112" x2="1120" y2="112" stroke="#ffffff" stroke-opacity="0.1" stroke-width="1" />
 
   <!-- Kicker -->
-  <text x="80" y="168" fill="${isCoach ? '#fbbf24' : '#a1a1aa'}" font-family="'JetBrains Mono', 'DejaVu Sans Mono', monospace" font-size="15" font-weight="700" letter-spacing="2.4">${escapeXml(kicker)}</text>
+  <text x="80" y="168" fill="${isCoach ? '#fbbf24' : '#a1a1aa'}" font-family="'JetBrains Mono', monospace" font-size="14" font-weight="700" letter-spacing="2.2">${escapeXml(kicker)}</text>
 
   <!-- Main Display Headline -->
-  <text x="80" y="254" fill="#fafafa" font-family="'Noto Sans', 'Liberation Sans', 'DejaVu Sans', sans-serif" font-size="68" font-weight="700" letter-spacing="-1.5">${escapeXml(line1)}</text>
-  <text x="80" y="330" fill="${isCoach ? '#fbbf24' : '#fafafa'}" font-family="'Noto Sans', 'Liberation Sans', 'DejaVu Sans', sans-serif" font-size="68" font-weight="700" letter-spacing="-1.5">${escapeXml(line2)}</text>
+  <text x="80" y="254" fill="#fafafa" font-family="'Space Grotesk', sans-serif" font-size="68" font-weight="700" letter-spacing="-2.0">${escapeXml(line1)}</text>
+  <text x="80" y="330" fill="${isCoach ? '#fbbf24' : '#fafafa'}" font-family="'Space Grotesk', sans-serif" font-size="68" font-weight="700" letter-spacing="-2.0">${escapeXml(line2)}</text>
 
   <!-- Subtitle -->
-  <text x="80" y="388" fill="#d4d4d8" font-family="'Noto Sans', 'Liberation Sans', 'DejaVu Sans', sans-serif" font-size="24" font-weight="400">${escapeXml(subtitle)}</text>
+  <text x="80" y="390" fill="#d4d4d8" font-family="'JetBrains Mono', monospace" font-size="19" font-weight="600" letter-spacing="-0.2">${escapeXml(subtitle)}</text>
 
   <!-- Footer hairline + metrics -->
   <line x1="80" y1="438" x2="1120" y2="438" stroke="#ffffff" stroke-opacity="0.1" stroke-width="1" />
@@ -121,11 +135,13 @@ export function renderHqOgPng(
   nextCohort: string,
 ): Buffer {
   const svg = buildHqOgSvg(route, stats, nextCohort);
+  const hasBundledFonts = BUNDLED_FONT_FILES.length > 0;
   const resvg = new Resvg(svg, {
     fitTo: { mode: 'width', value: OG_WIDTH },
     font: {
-      loadSystemFonts: true,
-      defaultFontFamily: 'DejaVu Sans',
+      fontFiles: hasBundledFonts ? BUNDLED_FONT_FILES : undefined,
+      loadSystemFonts: !hasBundledFonts,
+      defaultFontFamily: hasBundledFonts ? 'Space Grotesk' : 'DejaVu Sans',
     },
   });
   return Buffer.from(resvg.render().asPng());
