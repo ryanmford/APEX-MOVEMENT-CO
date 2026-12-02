@@ -44,6 +44,14 @@ export function useSwipeSheet({
 }: UseSwipeSheetOptions) {
   const dragRef = useRef<DragState | null>(null);
   const dismissTimerRef = useRef<number | null>(null);
+  const snapBackTimerRef = useRef<number | null>(null);
+
+  const clearSnapBackTimer = useCallback(() => {
+    if (snapBackTimerRef.current !== null) {
+      window.clearTimeout(snapBackTimerRef.current);
+      snapBackTimerRef.current = null;
+    }
+  }, []);
 
   const clearInlineStyles = useCallback(() => {
     const panel = panelRef.current;
@@ -67,14 +75,15 @@ export function useSwipeSheet({
         window.clearTimeout(dismissTimerRef.current);
         dismissTimerRef.current = null;
       }
+      clearSnapBackTimer();
       dragRef.current = null;
       clearInlineStyles();
     };
-  }, [clearInlineStyles]);
+  }, [clearInlineStyles, clearSnapBackTimer]);
 
   const onPointerDown = useCallback(
     (e: React.PointerEvent<HTMLElement>) => {
-      if (!enabled || e.button > 0) return;
+      if (!enabled || e.button > 0 || dismissTimerRef.current !== null) return;
       if (typeof window !== 'undefined' && window.innerWidth >= maxWidthPx) return;
       const target = e.target as HTMLElement | null;
       if (target?.closest('button, a, input, textarea, select')) return;
@@ -82,6 +91,8 @@ export function useSwipeSheet({
       const startedOnHandle = Boolean(target?.closest('[data-swipe-handle="true"]'));
       const scrollEl = scrollRef ? scrollRef.current : null;
       if (!startedOnHandle && scrollEl && scrollEl.scrollTop > 2) return;
+
+      clearSnapBackTimer();
 
       const now = performance.now();
       dragRef.current = {
@@ -96,7 +107,7 @@ export function useSwipeSheet({
         startedOnHandle,
       };
     },
-    [enabled, maxWidthPx, scrollRef],
+    [clearSnapBackTimer, enabled, maxWidthPx, scrollRef],
   );
 
   const onPointerMove = useCallback(
@@ -187,6 +198,7 @@ export function useSwipeSheet({
       const reduced = prefersReducedMotion();
 
       if (shouldDismiss) {
+        clearSnapBackTimer();
         if (!panel || reduced) {
           clearInlineStyles();
           onDismiss();
@@ -206,28 +218,17 @@ export function useSwipeSheet({
           dismissTimerRef.current = null;
           clearInlineStyles();
           onDismiss();
-        }, 175);
+        }, 180);
         return;
       }
+
+      clearSnapBackTimer();
 
       if (panel) {
         panel.style.transition = reduced
           ? 'none'
           : 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)';
         panel.style.transform = 'translate3d(0, 0, 0)';
-        if (!reduced) {
-          window.setTimeout(() => {
-            if (!dragRef.current && panelRef.current === panel) {
-              panel.style.transition = '';
-              panel.style.transform = '';
-              panel.style.willChange = '';
-            }
-          }, 230);
-        } else {
-          panel.style.transition = '';
-          panel.style.transform = '';
-          panel.style.willChange = '';
-        }
       }
       if (backdropRef) {
         const backdrop = backdropRef.current;
@@ -236,8 +237,37 @@ export function useSwipeSheet({
           backdrop.style.opacity = '';
         }
       }
+
+      if (reduced) {
+        clearInlineStyles();
+      } else {
+        snapBackTimerRef.current = window.setTimeout(() => {
+          snapBackTimerRef.current = null;
+          if (!dragRef.current && dismissTimerRef.current === null) {
+            if (panel && panelRef.current === panel) {
+              panel.style.transition = '';
+              panel.style.transform = '';
+              panel.style.willChange = '';
+            }
+            if (backdropRef) {
+              const backdrop = backdropRef.current;
+              if (backdrop) {
+                backdrop.style.transition = '';
+              }
+            }
+          }
+        }, 230);
+      }
     },
-    [backdropRef, clearInlineStyles, dismissDistancePx, dismissVelocityPxPerMs, onDismiss, panelRef],
+    [
+      backdropRef,
+      clearInlineStyles,
+      clearSnapBackTimer,
+      dismissDistancePx,
+      dismissVelocityPxPerMs,
+      onDismiss,
+      panelRef,
+    ],
   );
 
   const onPointerUp = useCallback(

@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import {
   getInitialTheme,
   isGlobalModalType,
@@ -15,6 +16,11 @@ interface AppContextType {
   activeModal: GlobalModalType | null;
   openModal: (modal: GlobalModalType) => void;
   closeModal: () => void;
+}
+
+interface ScopedModalState {
+  pathname: string;
+  modal: GlobalModalType;
 }
 
 const AppContext = createContext<AppContextType | null>(null);
@@ -55,8 +61,15 @@ function syncModalUrlParam(modal: GlobalModalType | null): void {
 }
 
 export const AppProvider = ({ children }: { children: React.ReactNode }) => {
+  const location = useLocation();
   const [theme, setThemeState] = useState<ThemeMode>(getInitialTheme);
-  const [activeModal, setActiveModal] = useState<GlobalModalType | null>(readInitialModalFromUrl);
+  const [modalState, setModalState] = useState<ScopedModalState | null>(() => {
+    const initial = readInitialModalFromUrl();
+    return initial ? { pathname: location.pathname, modal: initial } : null;
+  });
+
+  const activeModal =
+    modalState && modalState.pathname === location.pathname ? modalState.modal : null;
 
   useEffect(() => {
     syncThemeDom(theme);
@@ -76,7 +89,8 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
 
   useEffect(() => {
     const handlePopState = () => {
-      setActiveModal(readInitialModalFromUrl());
+      const next = readInitialModalFromUrl();
+      setModalState(next ? { pathname: window.location.pathname, modal: next } : null);
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
@@ -105,13 +119,16 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
     });
   }, []);
 
-  const openModal = useCallback((modal: GlobalModalType) => {
-    setActiveModal(modal);
-    syncModalUrlParam(modal);
-  }, []);
+  const openModal = useCallback(
+    (modal: GlobalModalType) => {
+      setModalState({ pathname: location.pathname, modal });
+      syncModalUrlParam(modal);
+    },
+    [location.pathname],
+  );
 
   const closeModal = useCallback(() => {
-    setActiveModal(null);
+    setModalState(null);
     syncModalUrlParam(null);
   }, []);
 

@@ -27,6 +27,10 @@ export interface CohortConfig {
   readonly bannerAria: string;
   readonly description: string;
   readonly heroPillLabel: string;
+  readonly activeCohortLabel: string;
+  readonly finalCtaKicker: string;
+  readonly finalCtaHeading: string;
+  readonly finalCtaBody: string;
 }
 
 export function createCohortConfig(
@@ -76,12 +80,30 @@ export function createCohortConfig(
       }
       return `${this.nextCohort} Waitlist`;
     },
+    get activeCohortLabel() {
+      return this.spotsLeft > 0 ? this.fullDate : this.nextCohort;
+    },
+    get finalCtaKicker() {
+      if (this.spotsLeft > 0) {
+        const spotWord = this.spotsLeft === 1 ? 'Spot' : 'Spots';
+        return `${this.spotsLeft} of ${this.totalSpots} ${spotWord} Left · ${this.fullDate}`;
+      }
+      return `Next Cohort · ${this.nextCohort}`;
+    },
+    get finalCtaHeading() {
+      return `Secure your spot for ${this.activeCohortLabel}`;
+    },
+    get finalCtaBody() {
+      if (this.spotsLeft > 0) {
+        return `Cohorts are capped at ${this.totalSpots} to keep direct coaching feedback high. Apply by ${this.enrollmentDeadline} and book an intro call.`;
+      }
+      return 'Cohorts are capped to keep direct coaching feedback high. Apply now to join the waitlist and book an intro call.';
+    },
   };
 }
 
 export const CONFIG = {
   brand: 'Apex Movement CO',
-  tagline: 'move better in the real world',
   cta: 'Join Parkour Skool',
   skoolLink: 'https://www.skool.com/apexmovement/about?ref=ceaa23f64b494958924a0fe4b69e4be1',
   merchLink: 'https://shop.apexmovement.com/',
@@ -125,16 +147,6 @@ export const CONFIG = {
   ],
 };
 
-export const SAME_AS_URLS = [
-  'https://instagram.com/apexmovement',
-  'https://youtube.com/apexmovement',
-  'https://x.com/apexmvmnt',
-  CONFIG.links.speedRun,
-  CONFIG.links.skillRun,
-  CONFIG.links.apw,
-  CONFIG.links.denver,
-];
-
 export const HERO_CLIPS: HeroClip[] = [
   {
     id: 'rooftop-run',
@@ -169,8 +181,6 @@ export const ECOSYSTEM_APPS: EcosystemApp[] = [
   {
     id: 'hq',
     name: 'APEX MOVEMENT CO',
-    shortName: 'HQ',
-    tagline: 'Coaching collective, mentorship & ecosystem hub',
     url: CONFIG.links.hq,
     accent: 'neutral',
     isCurrent: true,
@@ -179,8 +189,6 @@ export const ECOSYSTEM_APPS: EcosystemApp[] = [
   {
     id: 'apw',
     name: 'APEX PARKOUR WORLD',
-    shortName: 'APW',
-    tagline: 'Open Level-Up System (0–100+), spot map & coach cert ledger',
     url: CONFIG.links.apw,
     accent: 'neutral',
     supportsThemeParam: true,
@@ -188,8 +196,6 @@ export const ECOSYSTEM_APPS: EcosystemApp[] = [
   {
     id: 'speed',
     name: 'APEX SPEED RUN',
-    shortName: 'Speed Run',
-    tagline: 'Timed speed courses, LQ rankings & global spot map',
     url: CONFIG.links.speedRun,
     accent: 'blue',
     supportsThemeParam: true,
@@ -197,8 +203,6 @@ export const ECOSYSTEM_APPS: EcosystemApp[] = [
   {
     id: 'skill',
     name: 'APEX SKILL RUN',
-    shortName: 'Skill Run',
-    tagline: 'LVL 1–100 parkour challenges, sends & setters',
     url: CONFIG.links.skillRun,
     accent: 'violet',
     supportsThemeParam: true,
@@ -273,7 +277,7 @@ export const ECOSYSTEM_PATHWAY: EcosystemPathwayStep[] = [
     verb: 'Train',
     title: 'Build foundations',
     summary:
-      'Learn physics-based movement progressions, strength protocols, and Foundations benchmarks online or in Denver.',
+      'Learn principle-based movement progressions, strength protocols, and Foundations benchmarks online or in Denver.',
     destinationLabel: 'Parkour Skool',
     href: CONFIG.skoolLink,
     accent: 'neutral',
@@ -284,9 +288,6 @@ export const ECOSYSTEM_PATHWAY: EcosystemPathwayStep[] = [
     title: 'Test on real spots',
     summary:
       'Run standardized outdoor time trials on Speed Run or send LVL 1–100 technical challenges on Skill Run.',
-    destinationLabel: 'Speed & Skill Run',
-    href: CONFIG.links.speedRun,
-    supportsThemeParam: true,
     accent: 'blue',
     links: [
       {

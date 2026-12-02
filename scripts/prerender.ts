@@ -35,13 +35,14 @@ function injectRouteMeta(
   baseHtml: string,
   meta: RouteSeoMeta,
   jsonLdScripts: object[],
+  extraHeadTags: string[] = [],
 ): string {
   let html = baseHtml;
   const canonicalUrl = withResolvedOrigin(meta.canonicalUrl);
   const imageUrl = withResolvedOrigin(meta.image);
 
   const replaceTag = (pattern: RegExp, replacement: string) => {
-    html = pattern.test(html) ? html.replace(pattern, replacement) : html;
+    html = pattern.test(html) ? html.replace(pattern, () => replacement) : html;
   };
 
   replaceTag(/<title>[\s\S]*?<\/title>/i, `<title>${escapeHtml(meta.fullTitle)}</title>`);
@@ -106,8 +107,13 @@ function injectRouteMeta(
   if (meta.robots) {
     html = html.replace(
       '</head>',
-      `    <meta name="robots" content="${escapeHtml(meta.robots)}" />\n  </head>`,
+      () => `    <meta name="robots" content="${escapeHtml(meta.robots!)}" />\n  </head>`,
     );
+  }
+
+  if (extraHeadTags.length > 0) {
+    const extraBlock = extraHeadTags.map((tag) => `    ${tag}`).join('\n');
+    html = html.replace('</head>', () => `${extraBlock}\n  </head>`);
   }
 
   html = html.replace(/<script\s+type="application\/ld\+json">[\s\S]*?<\/script>\s*/gi, '');
@@ -116,7 +122,7 @@ function injectRouteMeta(
     .join('\n');
 
   if (ldTags) {
-    html = html.replace('</head>', `${ldTags}\n  </head>`);
+    html = html.replace('</head>', () => `${ldTags}\n  </head>`);
   }
   return html;
 }
@@ -140,18 +146,25 @@ async function run() {
   const indexPath = path.join(DIST_DIR, 'index.html');
   const baseHtml = await fs.readFile(indexPath, 'utf-8');
 
-  const orgSchema = buildOrganizationJsonLd(CANONICAL_SAME_AS);
+  const orgSchema = buildOrganizationJsonLd(CANONICAL_SAME_AS, RESOLVED_ORIGIN);
 
   // Render crisp 1200x630 OpenGraph PNG cards for Home and Coach
-  const homeOgPng = renderHqOgPng('home', ECOSYSTEM_STATS, CONFIG.cohort.nextCohort);
-  const coachOgPng = renderHqOgPng('coach', ECOSYSTEM_STATS, CONFIG.cohort.nextCohort);
+  const homeOgPng = renderHqOgPng('home', ECOSYSTEM_STATS, CONFIG.cohort.activeCohortLabel);
+  const coachOgPng = renderHqOgPng('coach', ECOSYSTEM_STATS, CONFIG.cohort.activeCohortLabel);
 
   // Home (/)
-  const homeHtml = injectRouteMeta(baseHtml, ROUTES_SEO.home, [
-    orgSchema,
-    buildWebSiteJsonLd(),
-    buildEcosystemItemListJsonLd(),
-  ]);
+  const homeHtml = injectRouteMeta(
+    baseHtml,
+    ROUTES_SEO.home,
+    [
+      orgSchema,
+      buildWebSiteJsonLd(RESOLVED_ORIGIN),
+      buildEcosystemItemListJsonLd(RESOLVED_ORIGIN),
+    ],
+    [
+      '<link rel="preload" as="image" href="/media/apex-hero-1.webp" type="image/webp" fetchpriority="high" />',
+    ],
+  );
   await fs.writeFile(indexPath, homeHtml, 'utf-8');
 
   // Coach (/coach)
@@ -159,7 +172,11 @@ async function run() {
   await fs.mkdir(coachDir, { recursive: true });
   const coachHtml = injectRouteMeta(baseHtml, ROUTES_SEO.coach, [
     orgSchema,
-    buildCourseJsonLd(ROUTES_SEO.coach.description, ROUTES_SEO.coach.canonicalUrl),
+    buildCourseJsonLd(
+      ROUTES_SEO.coach.description,
+      withResolvedOrigin(ROUTES_SEO.coach.canonicalUrl),
+      RESOLVED_ORIGIN,
+    ),
     buildFaqPageJsonLd(COACH_FAQS),
   ]);
   await fs.writeFile(path.join(coachDir, 'index.html'), coachHtml, 'utf-8');

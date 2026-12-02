@@ -15,7 +15,7 @@
 @layer base {
   html {
     scroll-behavior: smooth;
-    scroll-padding-top: 5rem;
+    scroll-padding-top: calc(5rem + var(--safe-top));
     overscroll-behavior-x: none;
     background-color: #fafafa;
     color: #09090b;
@@ -33,6 +33,7 @@
   body {
     min-height: 100dvh;
     margin: 0;
+    padding-right: var(--hq-scrollbar-comp, 0px);
     font-family: var(--font-sans);
     background-color: inherit;
     color: inherit;

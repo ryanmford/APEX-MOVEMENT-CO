@@ -3,8 +3,6 @@ export type EcosystemAccent = 'neutral' | 'blue' | 'violet' | 'amber';
 export interface EcosystemApp {
   id: 'hq' | 'apw' | 'speed' | 'skill';
   name: string;
-  shortName: string;
-  tagline: string;
   url: string;
   accent: EcosystemAccent;
   isCurrent?: boolean;
@@ -57,8 +55,8 @@ export interface EcosystemPathwayStep {
   verb: string;
   title: string;
   summary: string;
-  destinationLabel: string;
-  href: string;
+  destinationLabel?: string;
+  href?: string;
   internal?: boolean;
   supportsThemeParam?: boolean;
   accent: EcosystemAccent;

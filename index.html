@@ -10,18 +10,29 @@
           var KEY = "apex_hq_theme_v1";
           var params = new URLSearchParams(window.location.search);
           var qTheme = params.get("theme");
+          var resolved = null;
           if (qTheme === "dark" || qTheme === "light") {
-            localStorage.setItem(KEY, qTheme);
-            params.delete("theme");
-            var nextSearch = params.toString();
-            var nextUrl =
-              window.location.pathname +
-              (nextSearch ? "?" + nextSearch : "") +
-              window.location.hash;
-            window.history.replaceState(null, "", nextUrl);
+            resolved = qTheme;
+            try {
+              localStorage.setItem(KEY, qTheme);
+            } catch (e) {}
+            try {
+              params.delete("theme");
+              var nextSearch = params.toString();
+              var nextUrl =
+                window.location.pathname +
+                (nextSearch ? "?" + nextSearch : "") +
+                window.location.hash;
+              window.history.replaceState(null, "", nextUrl);
+            } catch (e) {}
           }
-          var saved = localStorage.getItem(KEY);
-          var isDark = saved ? saved === "dark" : true;
+          if (!resolved) {
+            try {
+              var saved = localStorage.getItem(KEY);
+              if (saved === "dark" || saved === "light") resolved = saved;
+            } catch (e) {}
+          }
+          var isDark = resolved ? resolved === "dark" : true;
           document.documentElement.classList.toggle("dark", isDark);
           var meta = document.querySelector('meta[name="theme-color"]');
           if (meta) meta.setAttribute("content", isDark ? "#030303" : "#fafafa");

@@ -22,7 +22,7 @@ export const COACH_ALUMNI: CoachAlumni[] = [
   { name: 'Ross Allen', cohort: 'Aug 2017', metric: '11.8k Instagram', url: 'https://www.instagram.com/rossallenpk' },
   { name: 'Jimmy Davidson', cohort: 'Apr 2019', metric: '12.1k YouTube', url: 'https://www.youtube.com/@FiMParkourGym' },
   { name: 'Alan Connealy', cohort: 'Dec 2011', metric: '6.8k Instagram', url: 'https://www.instagram.com/alanconnealy' },
-  { name: 'Marlo Fisken', cohort: 'Nov 2013', metric: '125k Instagram', url: 'https://www.instagram.com/marlofisken/' },
+  { name: 'Marlo Fisken', cohort: 'Nov 2013', metric: '125k Instagram', url: 'https://www.instagram.com/marlofisken' },
   { name: 'Dylan Baker', cohort: 'Nov 2013', metric: '12.7k Instagram', url: 'https://www.instagram.com/dylanwellsbaker' },
   { name: 'Megan McQueen', cohort: 'Mar 2023', metric: '7.6k Instagram', url: 'https://www.instagram.com/meganmcqueen_' },
   { name: 'Erica Madrid', cohort: 'Nov 2011', metric: '23.5k Instagram', url: 'https://www.instagram.com/auraiyamadrid' },

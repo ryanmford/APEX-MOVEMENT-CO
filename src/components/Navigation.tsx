@@ -163,7 +163,7 @@ export const Navigation = React.memo(function Navigation({
       {/* Main 3-Zone Top Bar — Solo y=0 aligned symmetrically across all 4 Apex apps */}
       <header
         className={cn(
-          'fixed top-0 inset-x-0 w-full z-[300] pt-[var(--safe-top)] transition-colors duration-200 border-b',
+          'fixed top-0 inset-x-0 w-full z-[300] pt-[var(--safe-top)] pr-[var(--hq-scrollbar-comp,0px)] transition-colors duration-200 border-b',
           scrolled || currentView !== 'home'
             ? 'bg-white/95 dark:bg-[#030303]/95 sm:bg-white/90 sm:dark:bg-[#030303]/90 sm:backdrop-blur-md border-zinc-200/90 dark:border-white/[0.08]'
             : 'bg-white/95 dark:bg-[#030303]/95 sm:bg-white/75 sm:dark:bg-[#030303]/75 sm:backdrop-blur-md border-zinc-200/60 dark:border-white/[0.06]',
@@ -181,6 +181,8 @@ export const Navigation = React.memo(function Navigation({
               <img
                 src="/apexlogo.png"
                 alt=""
+                width={256}
+                height={195}
                 aria-hidden="true"
                 className="h-5 sm:h-6 w-auto dark:invert transition-[filter] duration-150 shrink-0 pointer-events-none"
               />
@@ -313,7 +315,7 @@ export const Navigation = React.memo(function Navigation({
                   href={link.href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center min-h-[44px] text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white transition-colors whitespace-nowrap shrink-0 relative group"
+                  className="inline-flex items-center min-h-[44px] text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white transition-colors whitespace-nowrap shrink-0 relative group rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
                 >
                   <span>{link.label}</span>
                   <span className="absolute left-0 right-0 bottom-2.5 h-[1.5px] bg-current scale-x-0 group-hover:scale-x-100 origin-left transition-transform duration-150" />
@@ -325,7 +327,7 @@ export const Navigation = React.memo(function Navigation({
                   onClick={(e) => handleInternalLinkClick(e, link.href)}
                   aria-current={link.active ? 'page' : undefined}
                   className={cn(
-                    'inline-flex items-center min-h-[44px] transition-colors whitespace-nowrap shrink-0 relative group',
+                    'inline-flex items-center min-h-[44px] transition-colors whitespace-nowrap shrink-0 relative group rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white',
                     link.active
                       ? 'text-zinc-950 dark:text-white font-semibold'
                       : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white',
@@ -405,11 +407,13 @@ export const Navigation = React.memo(function Navigation({
             <Link
               to="/"
               onClick={(e) => handleInternalLinkClick(e, '/')}
-              className="flex items-center gap-2.5 min-h-[44px] font-display text-base font-bold uppercase tracking-tight"
+              className="flex items-center gap-2.5 min-h-[44px] font-display text-base font-bold uppercase tracking-tight rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
             >
               <img
                 src="/apexlogo.png"
                 alt=""
+                width={256}
+                height={195}
                 aria-hidden="true"
                 className="h-5 w-auto dark:invert shrink-0 pointer-events-none"
               />
@@ -419,13 +423,16 @@ export const Navigation = React.memo(function Navigation({
               type="button"
               onClick={closeDrawer}
               aria-label="Close menu"
-              className="min-w-[44px] min-h-[44px] rounded-xl border border-zinc-200 dark:border-white/[0.08] flex items-center justify-center text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-white/10 transition-colors cursor-pointer"
+              className="min-w-[44px] min-h-[44px] rounded-xl border border-zinc-200 dark:border-white/[0.08] flex items-center justify-center text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-white/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
             >
               <X className="w-5 h-5" aria-hidden="true" />
             </button>
           </div>
 
-          <div className="flex flex-col py-2 divide-y divide-zinc-200/70 dark:divide-white/[0.06]">
+          <nav
+            aria-label="Mobile Navigation"
+            className="flex flex-col py-2 divide-y divide-zinc-200/70 dark:divide-white/[0.06]"
+          >
             {navLinks.map((link) =>
               link.external ? (
                 <a
@@ -434,7 +441,7 @@ export const Navigation = React.memo(function Navigation({
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={closeDrawer}
-                  className="flex items-center justify-between py-2.5 min-h-[46px] font-display text-xl font-bold tracking-tight text-zinc-700 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white transition-colors"
+                  className="flex items-center justify-between py-2.5 min-h-[46px] font-display text-xl font-bold tracking-tight text-zinc-700 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
                 >
                   <span>{link.label}</span>
                   <ArrowUpRight className="w-4 h-4 opacity-40" aria-hidden="true" />
@@ -444,8 +451,9 @@ export const Navigation = React.memo(function Navigation({
                   key={link.label}
                   to={link.href}
                   onClick={(e) => handleInternalLinkClick(e, link.href)}
+                  aria-current={link.active ? 'page' : undefined}
                   className={cn(
-                    'flex items-center justify-between py-2.5 min-h-[46px] font-display text-xl font-bold tracking-tight transition-colors',
+                    'flex items-center justify-between py-2.5 min-h-[46px] font-display text-xl font-bold tracking-tight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-zinc-950 dark:focus-visible:ring-white',
                     link.active
                       ? 'text-zinc-950 dark:text-white'
                       : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white',
@@ -456,7 +464,7 @@ export const Navigation = React.memo(function Navigation({
                 </Link>
               ),
             )}
-          </div>
+          </nav>
 
           <div className="pt-3.5 border-t border-zinc-200 dark:border-white/[0.08]">
             <div className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-500 dark:text-zinc-400 mb-2">
@@ -464,6 +472,9 @@ export const Navigation = React.memo(function Navigation({
             </div>
             <div className="space-y-1.5">
               {ECOSYSTEM_APPS.map((app) => {
+                const href = app.supportsThemeParam
+                  ? buildSisterAppUrl(app.url, { theme })
+                  : app.url;
                 const barClass = app.isCurrent
                   ? ACCENT_BAR_CLASS[app.accent]
                   : app.accent === 'neutral'
@@ -477,7 +488,7 @@ export const Navigation = React.memo(function Navigation({
                       type="button"
                       onClick={closeDrawer}
                       aria-current="page"
-                      className="w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl border border-zinc-300 dark:border-white/15 bg-zinc-100/90 dark:bg-white/[0.08] min-h-[44px] cursor-pointer"
+                      className="w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl border border-zinc-300 dark:border-white/15 bg-zinc-100/90 dark:bg-white/[0.08] min-h-[44px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
                         <span
@@ -496,11 +507,11 @@ export const Navigation = React.memo(function Navigation({
                 return (
                   <a
                     key={app.id}
-                    href={buildSisterAppUrl(app.url, { theme })}
+                    href={href}
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={closeDrawer}
-                    className="flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-white/[0.03] min-h-[44px]"
+                    className="flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-white/[0.03] min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
                       <span
@@ -525,7 +536,7 @@ export const Navigation = React.memo(function Navigation({
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={closeDrawer}
-                className="w-full min-h-[46px] rounded-xl bg-amber-400 hover:bg-amber-300 text-zinc-950 font-display font-bold uppercase tracking-wider text-xs flex items-center justify-center gap-2 transition-colors"
+                className="w-full min-h-[46px] rounded-xl bg-amber-400 hover:bg-amber-300 text-zinc-950 font-display font-bold uppercase tracking-wider text-xs flex items-center justify-center gap-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-amber-400"
               >
                 <span>Apply Now</span>
                 <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
@@ -536,7 +547,7 @@ export const Navigation = React.memo(function Navigation({
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={closeDrawer}
-                className="w-full min-h-[46px] rounded-xl bg-zinc-950 text-white dark:bg-white dark:text-zinc-950 font-semibold text-sm flex items-center justify-center gap-2 hover:opacity-90 transition-opacity"
+                className="w-full min-h-[46px] rounded-xl bg-zinc-950 text-white dark:bg-white dark:text-zinc-950 font-semibold text-sm flex items-center justify-center gap-2 hover:opacity-90 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
               >
                 {CONFIG.cta}
                 <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
@@ -550,7 +561,7 @@ export const Navigation = React.memo(function Navigation({
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={`Apex Movement on ${s.label}`}
-                  className="min-w-[44px] min-h-[44px] flex items-center justify-center text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white transition-colors"
+                  className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
                 >
                   {s.icon}
                 </a>

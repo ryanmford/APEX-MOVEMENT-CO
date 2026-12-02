@@ -205,17 +205,24 @@ export function syncThemeDom(theme: ThemeMode): void {
 }
 
 export function getInitialTheme(): ThemeMode {
+  if (typeof window === 'undefined') return 'dark';
   try {
-    if (typeof window !== 'undefined') {
-      const param = new URLSearchParams(window.location.search).get('theme');
-      if (param === 'light' || param === 'dark') {
+    const param = new URLSearchParams(window.location.search).get('theme');
+    if (param === 'light' || param === 'dark') {
+      try {
         localStorage.setItem(THEME_STORAGE_KEY, param);
-        return param;
+      } catch {
+        // Ignore storage access errors in restricted contexts
       }
-      const saved = localStorage.getItem(THEME_STORAGE_KEY);
-      if (saved === 'light' || saved === 'dark') {
-        return saved;
-      }
+      return param;
+    }
+  } catch {
+    // Ignore URL parsing errors
+  }
+  try {
+    const saved = localStorage.getItem(THEME_STORAGE_KEY);
+    if (saved === 'light' || saved === 'dark') {
+      return saved;
     }
   } catch {
     // Ignore storage access errors in restricted contexts
@@ -227,14 +234,28 @@ export function buildSisterAppUrl(
   baseUrl: string,
   options?: { path?: string; theme?: ThemeMode },
 ): string {
-  const trimmedBase = baseUrl.replace(/\/+$/, '');
-  const cleanPath = options?.path ? `/${options.path.replace(/^\/+/, '')}` : '';
-  const url = `${trimmedBase}${cleanPath}`;
+  const hashIdx = baseUrl.indexOf('#');
+  const rawBase = hashIdx >= 0 ? baseUrl.slice(0, hashIdx) : baseUrl;
+  let hashFragment = hashIdx >= 0 ? baseUrl.slice(hashIdx) : '';
+
+  const trimmedBase = rawBase.replace(/\/+$/, '');
+  let cleanPath = '';
+  if (options?.path) {
+    const pathHashIdx = options.path.indexOf('#');
+    const rawPath = pathHashIdx >= 0 ? options.path.slice(0, pathHashIdx) : options.path;
+    if (pathHashIdx >= 0) {
+      hashFragment = options.path.slice(pathHashIdx);
+    }
+    const stripped = rawPath.replace(/^\/+/, '');
+    cleanPath = stripped ? `/${stripped}` : '';
+  }
+
+  let url = `${trimmedBase}${cleanPath}`;
   if (options?.theme) {
     const sep = url.includes('?') ? '&' : '?';
-    return `${url}${sep}theme=${options.theme}`;
+    url = `${url}${sep}theme=${options.theme}`;
   }
-  return url;
+  return `${url}${hashFragment}`;
 }
 
 export interface RouteSeoMeta {
@@ -256,7 +277,7 @@ export const ROUTES_SEO: Record<'home' | 'coach' | 'notFound', RouteSeoMeta> = {
     title: 'Apex Movement — Parkour Coaching & Global Ecosystem',
     fullTitle: 'Apex Movement — Parkour Coaching & Global Ecosystem',
     description:
-      'Physics-based parkour coaching, USPK-accredited mentorship, and open global progression platforms across Apex Parkour World, Speed Run, and Skill Run.',
+      'Principle-based parkour coaching, accredited mentorship, and open-source worldwide progression platforms.',
     canonicalUrl: `${SITE_ORIGIN}/`,
     image: DEFAULT_OG_IMAGE,
     imageWidth: 1200,
@@ -289,35 +310,38 @@ export const ROUTES_SEO: Record<'home' | 'coach' | 'notFound', RouteSeoMeta> = {
   },
 };
 
-export function buildOrganizationJsonLd(sameAs: string[]) {
+export function buildOrganizationJsonLd(sameAs: string[], origin = SITE_ORIGIN) {
+  const cleanOrigin = origin.replace(/\/+$/, '');
   return {
     '@context': 'https://schema.org',
     '@type': 'Organization',
     name: 'Apex Movement',
-    url: `${SITE_ORIGIN}/`,
+    url: `${cleanOrigin}/`,
     foundingDate: '2009',
     description: ROUTES_SEO.home.description,
-    logo: `${SITE_ORIGIN}/apexlogo.png`,
+    logo: `${cleanOrigin}/apexlogo.png`,
     sameAs,
   };
 }
 
-export function buildWebSiteJsonLd() {
+export function buildWebSiteJsonLd(origin = SITE_ORIGIN) {
+  const cleanOrigin = origin.replace(/\/+$/, '');
   return {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
     name: 'Apex Movement',
-    url: `${SITE_ORIGIN}/`,
+    url: `${cleanOrigin}/`,
     description: ROUTES_SEO.home.description,
     publisher: {
       '@type': 'Organization',
       name: 'Apex Movement',
-      url: `${SITE_ORIGIN}/`,
+      url: `${cleanOrigin}/`,
     },
   };
 }
 
-export function buildEcosystemItemListJsonLd() {
+export function buildEcosystemItemListJsonLd(origin = SITE_ORIGIN) {
+  const cleanOrigin = origin.replace(/\/+$/, '');
   return {
     '@context': 'https://schema.org',
     '@type': 'ItemList',
@@ -368,7 +392,7 @@ export function buildEcosystemItemListJsonLd() {
         item: {
           '@type': 'Course',
           name: 'Apex Method Coach Mentorship',
-          url: `${SITE_ORIGIN}/coach`,
+          url: `${cleanOrigin}/coach`,
           description: ROUTES_SEO.coach.description,
         },
       },
@@ -387,7 +411,8 @@ export function buildEcosystemItemListJsonLd() {
   };
 }
 
-export function buildCourseJsonLd(description: string, url: string) {
+export function buildCourseJsonLd(description: string, url: string, origin = SITE_ORIGIN) {
+  const cleanOrigin = origin.replace(/\/+$/, '');
   return {
     '@context': 'https://schema.org',
     '@type': 'Course',
@@ -396,7 +421,7 @@ export function buildCourseJsonLd(description: string, url: string) {
     provider: {
       '@type': 'Organization',
       name: 'Apex Movement',
-      sameAs: `${SITE_ORIGIN}/`,
+      sameAs: `${cleanOrigin}/`,
     },
     url,
   };

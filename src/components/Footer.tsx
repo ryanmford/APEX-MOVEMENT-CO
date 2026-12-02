@@ -1,5 +1,5 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { ArrowUpRight } from 'lucide-react';
 import { useAppContext } from '../contexts/AppContext';
 import { CONFIG } from '../data';
@@ -74,6 +74,7 @@ const MODAL_CONTENT: Record<GlobalModalType, { title: string; body: React.ReactN
 
 export const Footer = React.memo(function Footer() {
   const { theme, activeModal, openModal, closeModal } = useAppContext();
+  const { pathname } = useLocation();
 
   const sisterLinks = [
     { label: 'Apex Parkour World', href: buildSisterAppUrl(CONFIG.links.apw, { theme }) },
@@ -83,7 +84,8 @@ export const Footer = React.memo(function Footer() {
     { label: 'Apex Denver', href: CONFIG.links.denver },
   ];
 
-  const shareUrl = activeModal ? `${SITE_ORIGIN}/?modal=${activeModal}` : undefined;
+  const normalizedPath = pathname === '/' ? '/' : pathname.replace(/\/+$/, '');
+  const shareUrl = activeModal ? `${SITE_ORIGIN}${normalizedPath}?modal=${activeModal}` : undefined;
 
   return (
     <>
@@ -104,7 +106,7 @@ export const Footer = React.memo(function Footer() {
                     href={item.href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 min-h-[44px] hover:text-zinc-950 dark:hover:text-white transition-colors"
+                    className="inline-flex items-center gap-1 min-h-[44px] rounded-md hover:text-zinc-950 dark:hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
                   >
                     <span>{item.label}</span>
                     <ArrowUpRight className="w-3 h-3 opacity-60" aria-hidden="true" />
@@ -116,7 +118,7 @@ export const Footer = React.memo(function Footer() {
             <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs font-medium">
               <Link
                 to="/coach"
-                className="inline-flex items-center min-h-[44px] hover:text-zinc-950 dark:hover:text-white transition-colors"
+                className="inline-flex items-center min-h-[44px] rounded-md hover:text-zinc-950 dark:hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
               >
                 Coach
               </Link>
@@ -124,7 +126,7 @@ export const Footer = React.memo(function Footer() {
                 href={CONFIG.blogLink}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center min-h-[44px] hover:text-zinc-950 dark:hover:text-white transition-colors"
+                className="inline-flex items-center min-h-[44px] rounded-md hover:text-zinc-950 dark:hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
               >
                 Blog
               </a>
@@ -132,35 +134,35 @@ export const Footer = React.memo(function Footer() {
                 href={CONFIG.merchLink}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center min-h-[44px] hover:text-zinc-950 dark:hover:text-white transition-colors"
+                className="inline-flex items-center min-h-[44px] rounded-md hover:text-zinc-950 dark:hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
               >
                 Merch
               </a>
               <button
                 type="button"
                 onClick={() => openModal('inquiries')}
-                className="min-h-[44px] hover:text-zinc-950 dark:hover:text-white transition-colors cursor-pointer"
+                className="min-h-[44px] rounded-md hover:text-zinc-950 dark:hover:text-white transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
               >
                 Inquiries
               </button>
               <button
                 type="button"
                 onClick={() => openModal('about')}
-                className="min-h-[44px] hover:text-zinc-950 dark:hover:text-white transition-colors cursor-pointer"
+                className="min-h-[44px] rounded-md hover:text-zinc-950 dark:hover:text-white transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
               >
                 About
               </button>
               <button
                 type="button"
                 onClick={() => openModal('privacy')}
-                className="min-h-[44px] hover:text-zinc-950 dark:hover:text-white transition-colors cursor-pointer"
+                className="min-h-[44px] rounded-md hover:text-zinc-950 dark:hover:text-white transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
               >
                 Privacy
               </button>
               <button
                 type="button"
                 onClick={() => openModal('terms')}
-                className="min-h-[44px] hover:text-zinc-950 dark:hover:text-white transition-colors cursor-pointer"
+                className="min-h-[44px] rounded-md hover:text-zinc-950 dark:hover:text-white transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
               >
                 Terms &amp; Risk
               </button>
@@ -168,7 +170,7 @@ export const Footer = React.memo(function Footer() {
           </div>
 
           <div className="pt-6 border-t border-zinc-200/80 dark:border-white/[0.06] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs">
-            <span className="font-mono tabular-nums text-zinc-500 dark:text-zinc-500">
+            <span className="font-mono tabular-nums text-zinc-500 dark:text-zinc-400">
               © {new Date().getFullYear()} APEX MOVEMENT CO
             </span>
             <div className="flex items-center gap-1">
@@ -179,7 +181,7 @@ export const Footer = React.memo(function Footer() {
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={`Apex Movement on ${s.label}`}
-                  className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-200/60 dark:hover:bg-white/[0.06] transition-colors"
+                  className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-200/60 dark:hover:bg-white/[0.06] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
                 >
                   {s.icon}
                 </a>

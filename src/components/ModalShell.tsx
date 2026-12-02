@@ -43,10 +43,27 @@ export function ModalShell({
   }, [copied]);
 
   const handleCopyLink = useCallback(async () => {
-    if (!shareUrl || typeof navigator === 'undefined' || !navigator.clipboard) return;
+    if (!shareUrl || typeof document === 'undefined') return;
     try {
-      await navigator.clipboard.writeText(shareUrl);
-      setCopied(true);
+      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareUrl);
+        setCopied(true);
+        return;
+      }
+    } catch {
+      // Fall through to legacy textarea copy fallback
+    }
+    try {
+      const textarea = document.createElement('textarea');
+      textarea.value = shareUrl;
+      textarea.setAttribute('readonly', '');
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(textarea);
+      if (ok) setCopied(true);
     } catch {
       // Ignore clipboard permission errors
     }
@@ -63,7 +80,7 @@ export function ModalShell({
     >
       <div
         ref={backdropRef}
-        className="absolute inset-0 bg-black/65 sm:backdrop-blur-xs cursor-pointer"
+        className="absolute inset-0 bg-black/65 sm:backdrop-blur-xs cursor-pointer touch-none"
         onClick={onClose}
         aria-hidden="true"
       />
@@ -87,7 +104,7 @@ export function ModalShell({
 
         <div
           data-swipe-handle="true"
-          className="flex items-center justify-between gap-3 px-5 py-3 sm:py-3.5 border-b border-zinc-200 dark:border-white/[0.08] shrink-0"
+          className="flex items-center justify-between gap-3 px-5 py-3 sm:py-3.5 border-b border-zinc-200 dark:border-white/[0.08] shrink-0 touch-none sm:touch-auto"
         >
           <h2 className="font-display text-base font-bold tracking-tight truncate">{title}</h2>
           <div className="flex items-center gap-1 shrink-0">
@@ -110,6 +127,9 @@ export function ModalShell({
                 )}
               </button>
             )}
+            <span className="sr-only" role="status" aria-live="polite">
+              {copied ? 'Direct link copied to clipboard.' : ''}
+            </span>
             <button
               type="button"
               onClick={onClose}

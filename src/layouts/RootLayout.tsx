@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
 import { useLocation, useNavigationType, useOutlet } from 'react-router-dom';
 import { Navigation } from '../components/Navigation';
 import { Footer } from '../components/Footer';
@@ -6,11 +6,18 @@ import { ErrorBoundary } from '../components/ErrorBoundary';
 import { scrollIntoViewSafe } from '../lib/apex-utils';
 
 export default function RootLayout() {
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
   const location = useLocation();
   const navType = useNavigationType();
   const currentOutlet = useOutlet();
   const prevPathnameRef = useRef<string | null>(null);
+
+  const routeKey = `${location.pathname}${location.hash}`;
+  const [menuRouteKey, setMenuRouteKey] = useState<string | null>(null);
+  const isMenuOpen = menuRouteKey === routeKey;
+  const setIsMenuOpen = useCallback(
+    (open: boolean) => setMenuRouteKey(open ? routeKey : null),
+    [routeKey],
+  );
 
   useLayoutEffect(() => {
     const { pathname, hash, key } = location;
@@ -62,19 +69,31 @@ export default function RootLayout() {
   useEffect(() => {
     const key = location.key;
     let throttled = false;
+    let pendingTrailing = false;
     let timerId: number | null = null;
 
-    const handleScroll = () => {
-      if (throttled) return;
+    const persistScroll = () => {
       try {
         window.sessionStorage.setItem(`hq-scroll-${key}`, String(window.scrollY));
       } catch {
         // Ignore storage quota or restricted context errors
       }
+    };
+
+    const handleScroll = () => {
+      if (throttled) {
+        pendingTrailing = true;
+        return;
+      }
+      persistScroll();
       throttled = true;
       timerId = window.setTimeout(() => {
         throttled = false;
         timerId = null;
+        if (pendingTrailing) {
+          pendingTrailing = false;
+          persistScroll();
+        }
       }, 200);
     };
 
@@ -82,6 +101,7 @@ export default function RootLayout() {
     return () => {
       window.removeEventListener('scroll', handleScroll);
       if (timerId !== null) window.clearTimeout(timerId);
+      persistScroll();
     };
   }, [location.key]);
 

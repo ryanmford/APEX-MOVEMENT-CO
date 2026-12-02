@@ -130,7 +130,7 @@ function EcosystemAppCard({
             ))}
           </div>
         )}
-        <span className="font-mono text-xs tabular-nums text-zinc-500 dark:text-zinc-500">
+        <span className="font-mono text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
           {project.meta}
         </span>
       </div>
@@ -197,7 +197,7 @@ function CoreProjectCard({
       </div>
 
       <div className="mt-8 pt-5 border-t border-zinc-200/80 dark:border-white/[0.06] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-        <span className="font-mono text-xs tabular-nums text-zinc-500 dark:text-zinc-500">
+        <span className="font-mono text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
           {project.meta}
         </span>
         <span className="font-display text-xs font-bold uppercase tracking-wider text-zinc-950 dark:text-white whitespace-nowrap shrink-0">
@@ -303,9 +303,7 @@ function getInitialHeroClipIndex(): number {
   try {
     const raw = window.sessionStorage.getItem(HERO_CLIP_STORAGE_KEY);
     const prev = raw !== null ? Number.parseInt(raw, 10) : -1;
-    const next = Number.isFinite(prev) && prev >= 0 ? (prev + 1) % HERO_CLIPS.length : 0;
-    window.sessionStorage.setItem(HERO_CLIP_STORAGE_KEY, String(next));
-    return next;
+    return Number.isFinite(prev) && prev >= 0 ? (prev + 1) % HERO_CLIPS.length : 0;
   } catch {
     return 0;
   }
@@ -360,8 +358,16 @@ function HeroMediaReel() {
 
   const activeClipIndex = slotIndices[activeSlot];
   const activeClip = HERO_CLIPS[activeClipIndex] ?? HERO_CLIPS[0];
-  const standbySlot: 0 | 1 = activeSlot === 0 ? 1 : 0;
   const activeFallback = fallbackById[activeClip.id];
+  const isPosterHidden = hasFirstFrame && !activeFallback && !reducedMotion;
+
+  useEffect(() => {
+    try {
+      window.sessionStorage.setItem(HERO_CLIP_STORAGE_KEY, String(activeClipIndex));
+    } catch {
+      // Ignore storage errors
+    }
+  }, [activeClipIndex]);
 
   const clearPendingSwapTimers = useCallback(() => {
     if (swapCleanupTimerRef.current !== null) {
@@ -388,9 +394,11 @@ function HeroMediaReel() {
       inactiveVideo.pause();
     }
     if (!activeVideo) return;
+    const currentClipId = HERO_CLIPS[slotIndicesRef.current[activeSlotRef.current]]?.id;
     const shouldPlay =
       !reducedMotionRef.current &&
       inViewRef.current &&
+      (!currentClipId || !fallbackById[currentClipId]) &&
       (typeof document === 'undefined' || document.visibilityState === 'visible');
 
     if (shouldPlay) {
@@ -404,7 +412,7 @@ function HeroMediaReel() {
     } else if (!activeVideo.paused) {
       activeVideo.pause();
     }
-  }, []);
+  }, [fallbackById]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -450,19 +458,18 @@ function HeroMediaReel() {
       if (targetIndex === currentIdx) return;
 
       const toSlot: 0 | 1 = fromSlot === 0 ? 1 : 0;
+      const nextVideo = slotRefs.current[toSlot] as VideoWithFrameCallback | null;
 
-      // In reduced-motion or fallback mode, switch immediately without video crossfade
-      if (reducedMotionRef.current || fallbackById[HERO_CLIPS[targetIndex].id]) {
+      // In reduced-motion, fallback mode, or if video element is unavailable, switch immediately
+      if (reducedMotionRef.current || fallbackById[HERO_CLIPS[targetIndex].id] || !nextVideo) {
         clearPendingSwapTimers();
+        const oldVideo = slotRefs.current[fromSlot];
+        if (oldVideo && !oldVideo.paused) oldVideo.pause();
         const nextStandby = (targetIndex + 1) % HERO_CLIPS.length;
         setSlotIndices(toSlot === 0 ? [targetIndex, nextStandby] : [nextStandby, targetIndex]);
         setActiveSlot(toSlot);
         setOutgoingSlot(null);
-        try {
-          window.sessionStorage.setItem(HERO_CLIP_STORAGE_KEY, String(targetIndex));
-        } catch {
-          // Ignore storage errors
-        }
+        setHasFirstFrame(false);
         return;
       }
 
@@ -471,21 +478,22 @@ function HeroMediaReel() {
       }
 
       setStandbyArmed(true);
-      const nextVideo = slotRefs.current[toSlot] as VideoWithFrameCallback | null;
       const currentStandbyIdx = slotIndicesRef.current[toSlot];
+      const targetSrc = HERO_CLIPS[targetIndex].mp4;
+      const needsLoad =
+        currentStandbyIdx !== targetIndex || !nextVideo.getAttribute('src');
 
       // Ensure standby slot has the desired clip src loaded
       if (currentStandbyIdx !== targetIndex) {
         setSlotIndices((prev) =>
           toSlot === 0 ? [targetIndex, prev[1]] : [prev[0], targetIndex],
         );
-        if (nextVideo) {
-          nextVideo.src = HERO_CLIPS[targetIndex].mp4;
-          nextVideo.load();
-        }
+      }
+      if (needsLoad) {
+        nextVideo.src = targetSrc;
+        nextVideo.load();
       }
 
-      if (!nextVideo) return;
       if (requireBuffered && nextVideo.readyState < 2) return;
 
       isSwappingRef.current = true;
@@ -527,14 +535,9 @@ function HeroMediaReel() {
         detachWaiters();
         swapWaitCleanupRef.current = null;
 
-        setHasFirstFrame(true);
+        setHasFirstFrame(nextVideo.readyState >= 2);
         setOutgoingSlot(fromSlot);
         setActiveSlot(toSlot);
-        try {
-          window.sessionStorage.setItem(HERO_CLIP_STORAGE_KEY, String(targetIndex));
-        } catch {
-          // Ignore storage errors
-        }
 
         swapCleanupTimerRef.current = window.setTimeout(() => {
           swapCleanupTimerRef.current = null;
@@ -563,7 +566,14 @@ function HeroMediaReel() {
         detachWaiters();
         swapWaitCleanupRef.current = null;
         isSwappingRef.current = false;
+        const oldVideo = slotRefs.current[fromSlot];
+        if (oldVideo && !oldVideo.paused) oldVideo.pause();
+        const nextStandby = (targetIndex + 1) % HERO_CLIPS.length;
         markFallback(HERO_CLIPS[targetIndex].id, 'gif');
+        setSlotIndices(toSlot === 0 ? [targetIndex, nextStandby] : [nextStandby, targetIndex]);
+        setActiveSlot(toSlot);
+        setOutgoingSlot(null);
+        setHasFirstFrame(false);
       };
 
       swapWaitCleanupRef.current = detachWaiters;
@@ -590,17 +600,18 @@ function HeroMediaReel() {
         {/* High-priority poster backdrop for instant LCP before first video frame paints */}
         <img
           src={activeClip.poster}
-          alt={activeClip.alt}
+          alt={isPosterHidden ? '' : activeClip.alt}
+          aria-hidden={isPosterHidden}
           fetchPriority="high"
           decoding="async"
           referrerPolicy="no-referrer"
           className={cn(
             'absolute inset-0 w-full h-full object-cover object-[50%_35%] transition-opacity duration-300',
-            hasFirstFrame && !activeFallback && !reducedMotion ? 'opacity-0' : 'opacity-100',
+            isPosterHidden ? 'opacity-0' : 'opacity-100',
           )}
         />
 
-        {activeFallback === 'gif' && !reducedMotion ? (
+        {activeFallback === 'gif' && !reducedMotion && (
           <img
             key={`${activeClip.id}-gif`}
             src={activeClip.fallbackGif}
@@ -608,73 +619,76 @@ function HeroMediaReel() {
             referrerPolicy="no-referrer"
             decoding="async"
             onError={() => markFallback(activeClip.id, 'poster')}
-            className="absolute inset-0 w-full h-full object-cover object-[50%_35%]"
+            className="absolute inset-0 z-10 w-full h-full object-cover object-[50%_35%]"
           />
-        ) : !activeFallback ? (
-          slots.map((slot) => {
-            const isSlotActive = slot === activeSlot;
-            const isSlotOutgoing = slot === outgoingSlot;
-            const shouldRenderSrc = isSlotActive || isSlotOutgoing || standbyArmed;
-            const clipIndex = slotIndices[slot];
-            const clip = HERO_CLIPS[clipIndex] ?? HERO_CLIPS[0];
+        )}
 
-            return (
-              <video
-                key={slot}
-                ref={(el) => {
-                  slotRefs.current[slot] = el;
-                }}
-                src={shouldRenderSrc ? clip.mp4 : undefined}
-                poster={isSlotActive ? clip.poster : undefined}
-                autoPlay={isSlotActive && !reducedMotion}
-                muted
-                playsInline
-                preload={isSlotActive ? 'auto' : standbyArmed ? 'auto' : 'none'}
-                aria-label={isSlotActive ? clip.alt : undefined}
-                aria-hidden={!isSlotActive}
-                onPlaying={() => {
-                  if (slot === activeSlotRef.current) {
-                    setHasFirstFrame(true);
-                    setStandbyArmed(true);
-                  }
-                }}
-                onTimeUpdate={(e) => {
-                  if (
-                    slot !== activeSlotRef.current ||
-                    isSwappingRef.current ||
-                    reducedMotionRef.current
-                  ) {
-                    return;
-                  }
-                  const video = e.currentTarget;
-                  if (!Number.isFinite(video.duration) || video.duration <= 0) return;
-                  if (video.duration - video.currentTime <= PRE_END_LEAD_SEC) {
-                    const nextIdx = (slotIndicesRef.current[slot] + 1) % HERO_CLIPS.length;
-                    swapToClipIndex(nextIdx, true);
-                  }
-                }}
-                onEnded={() => {
-                  if (slot !== activeSlotRef.current || reducedMotionRef.current) return;
+        {slots.map((slot) => {
+          const isSlotActive = slot === activeSlot;
+          const isSlotOutgoing = slot === outgoingSlot;
+          const shouldRenderSrc = isSlotActive || isSlotOutgoing || standbyArmed;
+          const clipIndex = slotIndices[slot];
+          const clip = HERO_CLIPS[clipIndex] ?? HERO_CLIPS[0];
+          const videoVisible = !activeFallback && !reducedMotion;
+
+          return (
+            <video
+              key={slot}
+              ref={(el) => {
+                slotRefs.current[slot] = el;
+              }}
+              src={shouldRenderSrc ? clip.mp4 : undefined}
+              poster={isSlotActive ? clip.poster : undefined}
+              autoPlay={isSlotActive && videoVisible}
+              muted
+              playsInline
+              preload={isSlotActive ? 'auto' : standbyArmed ? 'auto' : 'none'}
+              aria-label={isSlotActive && videoVisible ? clip.alt : undefined}
+              aria-hidden={!isSlotActive || !videoVisible}
+              onPlaying={() => {
+                if (slot === activeSlotRef.current) {
+                  setHasFirstFrame(true);
+                  setStandbyArmed(true);
+                }
+              }}
+              onTimeUpdate={(e) => {
+                if (
+                  slot !== activeSlotRef.current ||
+                  isSwappingRef.current ||
+                  reducedMotionRef.current
+                ) {
+                  return;
+                }
+                const video = e.currentTarget;
+                if (!Number.isFinite(video.duration) || video.duration <= 0) return;
+                if (video.duration - video.currentTime <= PRE_END_LEAD_SEC) {
                   const nextIdx = (slotIndicesRef.current[slot] + 1) % HERO_CLIPS.length;
-                  swapToClipIndex(nextIdx, false);
-                }}
-                onError={() => {
-                  if (slot === activeSlotRef.current) {
-                    markFallback(clip.id, 'gif');
-                  }
-                }}
-                className={cn(
-                  'absolute inset-0 w-full h-full object-cover object-[50%_35%] transition-opacity duration-300',
-                  isSlotActive
+                  swapToClipIndex(nextIdx, true);
+                }
+              }}
+              onEnded={() => {
+                if (slot !== activeSlotRef.current || reducedMotionRef.current) return;
+                const nextIdx = (slotIndicesRef.current[slot] + 1) % HERO_CLIPS.length;
+                swapToClipIndex(nextIdx, false);
+              }}
+              onError={() => {
+                if (slot === activeSlotRef.current) {
+                  markFallback(clip.id, 'gif');
+                }
+              }}
+              className={cn(
+                'absolute inset-0 w-full h-full object-cover object-[50%_35%] transition-opacity duration-300',
+                !videoVisible
+                  ? 'opacity-0 z-0 pointer-events-none'
+                  : isSlotActive
                     ? 'opacity-100 z-10'
                     : isSlotOutgoing
                       ? 'opacity-100 z-0'
                       : 'opacity-0 z-0 pointer-events-none',
-                )}
-              />
-            );
-          })
-        ) : null}
+              )}
+            />
+          );
+        })}
 
         <div
           aria-hidden="true"
@@ -694,7 +708,7 @@ function HeroMediaReel() {
                   aria-pressed={isActive}
                   className={cn(
                     'min-h-[44px] min-w-[44px] px-2 inline-flex flex-col items-center justify-center gap-1 font-mono text-[11px] tabular-nums transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white rounded-md',
-                    isActive ? 'text-white font-semibold' : 'text-zinc-400 hover:text-zinc-200',
+                    isActive ? 'text-white font-semibold' : 'text-zinc-300 hover:text-white',
                   )}
                 >
                   <span>{clip.label}</span>
@@ -702,7 +716,7 @@ function HeroMediaReel() {
                     aria-hidden="true"
                     className={cn(
                       'h-[2px] w-4 rounded-full transition-colors',
-                      isActive ? 'bg-white' : 'bg-white/25',
+                      isActive ? 'bg-white' : 'bg-white/30',
                     )}
                   />
                 </button>
@@ -717,9 +731,6 @@ function HeroMediaReel() {
             {CONFIG.cohort.heroPillLabel}
           </Link>
         </div>
-
-        {/* Keep standbySlot referenced cleanly for clarity */}
-        <span className="sr-only">{`Active clip ${activeClip.label}, standby slot ${standbySlot + 1}`}</span>
       </div>
     </div>
   );
@@ -860,7 +871,10 @@ export default function Home() {
       </section>
 
       {/* Section 1: The Connected Apex Web Apps (Deep-Link Launchpads + Global Mission Strip) */}
-      <section id="ecosystem" className="py-16 sm:py-24 px-4 sm:px-6 scroll-mt-20">
+      <section
+        id="ecosystem"
+        className="py-16 sm:py-24 px-4 sm:px-6 scroll-mt-[calc(5rem+var(--safe-top))]"
+      >
         <div className="max-w-6xl mx-auto">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
             <div>
@@ -942,7 +956,7 @@ export default function Home() {
       {/* Section 2: How the Ecosystem Connects (4-Stage Pathway) */}
       <section
         id="pathway"
-        className="py-16 sm:py-20 px-4 sm:px-6 border-t border-zinc-200 dark:border-white/[0.08] bg-zinc-50/70 dark:bg-white/[0.015] scroll-mt-20"
+        className="py-16 sm:py-20 px-4 sm:px-6 border-t border-zinc-200 dark:border-white/[0.08] bg-zinc-50/70 dark:bg-white/[0.015] scroll-mt-[calc(5rem+var(--safe-top))]"
       >
         <div className="max-w-6xl mx-auto">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
@@ -960,7 +974,7 @@ export default function Home() {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border border-zinc-200 dark:border-white/[0.08] rounded-2xl overflow-hidden bg-white dark:bg-[#09090b] divide-y sm:divide-y-0 sm:divide-x divide-zinc-200 dark:divide-white/[0.08]">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-px border border-zinc-200 dark:border-white/[0.08] rounded-2xl overflow-hidden bg-zinc-200 dark:bg-white/[0.08]">
             {ECOSYSTEM_PATHWAY.map((item) => {
               if (item.links && item.links.length > 0) {
                 return (
@@ -987,37 +1001,58 @@ export default function Home() {
                       </p>
                     </div>
                     <div className="mt-6 pt-3 border-t border-zinc-200/70 dark:border-white/[0.06] flex flex-wrap items-center gap-x-4 gap-y-1">
-                      {item.links.map((sub) => (
-                        <a
-                          key={sub.label}
-                          href={
-                            sub.supportsThemeParam
-                              ? buildSisterAppUrl(sub.href, { theme })
-                              : sub.href
-                          }
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="group/sub inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[36px] text-xs font-display font-bold uppercase tracking-wider text-zinc-950 dark:text-white hover:opacity-80 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white rounded-md"
-                        >
-                          <span
-                            className={cn('w-2 h-[2px] shrink-0', ACCENT_LINE[sub.accent])}
-                            aria-hidden="true"
-                          />
-                          <span>{sub.label}</span>
-                          <ArrowUpRight
-                            className="w-3.5 h-3.5 text-zinc-400 group-hover/sub:text-zinc-950 dark:group-hover/sub:text-white transition-colors shrink-0"
-                            aria-hidden="true"
-                          />
-                        </a>
-                      ))}
+                      {item.links.map((sub) => {
+                        const subClasses =
+                          'group/sub inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[36px] text-xs font-display font-bold uppercase tracking-wider text-zinc-950 dark:text-white hover:opacity-80 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white rounded-md';
+                        const subInner = (
+                          <>
+                            <span
+                              className={cn('w-2 h-[2px] shrink-0', ACCENT_LINE[sub.accent])}
+                              aria-hidden="true"
+                            />
+                            <span>{sub.label}</span>
+                            {sub.internal ? (
+                              <ArrowRight
+                                className="w-3.5 h-3.5 text-zinc-400 group-hover/sub:text-zinc-950 dark:group-hover/sub:text-white transition-colors shrink-0"
+                                aria-hidden="true"
+                              />
+                            ) : (
+                              <ArrowUpRight
+                                className="w-3.5 h-3.5 text-zinc-400 group-hover/sub:text-zinc-950 dark:group-hover/sub:text-white transition-colors shrink-0"
+                                aria-hidden="true"
+                              />
+                            )}
+                          </>
+                        );
+                        return sub.internal ? (
+                          <Link key={sub.label} to={sub.href} className={subClasses}>
+                            {subInner}
+                          </Link>
+                        ) : (
+                          <a
+                            key={sub.label}
+                            href={
+                              sub.supportsThemeParam
+                                ? buildSisterAppUrl(sub.href, { theme })
+                                : sub.href
+                            }
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className={subClasses}
+                          >
+                            {subInner}
+                          </a>
+                        );
+                      })}
                     </div>
                   </div>
                 );
               }
 
+              const targetHref = item.href ?? '/';
               const resolvedHref = item.supportsThemeParam
-                ? buildSisterAppUrl(item.href, { theme })
-                : item.href;
+                ? buildSisterAppUrl(targetHref, { theme })
+                : targetHref;
 
               const content = (
                 <>
@@ -1057,10 +1092,10 @@ export default function Home() {
               );
 
               const stepClasses =
-                'group p-6 flex flex-col justify-between hover:bg-zinc-50 dark:hover:bg-white/[0.025] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-zinc-950 dark:focus-visible:ring-white';
+                'group p-6 flex flex-col justify-between bg-white dark:bg-[#09090b] hover:bg-zinc-50 dark:hover:bg-[#111114] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-zinc-950 dark:focus-visible:ring-white';
 
               return item.internal ? (
-                <Link key={item.step} to={item.href} className={stepClasses}>
+                <Link key={item.step} to={targetHref} className={stepClasses}>
                   {content}
                 </Link>
               ) : (
@@ -1082,7 +1117,7 @@ export default function Home() {
       {/* Section 3: Coaching, Community & Flagship Gym */}
       <section
         id="apex"
-        className="py-16 sm:py-24 px-4 sm:px-6 border-t border-zinc-200 dark:border-white/[0.08] scroll-mt-20"
+        className="py-16 sm:py-24 px-4 sm:px-6 border-t border-zinc-200 dark:border-white/[0.08] scroll-mt-[calc(5rem+var(--safe-top))]"
       >
         <div className="max-w-6xl mx-auto">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
@@ -1134,7 +1169,7 @@ export default function Home() {
                     <h3 className="font-display text-lg font-bold tracking-tight text-zinc-950 dark:text-white">
                       {item.title}
                     </h3>
-                    <span className="font-mono text-xs text-zinc-500 dark:text-zinc-500">
+                    <span className="font-mono text-xs text-zinc-500 dark:text-zinc-400">
                       {item.meta}
                     </span>
                   </div>
@@ -1160,7 +1195,7 @@ export default function Home() {
                   <h3 className="font-display text-lg font-bold tracking-tight text-zinc-950 dark:text-white">
                     Projects, Media &amp; Partnerships
                   </h3>
-                  <span className="font-mono text-xs text-zinc-500 dark:text-zinc-500">
+                  <span className="font-mono text-xs text-zinc-500 dark:text-zinc-400">
                     Stunts · Events · Sponsorships · Press
                   </span>
                 </div>

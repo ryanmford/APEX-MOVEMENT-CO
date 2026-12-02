@@ -12,7 +12,14 @@ function pushModal(id: string) {
   const existingIdx = modalStack.indexOf(id);
   if (existingIdx !== -1) modalStack.splice(existingIdx, 1);
   if (modalStack.length === 0 && typeof document !== 'undefined') {
+    const scrollbarWidth = Math.max(
+      0,
+      window.innerWidth - document.documentElement.clientWidth,
+    );
     savedBodyOverflow = document.body.style.overflow;
+    if (scrollbarWidth > 0) {
+      document.documentElement.style.setProperty('--hq-scrollbar-comp', `${scrollbarWidth}px`);
+    }
     document.body.style.overflow = 'hidden';
   }
   modalStack.push(id);
@@ -23,6 +30,7 @@ function popModal(id: string) {
   if (idx !== -1) modalStack.splice(idx, 1);
   if (modalStack.length === 0 && typeof document !== 'undefined') {
     document.body.style.overflow = savedBodyOverflow ?? '';
+    document.documentElement.style.removeProperty('--hq-scrollbar-comp');
     savedBodyOverflow = null;
   }
 }
@@ -57,7 +65,9 @@ export function useModalBehavior(
       const container = containerRef?.current;
       if (!container) return;
       if (!container.contains(document.activeElement)) {
-        const firstFocusable = container.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);
+        const firstFocusable = Array.from(
+          container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
+        ).find((el) => el.offsetParent !== null);
         if (firstFocusable) {
           firstFocusable.focus({ preventScroll: true });
         } else {

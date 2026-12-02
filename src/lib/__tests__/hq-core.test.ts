@@ -55,6 +55,12 @@ describe('buildSisterAppUrl & global modal helpers', () => {
     ).toBe(
       'https://apexmovement.co/coach?utm_source=apexspeedrun&utm_campaign=scaling-skool&theme=dark',
     );
+    expect(
+      buildSisterAppUrl('https://apexmovement.co', { path: '/coach#faq', theme: 'light' }),
+    ).toBe('https://apexmovement.co/coach?theme=light#faq');
+    expect(
+      buildSisterAppUrl('https://apexspeedrun.com/#map', { theme: 'dark' }),
+    ).toBe('https://apexspeedrun.com?theme=dark#map');
   });
 
   it('validates modal query params and sync dates cleanly', () => {
@@ -162,16 +168,28 @@ describe('ROUTES_SEO, structured data & deterministic OG cards', () => {
     expect(course['@type']).toBe('Course');
     expect(faq['@type']).toBe('FAQPage');
     expect(faq.mainEntity).toHaveLength(COACH_FAQS.length);
+
+    const stagingOrigin = 'https://preview.apexmovement.co';
+    expect(buildOrganizationJsonLd(CANONICAL_SAME_AS, stagingOrigin).url).toBe(`${stagingOrigin}/`);
+    expect(buildWebSiteJsonLd(stagingOrigin).url).toBe(`${stagingOrigin}/`);
+    expect(
+      buildCourseJsonLd(ROUTES_SEO.coach.description, `${stagingOrigin}/coach`, stagingOrigin)
+        .provider.sameAs,
+    ).toBe(`${stagingOrigin}/`);
   });
 });
 
 describe('CONFIG, Ecosystem parity & APW-009 terminology discipline', () => {
-  it('dynamically switches CONFIG.cohort banners between sold-out and open spots', () => {
+  it('dynamically switches CONFIG.cohort banners and CTA copy between sold-out and open spots', () => {
     expect(CONFIG.cohort.bannerFull).toContain(CONFIG.cohort.nextCohort);
     expect(CONFIG.cohort.bannerMedium).toContain(CONFIG.cohort.nextCohort);
     expect(CONFIG.cohort.bannerShort).toContain(CONFIG.cohort.nextCohort);
     expect(CONFIG.cohort.description).toContain(CONFIG.cohort.nextCohort);
     expect(CONFIG.cohort.description).toContain(CONFIG.cohort.fullDate);
+    expect(CONFIG.cohort.activeCohortLabel).toBe(CONFIG.cohort.nextCohort);
+    expect(CONFIG.cohort.finalCtaKicker).toContain(CONFIG.cohort.nextCohort);
+    expect(CONFIG.cohort.finalCtaHeading).toContain(CONFIG.cohort.nextCohort);
+    expect(CONFIG.cohort.finalCtaBody).toContain('waitlist');
 
     const openCohort = createCohortConfig({
       spotsLeft: 4,
@@ -186,6 +204,10 @@ describe('CONFIG, Ecosystem parity & APW-009 terminology discipline', () => {
     expect(openCohort.bannerFull).not.toContain('SOLD OUT');
     expect(openCohort.description).toContain('4 of 15 spots remain');
     expect(openCohort.heroPillLabel).toContain('4/15 Spots');
+    expect(openCohort.activeCohortLabel).toBe('January 10');
+    expect(openCohort.finalCtaKicker).toContain('4 of 15 Spots Left');
+    expect(openCohort.finalCtaHeading).toContain('January 10');
+    expect(openCohort.finalCtaBody).not.toContain('waitlist');
   });
 
   it('includes all 4 Apex Ecosystem apps symmetrically, dual Step 02 links, and Mission targets', () => {
