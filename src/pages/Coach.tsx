@@ -101,7 +101,7 @@ export default function Coach() {
               href={CONFIG.calendlyLink}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex w-full sm:w-auto items-center justify-center gap-2.5 min-h-[52px] px-8 rounded-xl bg-amber-400 hover:bg-amber-300 text-zinc-950 font-display font-bold uppercase tracking-wider text-xs sm:text-sm transition-all active:scale-[0.98] whitespace-nowrap"
+              className="inline-flex w-full sm:w-auto items-center justify-center gap-2.5 min-h-[52px] px-8 rounded-xl bg-amber-400 hover:bg-amber-300 text-zinc-950 font-display font-bold uppercase tracking-wider text-xs sm:text-sm transition-colors active:scale-[0.98] whitespace-nowrap"
             >
               <span>Apply Now</span>
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -225,7 +225,7 @@ export default function Coach() {
             </p>
           </div>
 
-          <div className="p-6 sm:p-8 rounded-2xl border border-zinc-200 dark:border-white/[0.09] bg-white dark:bg-[#09090b]">
+          <div className="p-6 sm:p-8 rounded-2xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#09090b]">
             <h3 className="font-display text-2xl font-bold tracking-tight mb-6">
               The Apex Method
             </h3>
@@ -250,7 +250,7 @@ export default function Coach() {
       <section className="py-20 sm:py-28 px-4 sm:px-6 border-b border-zinc-200 dark:border-white/[0.08] bg-zinc-50/70 dark:bg-white/[0.015]">
         <div className="max-w-5xl mx-auto grid md:grid-cols-12 gap-10 md:gap-12 items-start">
           <div className="md:col-span-5">
-            <div className="aspect-[4/5] rounded-2xl overflow-hidden border border-zinc-200 dark:border-white/10 bg-zinc-200 dark:bg-zinc-900">
+            <div className="aspect-[4/5] rounded-2xl overflow-hidden border border-zinc-200 dark:border-white/[0.08] bg-zinc-200 dark:bg-zinc-900">
               <img
                 src="/ryanford.webp"
                 alt="Ryan Ford, Apex Founder and Head Coach"
@@ -325,7 +325,7 @@ export default function Coach() {
                 href={coach.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group rounded-2xl border border-zinc-200 dark:border-white/[0.09] bg-white dark:bg-[#09090b] hover:border-zinc-400 dark:hover:border-white/25 overflow-hidden flex flex-col transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
+                className="group rounded-2xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#09090b] hover:border-zinc-400 dark:hover:border-white/25 overflow-hidden flex flex-col transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
               >
                 <div className="aspect-square w-full overflow-hidden bg-zinc-200 dark:bg-zinc-900">
                   <img
@@ -379,7 +379,7 @@ export default function Coach() {
               href={apwCoachesLedgerUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-xl border border-zinc-200 dark:border-white/12 bg-white dark:bg-[#09090b] text-xs font-display font-bold uppercase tracking-wider text-zinc-950 dark:text-white hover:border-zinc-400 dark:hover:border-white/25 transition-colors whitespace-nowrap shrink-0 self-start md:self-auto"
+              className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#09090b] text-xs font-display font-bold uppercase tracking-wider text-zinc-950 dark:text-white hover:border-zinc-400 dark:hover:border-white/25 transition-colors whitespace-nowrap shrink-0 self-start md:self-auto"
             >
               <span>View 4-Track Cert Ledger</span>
               <ArrowUpRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -392,7 +392,7 @@ export default function Coach() {
               {coachingModules.map((mod) => (
                 <div
                   key={mod.title}
-                  className="p-6 rounded-2xl border border-zinc-200 dark:border-white/[0.09] bg-white dark:bg-[#09090b] flex flex-col"
+                  className="p-6 rounded-2xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#09090b] flex flex-col"
                 >
                   <div className="flex items-center justify-between gap-4 mb-5">
                     <ModuleIcon iconKey={mod.iconKey} />
@@ -417,7 +417,7 @@ export default function Coach() {
               {businessModules.map((mod) => (
                 <div
                   key={mod.title}
-                  className="p-6 rounded-2xl border border-zinc-200 dark:border-white/[0.09] bg-white dark:bg-[#09090b] flex flex-col"
+                  className="p-6 rounded-2xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#09090b] flex flex-col"
                 >
                   <div className="flex items-center justify-between gap-4 mb-5">
                     <ModuleIcon iconKey={mod.iconKey} />
@@ -437,7 +437,7 @@ export default function Coach() {
           </div>
 
           {/* Mid-Page Conversion Strip */}
-          <div className="mt-12 p-6 sm:p-8 rounded-2xl border border-zinc-200 dark:border-white/[0.09] bg-white dark:bg-[#09090b] flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="mt-12 p-6 sm:p-8 rounded-2xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#09090b] flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div className="space-y-1.5 max-w-xl">
               <p className="font-mono text-xs uppercase tracking-[0.16em] text-amber-700 dark:text-amber-400 tabular-nums">
                 {CONFIG.cohort.heroPillLabel}
@@ -453,7 +453,7 @@ export default function Coach() {
               href={CONFIG.calendlyLink}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-2.5 min-h-[48px] px-7 rounded-xl bg-amber-400 hover:bg-amber-300 text-zinc-950 font-display font-bold uppercase tracking-wider text-xs sm:text-sm transition-all active:scale-[0.98] whitespace-nowrap shrink-0"
+              className="inline-flex items-center justify-center gap-2.5 min-h-[48px] px-7 rounded-xl bg-amber-400 hover:bg-amber-300 text-zinc-950 font-display font-bold uppercase tracking-wider text-xs sm:text-sm transition-colors active:scale-[0.98] whitespace-nowrap shrink-0"
             >
               <span>Apply Now</span>
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -534,7 +534,7 @@ export default function Coach() {
             href={CONFIG.calendlyLink}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center justify-center gap-2.5 min-h-[52px] px-8 rounded-xl bg-amber-400 hover:bg-amber-300 text-zinc-950 font-display font-bold uppercase tracking-wider text-xs sm:text-sm transition-all active:scale-[0.98]"
+            className="inline-flex items-center justify-center gap-2.5 min-h-[52px] px-8 rounded-xl bg-amber-400 hover:bg-amber-300 text-zinc-950 font-display font-bold uppercase tracking-wider text-xs sm:text-sm transition-colors active:scale-[0.98]"
           >
             <span>Apply Now</span>
             <ArrowRight className="w-4 h-4" aria-hidden="true" />

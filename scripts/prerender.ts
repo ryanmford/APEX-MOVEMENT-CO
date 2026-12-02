@@ -17,6 +17,11 @@ import { CONFIG, ECOSYSTEM_STATS } from '../src/data';
 
 const DIST_DIR = path.resolve(process.cwd(), 'dist');
 const PUBLIC_DIR = path.resolve(process.cwd(), 'public');
+const RESOLVED_ORIGIN = (process.env.SITE_ORIGIN || SITE_ORIGIN).replace(/\/+$/, '');
+
+function withResolvedOrigin(url: string): string {
+  return RESOLVED_ORIGIN === SITE_ORIGIN ? url : url.replace(SITE_ORIGIN, RESOLVED_ORIGIN);
+}
 
 function escapeHtml(value: string): string {
   return value
@@ -32,6 +37,8 @@ function injectRouteMeta(
   jsonLdScripts: object[],
 ): string {
   let html = baseHtml;
+  const canonicalUrl = withResolvedOrigin(meta.canonicalUrl);
+  const imageUrl = withResolvedOrigin(meta.image);
 
   const replaceTag = (pattern: RegExp, replacement: string) => {
     html = pattern.test(html) ? html.replace(pattern, replacement) : html;
@@ -44,11 +51,11 @@ function injectRouteMeta(
   );
   replaceTag(
     /<link\s+rel="canonical"\s+href="[^"]*"\s*\/?>/i,
-    `<link rel="canonical" href="${escapeHtml(meta.canonicalUrl)}" />`,
+    `<link rel="canonical" href="${escapeHtml(canonicalUrl)}" />`,
   );
   replaceTag(
     /<meta\s+property="og:url"\s+content="[^"]*"\s*\/?>/i,
-    `<meta property="og:url" content="${escapeHtml(meta.canonicalUrl)}" />`,
+    `<meta property="og:url" content="${escapeHtml(canonicalUrl)}" />`,
   );
   replaceTag(
     /<meta\s+property="og:title"\s+content="[^"]*"\s*\/?>/i,
@@ -60,7 +67,7 @@ function injectRouteMeta(
   );
   replaceTag(
     /<meta\s+property="og:image"\s+content="[^"]*"\s*\/?>/i,
-    `<meta property="og:image" content="${escapeHtml(meta.image)}" />`,
+    `<meta property="og:image" content="${escapeHtml(imageUrl)}" />`,
   );
   replaceTag(
     /<meta\s+property="og:image:width"\s+content="[^"]*"\s*\/?>/i,
@@ -76,7 +83,7 @@ function injectRouteMeta(
   );
   replaceTag(
     /<meta\s+name="twitter:url"\s+content="[^"]*"\s*\/?>/i,
-    `<meta name="twitter:url" content="${escapeHtml(meta.canonicalUrl)}" />`,
+    `<meta name="twitter:url" content="${escapeHtml(canonicalUrl)}" />`,
   );
   replaceTag(
     /<meta\s+name="twitter:title"\s+content="[^"]*"\s*\/?>/i,
@@ -88,7 +95,7 @@ function injectRouteMeta(
   );
   replaceTag(
     /<meta\s+name="twitter:image"\s+content="[^"]*"\s*\/?>/i,
-    `<meta name="twitter:image" content="${escapeHtml(meta.image)}" />`,
+    `<meta name="twitter:image" content="${escapeHtml(imageUrl)}" />`,
   );
   replaceTag(
     /<meta\s+name="twitter:image:alt"\s+content="[^"]*"\s*\/?>/i,
@@ -119,14 +126,14 @@ function buildSitemapXml(routes: RouteSeoMeta[]): string {
   const urls = routes
     .map(
       (r) =>
-        `  <url>\n    <loc>${escapeHtml(r.canonicalUrl)}</loc>\n    <lastmod>${lastmod}</lastmod>\n  </url>`,
+        `  <url>\n    <loc>${escapeHtml(withResolvedOrigin(r.canonicalUrl))}</loc>\n    <lastmod>${lastmod}</lastmod>\n  </url>`,
     )
     .join('\n');
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
 }
 
 function buildRobotsTxt(): string {
-  return `User-agent: *\nAllow: /\n\nSitemap: ${SITE_ORIGIN}/sitemap.xml\n`;
+  return `User-agent: *\nAllow: /\n\nSitemap: ${RESOLVED_ORIGIN}/sitemap.xml\n`;
 }
 
 async function run() {

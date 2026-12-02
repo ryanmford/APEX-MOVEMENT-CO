@@ -11,18 +11,30 @@ const SOURCES = {
   skill: 'https://apexskillrun.com/snapshot-directory.json',
 } as const;
 
-async function fetchJsonSafe(url: string): Promise<Record<string, unknown> | null> {
-  try {
-    const response = await fetch(url, {
-      headers: { Accept: 'application/json' },
-      signal: AbortSignal.timeout(5000),
-    });
-    if (!response.ok) return null;
-    const parsed = (await response.json()) as unknown;
-    return parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : null;
-  } catch {
-    return null;
+async function fetchJsonSafe(
+  url: string,
+  retries = 2,
+): Promise<Record<string, unknown> | null> {
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    try {
+      const response = await fetch(url, {
+        headers: { Accept: 'application/json' },
+        signal: AbortSignal.timeout(5000),
+      });
+      if (response.ok) {
+        const parsed = (await response.json()) as unknown;
+        if (parsed && typeof parsed === 'object') {
+          return parsed as Record<string, unknown>;
+        }
+      }
+    } catch {
+      // Retry transient network timeouts cleanly
+    }
+    if (attempt < retries) {
+      await new Promise((resolve) => setTimeout(resolve, 800 * (attempt + 1)));
+    }
   }
+  return null;
 }
 
 function getKpiRecord(payload: Record<string, unknown> | null): Record<string, unknown> | null {

@@ -69,6 +69,7 @@ export function useModalBehavior(
     const handleKeyDown = (e: KeyboardEvent) => {
       if (!isTopModal(id)) return;
       if (e.key === 'Escape') {
+        if (e.defaultPrevented) return;
         e.preventDefault();
         onCloseRef.current();
         return;

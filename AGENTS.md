@@ -6,7 +6,7 @@ This file (`AGENTS.md`) is automatically read by the AI assistant at the start o
 * **Guide, Don't Override:** Use these guidelines to inform new development and copy decisions. Do not aggressively refactor or override the existing architecture or UI patterns unless explicitly instructed.
 
 ## Brand Voice & Copywriting
-* **Brand Name:** Always spell it as **APEX MOVEMENT**, Apex Movement, or simply APEX or Apex.
+* **Brand Name:** Use **Apex Movement CO** in header wordmarks, cross-app app-switchers, ecosystem directories, and legal/copyright footers; use **APEX MOVEMENT**, Apex Movement, or simply APEX or Apex in editorial prose and UI headlines.
 * **Tone & Perspective:** Direct. Declarative. Minimalist. Treat the user as smart. Use "you" heavily. Avoid "I" or "we" when possible. Speak directly to the user's goals.
 * **Structure & Punctuation:** Write in short sentences and paragraphs (1-3 sentences max). Use line breaks instead of commas. Land punchlines on strong, short nouns.
 * **Rhetorical Patterns:** Use clear contrasts (e.g., theory vs. practice, amateur vs. professional) and parallel structures. State uncomfortable truths about training and mastery directly.
@@ -55,7 +55,7 @@ This file (`AGENTS.md`) is automatically read by the AI assistant at the start o
   * `SKILL` — **Apex Skill Run** (`https://github.com/ryanmford/apexskillrun`)
   * `SPEED` — **Apex Speed Run** (`https://github.com/ryanmford/apexspeedrun`)
   * `APW` — **Apex Parkour World** (`https://github.com/ryanmford/apexparkourworld`)
-  * `HQ` — **Apex Movement / HQ** (`https://github.com/ryanmford/APEX-MOVEMENT-CO`) — *This repo*
+  * `HQ` — **Apex Movement CO** (`https://github.com/ryanmford/APEX-MOVEMENT-CO`) — *This repo*
 * **Shared Ecosystem Constitution (Hosted Here):**
   * `/APEX_ECOSYSTEM.md` (`https://raw.githubusercontent.com/ryanmford/APEX-MOVEMENT-CO/main/APEX_ECOSYSTEM.md`)
 * **How to Read Sister Repos (Fast, Zero Rate-Limit, Zero Stale Cache):**

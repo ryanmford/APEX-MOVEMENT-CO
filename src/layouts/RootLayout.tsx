@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { useLocation, useOutlet } from 'react-router-dom';
+import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
+import { useLocation, useNavigationType, useOutlet } from 'react-router-dom';
 import { Navigation } from '../components/Navigation';
 import { Footer } from '../components/Footer';
 import { ErrorBoundary } from '../components/ErrorBoundary';
@@ -7,20 +7,83 @@ import { scrollIntoViewSafe } from '../lib/apex-utils';
 
 export default function RootLayout() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const { pathname, hash } = useLocation();
+  const location = useLocation();
+  const navType = useNavigationType();
   const currentOutlet = useOutlet();
+  const prevPathnameRef = useRef<string | null>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
+    const { pathname, hash, key } = location;
+    let rafId: number | null = null;
+    let timerId: number | null = null;
+
     if (hash) {
-      const targetId = hash.replace('#', '');
+      const targetId = hash.replace(/^#/, '');
       const el = document.getElementById(targetId);
       if (el) {
         scrollIntoViewSafe(el);
+        prevPathnameRef.current = pathname;
         return;
       }
     }
-    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
-  }, [pathname, hash]);
+
+    if (navType === 'POP') {
+      let savedScroll: string | null;
+      try {
+        savedScroll = window.sessionStorage.getItem(`hq-scroll-${key}`);
+      } catch {
+        savedScroll = null;
+      }
+      if (savedScroll !== null) {
+        const targetY = Number.parseInt(savedScroll, 10);
+        if (Number.isFinite(targetY)) {
+          const restore = () => window.scrollTo({ top: targetY, left: 0, behavior: 'auto' });
+          restore();
+          rafId = window.requestAnimationFrame(() => {
+            restore();
+            timerId = window.setTimeout(restore, 100);
+          });
+        }
+      }
+    } else if (prevPathnameRef.current !== null && prevPathnameRef.current !== pathname) {
+      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+      rafId = window.requestAnimationFrame(() => {
+        window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+      });
+    }
+
+    prevPathnameRef.current = pathname;
+    return () => {
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+      if (timerId !== null) window.clearTimeout(timerId);
+    };
+  }, [location, navType]);
+
+  useEffect(() => {
+    const key = location.key;
+    let throttled = false;
+    let timerId: number | null = null;
+
+    const handleScroll = () => {
+      if (throttled) return;
+      try {
+        window.sessionStorage.setItem(`hq-scroll-${key}`, String(window.scrollY));
+      } catch {
+        // Ignore storage quota or restricted context errors
+      }
+      throttled = true;
+      timerId = window.setTimeout(() => {
+        throttled = false;
+        timerId = null;
+      }, 200);
+    };
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+      if (timerId !== null) window.clearTimeout(timerId);
+    };
+  }, [location.key]);
 
   return (
     <div className="min-h-[100dvh] flex flex-col font-sans antialiased bg-[#fafafa] dark:bg-[#030303] text-zinc-950 dark:text-white selection:bg-amber-400 selection:text-zinc-950 transition-colors duration-200">
@@ -34,7 +97,7 @@ export default function RootLayout() {
       <Navigation isMenuOpen={isMenuOpen} setIsMenuOpen={setIsMenuOpen} />
 
       <main id="main-content" className="relative z-10 flex-1">
-        <ErrorBoundary resetKey={pathname}>{currentOutlet}</ErrorBoundary>
+        <ErrorBoundary resetKey={location.pathname}>{currentOutlet}</ErrorBoundary>
       </main>
 
       <Footer />

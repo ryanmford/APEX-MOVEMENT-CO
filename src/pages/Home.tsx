@@ -57,7 +57,7 @@ function EcosystemAppCard({
   return (
     <article
       className={cn(
-        'group relative flex flex-col justify-between p-6 sm:p-8 rounded-2xl border border-zinc-200 dark:border-white/[0.09] bg-white dark:bg-[#09090b] transition-colors duration-200 focus-within:ring-2 focus-within:ring-zinc-950 dark:focus-within:ring-white',
+        'group relative flex flex-col justify-between p-6 sm:p-8 rounded-2xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#09090b] transition-colors duration-200 focus-within:ring-2 focus-within:ring-zinc-950 dark:focus-within:ring-white',
         ACCENT_HOVER_BORDER[project.accent],
         className,
       )}
@@ -80,7 +80,7 @@ function EcosystemAppCard({
 
           <span
             aria-hidden="true"
-            className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[40px] px-3.5 rounded-lg border border-zinc-200 dark:border-white/12 bg-zinc-50 dark:bg-white/[0.04] group-hover:bg-zinc-950 group-hover:text-white group-hover:border-zinc-950 dark:group-hover:bg-white dark:group-hover:text-zinc-950 dark:group-hover:border-white font-display text-xs font-bold uppercase tracking-wider text-zinc-950 dark:text-white transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[40px] px-3.5 rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-white/[0.04] group-hover:bg-zinc-950 group-hover:text-white group-hover:border-zinc-950 dark:group-hover:bg-white dark:group-hover:text-zinc-950 dark:group-hover:border-white font-display text-xs font-bold uppercase tracking-wider text-zinc-950 dark:text-white transition-colors whitespace-nowrap shrink-0"
           >
             <span>{project.ctaLabel}</span>
             <ArrowUpRight className="w-3.5 h-3.5 shrink-0" />
@@ -122,7 +122,7 @@ function EcosystemAppCard({
                 href={buildSisterAppUrl(project.href, { path: deep.path, theme })}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 min-h-[44px] sm:min-h-[38px] px-3 rounded-lg border border-zinc-200 dark:border-white/10 bg-zinc-50/90 dark:bg-white/[0.03] text-xs font-medium text-zinc-700 dark:text-zinc-200 hover:border-zinc-400 dark:hover:border-white/25 hover:text-zinc-950 dark:hover:text-white transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
+                className="inline-flex items-center gap-1 min-h-[44px] sm:min-h-[38px] px-3 rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-zinc-50/90 dark:bg-white/[0.03] text-xs font-medium text-zinc-700 dark:text-zinc-200 hover:border-zinc-400 dark:hover:border-white/25 hover:text-zinc-950 dark:hover:text-white transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
               >
                 <span>{deep.label}</span>
                 <ArrowUpRight className="w-3 h-3 opacity-60 shrink-0" aria-hidden="true" />
@@ -152,7 +152,7 @@ function CoreProjectCard({
     : project.href;
 
   const cardClasses = cn(
-    'group relative flex flex-col justify-between p-6 sm:p-8 rounded-2xl border border-zinc-200 dark:border-white/[0.09] bg-white dark:bg-[#09090b] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white',
+    'group relative flex flex-col justify-between p-6 sm:p-8 rounded-2xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#09090b] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white',
     ACCENT_HOVER_BORDER[project.accent],
     className,
   );
@@ -176,12 +176,12 @@ function CoreProjectCard({
           </div>
           {project.internal ? (
             <ArrowRight
-              className="w-4 h-4 text-zinc-400 dark:text-zinc-500 group-hover:text-zinc-950 dark:group-hover:text-white group-hover:translate-x-0.5 transition-all shrink-0"
+              className="w-4 h-4 text-zinc-400 dark:text-zinc-500 group-hover:text-zinc-950 dark:group-hover:text-white group-hover:translate-x-0.5 transition-[color,transform] shrink-0"
               aria-hidden="true"
             />
           ) : (
             <ArrowUpRight
-              className="w-4 h-4 text-zinc-400 dark:text-zinc-500 group-hover:text-zinc-950 dark:group-hover:text-white group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0"
+              className="w-4 h-4 text-zinc-400 dark:text-zinc-500 group-hover:text-zinc-950 dark:group-hover:text-white group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-[color,transform] shrink-0"
               aria-hidden="true"
             />
           )}
@@ -585,7 +585,7 @@ function HeroMediaReel() {
     <div className="lg:col-span-5 flex justify-center lg:justify-end">
       <div
         ref={containerRef}
-        className="relative w-full h-[250px] sm:h-auto sm:max-w-[330px] sm:aspect-[4/5] rounded-2xl overflow-hidden border border-zinc-200 dark:border-white/10 bg-zinc-950"
+        className="relative w-full h-[250px] sm:h-auto sm:max-w-[330px] sm:aspect-[4/5] rounded-2xl overflow-hidden border border-zinc-200 dark:border-white/[0.08] bg-zinc-950"
       >
         {/* High-priority poster backdrop for instant LCP before first video frame paints */}
         <img
@@ -773,7 +773,7 @@ export default function Home() {
                     href={CONFIG.skoolLink}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center justify-center gap-1.5 sm:gap-2.5 min-h-[44px] sm:min-h-[48px] px-3 sm:px-7 rounded-xl bg-zinc-950 text-white dark:bg-white dark:text-zinc-950 font-semibold text-xs sm:text-sm hover:opacity-90 active:scale-[0.98] transition-all whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
+                    className="inline-flex items-center justify-center gap-1.5 sm:gap-2.5 min-h-[44px] sm:min-h-[48px] px-3 sm:px-7 rounded-xl bg-zinc-950 text-white dark:bg-white dark:text-zinc-950 font-semibold text-xs sm:text-sm hover:opacity-90 active:scale-[0.98] transition-opacity whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
                   >
                     <span className="sm:hidden">Parkour Skool</span>
                     <span className="hidden sm:inline">{CONFIG.cta}</span>
@@ -782,7 +782,7 @@ export default function Home() {
 
                   <Link
                     to="/coach"
-                    className="inline-flex items-center justify-center gap-1.5 sm:gap-2.5 min-h-[44px] sm:min-h-[48px] px-3 sm:px-6 rounded-xl border border-zinc-300 dark:border-white/15 bg-white/80 dark:bg-white/[0.03] text-zinc-950 dark:text-white font-semibold text-xs sm:text-sm hover:bg-zinc-100 dark:hover:bg-white/[0.08] active:scale-[0.98] transition-all whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
+                    className="inline-flex items-center justify-center gap-1.5 sm:gap-2.5 min-h-[44px] sm:min-h-[48px] px-3 sm:px-6 rounded-xl border border-zinc-300 dark:border-white/15 bg-white/80 dark:bg-white/[0.03] text-zinc-950 dark:text-white font-semibold text-xs sm:text-sm hover:bg-zinc-100 dark:hover:bg-white/[0.08] active:scale-[0.98] transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
                   >
                     <span>Coach Mentorship</span>
                     <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" aria-hidden="true" />
@@ -899,7 +899,7 @@ export default function Home() {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
               {MISSION_METRICS.map((m) => {
                 const pct = Math.max(3, Math.min(100, Math.round((m.current / m.target) * 100)));
                 return (
@@ -908,7 +908,7 @@ export default function Home() {
                     href={buildSisterAppUrl(CONFIG.links.apw, { path: m.path, theme })}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="group block rounded-xl p-2.5 -m-2.5 hover:bg-zinc-50 dark:hover:bg-white/[0.03] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
+                    className="group block rounded-xl p-3 border border-transparent hover:border-zinc-200 dark:hover:border-white/[0.08] hover:bg-zinc-50 dark:hover:bg-white/[0.03] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
                   >
                     <div className="flex items-baseline justify-between gap-2 mb-2">
                       <span className="text-xs font-medium text-zinc-600 dark:text-zinc-400 group-hover:text-zinc-950 dark:group-hover:text-white transition-colors">
@@ -1120,14 +1120,14 @@ export default function Home() {
             </h2>
           </div>
 
-          <div className="divide-y divide-zinc-200 dark:divide-white/[0.08] border-y border-zinc-200 dark:border-white/[0.08]">
+          <div className="rounded-2xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#09090b] divide-y divide-zinc-200 dark:divide-white/[0.08] overflow-hidden">
             {PORTFOLIO_RESOURCES.map((item) => (
               <a
                 key={item.title}
                 href={item.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-zinc-100/60 dark:hover:bg-white/[0.02] -mx-3 px-3 rounded-xl transition-colors"
+                className="group py-5 px-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-zinc-50 dark:hover:bg-white/[0.025] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
               >
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
@@ -1143,7 +1143,7 @@ export default function Home() {
                 <span className="inline-flex items-center gap-1.5 font-display text-xs font-bold uppercase tracking-wider text-zinc-950 dark:text-white shrink-0">
                   {item.ctaLabel}
                   <ArrowUpRight
-                    className="w-4 h-4 text-zinc-400 group-hover:text-zinc-950 dark:group-hover:text-white group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all"
+                    className="w-4 h-4 text-zinc-400 group-hover:text-zinc-950 dark:group-hover:text-white group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-[color,transform]"
                     aria-hidden="true"
                   />
                 </span>
@@ -1153,7 +1153,7 @@ export default function Home() {
             <button
               type="button"
               onClick={() => openModal('inquiries')}
-              className="group w-full text-left py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-zinc-100/60 dark:hover:bg-white/[0.02] -mx-3 px-3 rounded-xl transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
+              className="group w-full text-left py-5 px-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-zinc-50 dark:hover:bg-white/[0.025] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
             >
               <div className="space-y-1">
                 <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
@@ -1161,17 +1161,18 @@ export default function Home() {
                     Projects, Media &amp; Partnerships
                   </h3>
                   <span className="font-mono text-xs text-zinc-500 dark:text-zinc-500">
-                    Stunts · Events · Coaching · Press
+                    Stunts · Events · Sponsorships · Press
                   </span>
                 </div>
                 <p className="text-sm text-zinc-600 dark:text-zinc-400">
-                  Direct routing for commercial projects, facility events, and mentorship calls.
+                  Direct routing for commercial projects, course sponsorships, facility events, and
+                  mentorship calls.
                 </p>
               </div>
               <span className="inline-flex items-center gap-1.5 font-display text-xs font-bold uppercase tracking-wider text-zinc-950 dark:text-white shrink-0">
                 Route Inquiry
                 <ArrowRight
-                  className="w-4 h-4 text-zinc-400 group-hover:text-zinc-950 dark:group-hover:text-white group-hover:translate-x-0.5 transition-all"
+                  className="w-4 h-4 text-zinc-400 group-hover:text-zinc-950 dark:group-hover:text-white group-hover:translate-x-0.5 transition-[color,transform]"
                   aria-hidden="true"
                 />
               </span>

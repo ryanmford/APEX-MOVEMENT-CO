@@ -63,7 +63,7 @@ export function ModalShell({
     >
       <div
         ref={backdropRef}
-        className="absolute inset-0 bg-black/65 backdrop-blur-xs cursor-pointer"
+        className="absolute inset-0 bg-black/65 sm:backdrop-blur-xs cursor-pointer"
         onClick={onClose}
         aria-hidden="true"
       />
@@ -72,7 +72,7 @@ export function ModalShell({
         tabIndex={-1}
         {...swipeHandlers}
         className={cn(
-          'hq-dialog-in relative w-full rounded-t-2xl sm:rounded-2xl border-t sm:border border-zinc-200 dark:border-white/12 bg-white dark:bg-[#09090b] text-zinc-950 dark:text-white shadow-2xl overflow-hidden flex flex-col max-h-[88dvh] sm:max-h-[85dvh] focus:outline-none',
+          'hq-dialog-in relative w-full rounded-t-2xl sm:rounded-2xl border-t sm:border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#09090b] text-zinc-950 dark:text-white shadow-2xl overflow-hidden flex flex-col max-h-[88dvh] sm:max-h-[85dvh] focus:outline-none',
           maxWidthClass,
         )}
       >
@@ -87,7 +87,7 @@ export function ModalShell({
 
         <div
           data-swipe-handle="true"
-          className="flex items-center justify-between gap-3 px-5 py-3 sm:py-3.5 border-b border-zinc-200 dark:border-white/10 shrink-0"
+          className="flex items-center justify-between gap-3 px-5 py-3 sm:py-3.5 border-b border-zinc-200 dark:border-white/[0.08] shrink-0"
         >
           <h2 className="font-display text-base font-bold tracking-tight truncate">{title}</h2>
           <div className="flex items-center gap-1 shrink-0">

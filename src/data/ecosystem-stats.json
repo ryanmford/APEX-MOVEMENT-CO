@@ -1,5 +1,5 @@
 {
-  "syncedAt": "2026-12-01T10:14:54.658Z",
+  "syncedAt": "2026-12-02T09:00:50.573Z",
   "apw": {
     "players": 288,
     "coaches": 13,
@@ -10,16 +10,16 @@
     "cities": 119
   },
   "speed": {
-    "players": 286,
+    "players": 287,
     "courses": 254,
-    "runs": 1281,
+    "runs": 1287,
     "countries": 22,
     "cities": 115
   },
   "skill": {
     "players": 18,
-    "challenges": 98,
-    "sends": 105,
+    "challenges": 100,
+    "sends": 107,
     "countries": 8,
     "cities": 31
   }

@@ -48,6 +48,13 @@ describe('buildSisterAppUrl & global modal helpers', () => {
     expect(
       buildSisterAppUrl('https://apexspeedrun.com?ref=hq', { theme: 'light' }),
     ).toBe('https://apexspeedrun.com?ref=hq&theme=light');
+    expect(
+      buildSisterAppUrl('https://apexmovement.co/coach?utm_source=apexspeedrun&utm_campaign=scaling-skool', {
+        theme: 'dark',
+      }),
+    ).toBe(
+      'https://apexmovement.co/coach?utm_source=apexspeedrun&utm_campaign=scaling-skool&theme=dark',
+    );
   });
 
   it('validates modal query params and sync dates cleanly', () => {
@@ -184,11 +191,17 @@ describe('CONFIG, Ecosystem parity & APW-009 terminology discipline', () => {
   it('includes all 4 Apex Ecosystem apps symmetrically, dual Step 02 links, and Mission targets', () => {
     const ids = ECOSYSTEM_APPS.map((a) => a.id);
     expect(ids).toEqual(['hq', 'apw', 'speed', 'skill']);
+    expect(CONFIG.brand).toBe('Apex Movement CO');
+    expect(ECOSYSTEM_APPS[0].name).toBe('APEX MOVEMENT CO');
     expect(ECOSYSTEM_APPS.filter((a) => a.isCurrent)).toHaveLength(1);
     expect(PORTFOLIO_APPS).toHaveLength(3);
     expect(PORTFOLIO_CORE).toHaveLength(3);
     expect(ECOSYSTEM_PATHWAY).toHaveLength(4);
-    expect(INQUIRY_CHANNELS.length).toBeGreaterThanOrEqual(4);
+    expect(INQUIRY_CHANNELS.length).toBeGreaterThanOrEqual(5);
+
+    const sponsorshipChannel = INQUIRY_CHANNELS.find((c) => c.href.startsWith('mailto:'));
+    expect(sponsorshipChannel?.href).toContain('mailto:apexmovement@gmail.com');
+    expect(sponsorshipChannel?.external).toBe(false);
 
     // Step 02 must link directly to both Speed Run and Skill Run
     const competeStep = ECOSYSTEM_PATHWAY.find((s) => s.step === '02');
@@ -210,13 +223,16 @@ describe('CONFIG, Ecosystem parity & APW-009 terminology discipline', () => {
     }
   });
 
-  it('enforces APW-009 Level-Up System terminology (zero legacy belt references)', () => {
+  it('enforces APW-009 Level-Up System terminology and SPEED-032 promo policy in APEX_ECOSYSTEM.md', () => {
     const constitution = fs.readFileSync(path.resolve(process.cwd(), 'APEX_ECOSYSTEM.md'), 'utf-8');
     const dataSource = fs.readFileSync(path.resolve(process.cwd(), 'src/data/index.tsx'), 'utf-8');
     expect(constitution).not.toMatch(/\bbelts?\b/i);
     expect(dataSource).not.toMatch(/\bbelts?\b/i);
     expect(constitution).toContain('Level-Up System');
     expect(dataSource).toContain('Level-Up System');
+    expect(constitution).toContain('Apex Movement CO');
+    expect(constitution).toContain('Personal Profiles Are Strictly Free-Only');
+    expect(constitution).toContain('utm_source=');
   });
 
   it('has valid positive numeric fields in build-time ecosystem-stats.json', () => {
@@ -270,19 +286,37 @@ describe('Coach static data, CSP fonts & repo asset hygiene', () => {
     }
 
     // Repo & CSP hygiene guards
-    expect(fs.existsSync(path.join(rootDir, 'bun.lock'))).toBe(false);
     expect(fs.existsSync(path.join(publicDir, 'apex-brick-logo-blur.webp'))).toBe(false);
 
     const indexHtml = fs.readFileSync(path.join(rootDir, 'index.html'), 'utf-8');
     expect(indexHtml).not.toContain('media="print"');
     expect(indexHtml).not.toContain('onload=');
+    expect(indexHtml).toContain('params.delete("theme")');
+    expect(indexHtml).toContain('"JetBrains Mono"');
+
+    const modalHookSource = fs.readFileSync(
+      path.join(rootDir, 'src/hooks/useModalBehavior.ts'),
+      'utf-8',
+    );
+    expect(modalHookSource).toContain('if (e.defaultPrevented) return;');
+
+    const navSource = fs.readFileSync(path.join(rootDir, 'src/components/Navigation.tsx'), 'utf-8');
+    expect(navSource).not.toMatch(/(?<![:-])backdrop-blur-/);
+
+    const modalShellSource = fs.readFileSync(
+      path.join(rootDir, 'src/components/ModalShell.tsx'),
+      'utf-8',
+    );
+    expect(modalShellSource).not.toMatch(/(?<![:-])backdrop-blur-/);
 
     const pkgJson = JSON.parse(fs.readFileSync(path.join(rootDir, 'package.json'), 'utf-8'));
     expect(pkgJson.dependencies['react-helmet-async']).toBeUndefined();
 
     const gitignore = fs.readFileSync(path.join(rootDir, '.gitignore'), 'utf-8');
     expect(gitignore).toContain('public/assets/aistudio/');
+    expect(gitignore).toContain('bun.lock');
     if (process.env.CI) {
+      expect(fs.existsSync(path.join(rootDir, 'bun.lock'))).toBe(false);
       expect(fs.existsSync(path.join(publicDir, 'assets', 'aistudio'))).toBe(false);
     }
     const distDir = path.resolve(rootDir, 'dist');

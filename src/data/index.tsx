@@ -80,7 +80,7 @@ export function createCohortConfig(
 }
 
 export const CONFIG = {
-  brand: 'Apex Movement',
+  brand: 'Apex Movement CO',
   tagline: 'move better in the real world',
   cta: 'Join Parkour Skool',
   skoolLink: 'https://www.skool.com/apexmovement/about?ref=ceaa23f64b494958924a0fe4b69e4be1',
@@ -168,7 +168,7 @@ export const HERO_CLIPS: HeroClip[] = [
 export const ECOSYSTEM_APPS: EcosystemApp[] = [
   {
     id: 'hq',
-    name: 'APEX MOVEMENT',
+    name: 'APEX MOVEMENT CO',
     shortName: 'HQ',
     tagline: 'Coaching collective, mentorship & ecosystem hub',
     url: CONFIG.links.hq,
@@ -412,6 +412,14 @@ export const INQUIRY_CHANNELS = [
     ctaLabel: 'Open Parkour Skool',
     href: CONFIG.skoolLink,
     external: true,
+  },
+  {
+    title: 'Course & Ecosystem Sponsorships',
+    detail:
+      'Adopt an outdoor Speed Run course, sponsor a Skill Run challenge, or partner across the Apex Network.',
+    ctaLabel: 'Email Sponsorships',
+    href: 'mailto:apexmovement@gmail.com?subject=Apex%20Ecosystem%20Sponsorship%20Enquiry',
+    external: false,
   },
   {
     title: 'Commercial, Stunt, Media & Partnerships',
