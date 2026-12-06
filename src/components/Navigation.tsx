@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useRef, useEffect, useCallback, useId, useMemo } from 'react';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
 import {
   Menu,
@@ -14,7 +14,8 @@ import { useAppContext } from '../contexts/AppContext';
 import { useScroll } from '../hooks/useScroll';
 import { useModalBehavior } from '../hooks/useModalBehavior';
 import { CONFIG, ECOSYSTEM_APPS } from '../data';
-import { buildSisterAppUrl, cn, scrollToTopSafe } from '../lib/apex-utils';
+import { cn, scrollToTopSafe } from '../lib/apex-utils';
+import { preloadCoachRoute } from '../lib/route-preload';
 import type { EcosystemAccent } from '../types';
 
 interface NavigationProps {
@@ -37,10 +38,12 @@ export const Navigation = React.memo(function Navigation({
   isMenuOpen,
   setIsMenuOpen,
 }: NavigationProps) {
-  const { theme, toggleTheme } = useAppContext();
+  const { theme, toggleTheme, openModal, trackUrl } = useAppContext();
   const scrolled = useScroll(24);
   const location = useLocation();
   const navigate = useNavigate();
+  const drawerHistoryId = useId();
+  const pushedDrawerHistoryRef = useRef(false);
 
   const routeKey = `${location.pathname}${location.hash}`;
   const [openedForRoute, setOpenedForRoute] = useState<string | null>(null);
@@ -62,9 +65,61 @@ export const Navigation = React.memo(function Navigation({
 
   const currentView = location.pathname === '/' ? 'home' : location.pathname.replace(/^\/+/, '');
   const isCoachRoute = currentView === 'coach';
-  const closeDrawer = useCallback(() => setIsMenuOpen(false), [setIsMenuOpen]);
+
+  const dismissDrawerWithoutNav = useCallback(() => {
+    setIsMenuOpen(false);
+  }, [setIsMenuOpen]);
+
+  const closeDrawer = useCallback(() => {
+    if (
+      pushedDrawerHistoryRef.current &&
+      typeof window !== 'undefined' &&
+      window.history.state?.hqMobileDrawer === drawerHistoryId
+    ) {
+      pushedDrawerHistoryRef.current = false;
+      setIsMenuOpen(false);
+      window.history.back();
+      return;
+    }
+    pushedDrawerHistoryRef.current = false;
+    setIsMenuOpen(false);
+  }, [drawerHistoryId, setIsMenuOpen]);
 
   useModalBehavior(isMenuOpen, closeDrawer, drawerRef);
+
+  // Intercept mobile hardware Back button so Back closes the full-screen drawer instead of leaving HQ
+  useEffect(() => {
+    if (!isMenuOpen || typeof window === 'undefined') return;
+
+    const prevState =
+      window.history.state && typeof window.history.state === 'object' ? window.history.state : {};
+    try {
+      window.history.pushState({ ...prevState, hqMobileDrawer: drawerHistoryId }, '');
+      pushedDrawerHistoryRef.current = true;
+    } catch {
+      pushedDrawerHistoryRef.current = false;
+    }
+
+    const handlePopState = () => {
+      if (!pushedDrawerHistoryRef.current) return;
+      pushedDrawerHistoryRef.current = false;
+      dismissDrawerWithoutNav();
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => {
+      window.removeEventListener('popstate', handlePopState);
+      if (
+        pushedDrawerHistoryRef.current &&
+        window.history.state?.hqMobileDrawer === drawerHistoryId
+      ) {
+        pushedDrawerHistoryRef.current = false;
+        window.history.back();
+      } else {
+        pushedDrawerHistoryRef.current = false;
+      }
+    };
+  }, [dismissDrawerWithoutNav, drawerHistoryId, isMenuOpen]);
 
   useEffect(() => {
     if (!switcherOpen) return;
@@ -114,19 +169,63 @@ export const Navigation = React.memo(function Navigation({
   const handleInternalLinkClick = useCallback(
     (e: React.MouseEvent, targetPath: string) => {
       if (isModifiedClick(e)) return;
-      setIsMenuOpen(false);
-      setSwitcherOpen(false);
       if (location.pathname === targetPath && !location.hash) {
         e.preventDefault();
+        closeDrawer();
+        setSwitcherOpen(false);
         scrollToTopSafe();
-      } else if (location.pathname === targetPath && location.hash) {
+        return;
+      }
+      // Clean up pushed drawer history entry before pushing new route if navigating from drawer
+      if (
+        pushedDrawerHistoryRef.current &&
+        typeof window !== 'undefined' &&
+        window.history.state?.hqMobileDrawer === drawerHistoryId
+      ) {
+        e.preventDefault();
+        pushedDrawerHistoryRef.current = false;
+        setIsMenuOpen(false);
+        setSwitcherOpen(false);
+        navigate(targetPath, { replace: true });
+        if (location.pathname === targetPath) {
+          scrollToTopSafe();
+        }
+        return;
+      }
+      setIsMenuOpen(false);
+      setSwitcherOpen(false);
+      if (location.pathname === targetPath && location.hash) {
         e.preventDefault();
         navigate(targetPath);
         scrollToTopSafe();
       }
     },
-    [location.hash, location.pathname, navigate, setIsMenuOpen, setSwitcherOpen],
+    [
+      closeDrawer,
+      drawerHistoryId,
+      location.hash,
+      location.pathname,
+      navigate,
+      setIsMenuOpen,
+      setSwitcherOpen,
+    ],
   );
+
+  const handleMobileOpenInquiries = useCallback(() => {
+    if (
+      pushedDrawerHistoryRef.current &&
+      typeof window !== 'undefined' &&
+      window.history.state?.hqMobileDrawer === drawerHistoryId
+    ) {
+      pushedDrawerHistoryRef.current = false;
+      setIsMenuOpen(false);
+      window.history.back();
+      window.setTimeout(() => openModal('inquiries'), 0);
+      return;
+    }
+    setIsMenuOpen(false);
+    openModal('inquiries');
+  }, [drawerHistoryId, openModal, setIsMenuOpen]);
 
   const navLinks = useMemo(
     () => [
@@ -135,28 +234,41 @@ export const Navigation = React.memo(function Navigation({
         href: '/',
         active: currentView === 'home',
         external: false,
+        preload: undefined,
       },
       {
         label: 'Coach',
         href: '/coach',
         active: isCoachRoute,
         external: false,
+        preload: preloadCoachRoute,
       },
       {
         label: 'Blog',
-        href: CONFIG.blogLink,
+        href: trackUrl(CONFIG.blogLink, { placement: 'nav_blog', campaign: 'substack' }),
         active: false,
         external: true,
+        preload: undefined,
       },
       {
         label: 'Merch',
-        href: CONFIG.merchLink,
+        href: trackUrl(CONFIG.merchLink, { placement: 'nav_merch', campaign: 'merch' }),
         active: false,
         external: true,
+        preload: undefined,
       },
     ],
-    [currentView, isCoachRoute],
+    [currentView, isCoachRoute, trackUrl],
   );
+
+  const coachHeaderCtaHref = trackUrl(CONFIG.calendlyLink, {
+    placement: 'header_apply',
+    campaign: 'coach_mentorship',
+  });
+  const skoolHeaderCtaHref = trackUrl(CONFIG.skoolLink, {
+    placement: 'header_skool',
+    campaign: 'parkour_skool',
+  });
 
   return (
     <>
@@ -234,9 +346,11 @@ export const Navigation = React.memo(function Navigation({
                   APEX APPS
                 </div>
                 {ECOSYSTEM_APPS.map((app) => {
-                  const href = app.supportsThemeParam
-                    ? buildSisterAppUrl(app.url, { theme })
-                    : app.url;
+                  const href = trackUrl(app.url, {
+                    includeTheme: app.supportsThemeParam,
+                    placement: `switcher_${app.id}`,
+                    campaign: 'app_switcher',
+                  });
                   const barClass = app.isCurrent
                     ? ACCENT_BAR_CLASS[app.accent]
                     : app.accent === 'neutral'
@@ -324,6 +438,9 @@ export const Navigation = React.memo(function Navigation({
                 <Link
                   key={link.label}
                   to={link.href}
+                  onPointerEnter={link.preload}
+                  onFocus={link.preload}
+                  onTouchStart={link.preload}
                   onClick={(e) => handleInternalLinkClick(e, link.href)}
                   aria-current={link.active ? 'page' : undefined}
                   className={cn(
@@ -349,16 +466,16 @@ export const Navigation = React.memo(function Navigation({
           <div className="flex items-center gap-2 shrink-0">
             {isCoachRoute ? (
               <a
-                href={CONFIG.calendlyLink}
+                href={coachHeaderCtaHref}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="hidden md:inline-flex items-center justify-center min-h-[44px] px-4 rounded-xl bg-amber-400 hover:bg-amber-300 text-zinc-950 font-display text-xs font-bold uppercase tracking-wider active:scale-[0.98] transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-amber-400"
               >
-                Apply Now
+                {CONFIG.cohort.primaryCtaLabel}
               </a>
             ) : (
               <a
-                href={CONFIG.skoolLink}
+                href={skoolHeaderCtaHref}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="hidden md:inline-flex items-center justify-center min-h-[44px] px-4 rounded-xl bg-zinc-950 text-white dark:bg-white dark:text-zinc-950 text-xs font-semibold tracking-wide hover:opacity-90 active:scale-[0.98] transition-opacity whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
@@ -401,7 +518,7 @@ export const Navigation = React.memo(function Navigation({
           aria-modal="true"
           aria-label="Mobile Navigation"
           tabIndex={-1}
-          className="fixed inset-0 z-[400] bg-white dark:bg-[#030303] text-zinc-950 dark:text-white flex flex-col pt-[calc(0.75rem+var(--safe-top))] pb-[calc(1rem+var(--safe-bottom))] px-5 overflow-y-auto focus:outline-none"
+          className="hq-drawer-in fixed inset-0 z-[400] bg-white dark:bg-[#030303] text-zinc-950 dark:text-white flex flex-col pt-[calc(0.75rem+var(--safe-top))] pb-[calc(1rem+var(--safe-bottom))] px-5 overflow-y-auto focus:outline-none"
         >
           <div className="flex items-center justify-between pb-3.5 border-b border-zinc-200 dark:border-white/[0.08] shrink-0">
             <Link
@@ -450,6 +567,9 @@ export const Navigation = React.memo(function Navigation({
                 <Link
                   key={link.label}
                   to={link.href}
+                  onPointerEnter={link.preload}
+                  onFocus={link.preload}
+                  onTouchStart={link.preload}
                   onClick={(e) => handleInternalLinkClick(e, link.href)}
                   aria-current={link.active ? 'page' : undefined}
                   className={cn(
@@ -464,6 +584,14 @@ export const Navigation = React.memo(function Navigation({
                 </Link>
               ),
             )}
+            <button
+              type="button"
+              onClick={handleMobileOpenInquiries}
+              className="w-full text-left flex items-center justify-between py-2.5 min-h-[46px] font-display text-xl font-bold tracking-tight text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
+            >
+              <span>Inquiries</span>
+              <ChevronRight className="w-4 h-4 opacity-40" aria-hidden="true" />
+            </button>
           </nav>
 
           <div className="pt-3.5 border-t border-zinc-200 dark:border-white/[0.08]">
@@ -472,9 +600,11 @@ export const Navigation = React.memo(function Navigation({
             </div>
             <div className="space-y-1.5">
               {ECOSYSTEM_APPS.map((app) => {
-                const href = app.supportsThemeParam
-                  ? buildSisterAppUrl(app.url, { theme })
-                  : app.url;
+                const href = trackUrl(app.url, {
+                  includeTheme: app.supportsThemeParam,
+                  placement: `mobile_switcher_${app.id}`,
+                  campaign: 'app_switcher',
+                });
                 const barClass = app.isCurrent
                   ? ACCENT_BAR_CLASS[app.accent]
                   : app.accent === 'neutral'
@@ -532,18 +662,24 @@ export const Navigation = React.memo(function Navigation({
           <div className="mt-auto pt-4 flex flex-col gap-2">
             {isCoachRoute ? (
               <a
-                href={CONFIG.calendlyLink}
+                href={trackUrl(CONFIG.calendlyLink, {
+                  placement: 'mobile_drawer_apply',
+                  campaign: 'coach_mentorship',
+                })}
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={closeDrawer}
                 className="w-full min-h-[46px] rounded-xl bg-amber-400 hover:bg-amber-300 text-zinc-950 font-display font-bold uppercase tracking-wider text-xs flex items-center justify-center gap-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-amber-400"
               >
-                <span>Apply Now</span>
+                <span>{CONFIG.cohort.primaryCtaLabel}</span>
                 <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
               </a>
             ) : (
               <a
-                href={CONFIG.skoolLink}
+                href={trackUrl(CONFIG.skoolLink, {
+                  placement: 'mobile_drawer_skool',
+                  campaign: 'parkour_skool',
+                })}
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={closeDrawer}

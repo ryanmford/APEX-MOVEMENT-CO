@@ -27,6 +27,7 @@ export interface CohortConfig {
   readonly bannerAria: string;
   readonly description: string;
   readonly heroPillLabel: string;
+  readonly primaryCtaLabel: string;
   readonly activeCohortLabel: string;
   readonly finalCtaKicker: string;
   readonly finalCtaHeading: string;
@@ -79,6 +80,9 @@ export function createCohortConfig(
         return `${this.spotsLeft}/${this.totalSpots} Spots · ${this.date}`;
       }
       return `${this.nextCohort} Waitlist`;
+    },
+    get primaryCtaLabel() {
+      return this.spotsLeft > 0 ? 'Apply Now' : `Apply for ${this.nextCohort}`;
     },
     get activeCohortLabel() {
       return this.spotsLeft > 0 ? this.fullDate : this.nextCohort;
@@ -425,9 +429,9 @@ export const INQUIRY_CHANNELS = [
   {
     title: 'Commercial, Stunt, Media & Partnerships',
     detail:
-      'Production inquiries, stunt casting, brand collaborations, and press requests via official Apex channels.',
-    ctaLabel: 'Message @apexmovement',
-    href: 'https://instagram.com/apexmovement',
-    external: true,
+      'Production briefs, stunt casting, coordination, brand campaigns, and press requests—routed directly to the Apex production desk.',
+    ctaLabel: 'Email Production Desk',
+    href: 'mailto:apexmovement@gmail.com?subject=Apex%20Commercial%20%26%20Stunt%20Inquiry',
+    external: false,
   },
 ];

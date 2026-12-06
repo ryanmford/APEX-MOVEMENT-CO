@@ -14,13 +14,14 @@ import { SEO } from '../components/SEO';
 import { CONFIG, ECOSYSTEM_STATS } from '../data';
 import {
   COACH_ALUMNI,
+  ENROLLMENT_STEPS,
   COACH_METHOD_POINTS,
   ASSISTANT_COACHES,
   PROGRAM_MODULES,
   COACH_FAQS,
 } from '../data/coach';
 import { useAppContext } from '../contexts/AppContext';
-import { buildSisterAppUrl, cn, scrollIntoViewSafe } from '../lib/apex-utils';
+import { cn, scrollIntoViewSafe } from '../lib/apex-utils';
 import type { ProgramModule } from '../types';
 
 const INITIAL_ALUMNI_COUNT = 8;
@@ -46,39 +47,55 @@ function ModuleIcon({ iconKey }: { iconKey: ProgramModule['iconKey'] }) {
 }
 
 export default function Coach() {
-  const { theme } = useAppContext();
+  const { trackUrl } = useAppContext();
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
   const [showAllAlumni, setShowAllAlumni] = useState(false);
 
   const visibleAlumni = showAllAlumni ? COACH_ALUMNI : COACH_ALUMNI.slice(0, INITIAL_ALUMNI_COUNT);
-  const apwCoachesLedgerUrl = buildSisterAppUrl(CONFIG.links.apw, {
+
+  const apwCoachesLedgerUrl = trackUrl(CONFIG.links.apw, {
     path: '/coaches',
-    theme,
+    includeTheme: true,
+    placement: 'coach_apw_ledger',
+    campaign: 'coach_mentorship',
   });
 
   return (
     <div className="w-full bg-[#fafafa] dark:bg-[#030303] text-zinc-950 dark:text-white transition-colors duration-200 pt-[calc(3.5rem+var(--safe-top))] sm:pt-[calc(4rem+var(--safe-top))]">
       <SEO route="coach" />
 
-      {/* Single-Source Cohort Announcement Strip (In-flow on /coach so global header stays at y=0) */}
+      {/* Single-Source Cohort Status Bar — Architectural Obsidian Strip (60-30-10 Accent Discipline) */}
       <a
         id="coach-cohort-banner"
-        href={CONFIG.calendlyLink}
+        href={trackUrl(CONFIG.calendlyLink, {
+          placement: 'coach_banner',
+          campaign: 'coach_mentorship',
+        })}
         target="_blank"
         rel="noopener noreferrer"
         aria-label={CONFIG.cohort.bannerAria}
-        className="w-full min-h-[36px] flex items-center justify-center px-4 py-1.5 text-center font-mono text-[11px] sm:text-xs font-bold uppercase tracking-wider bg-amber-400 hover:bg-amber-300 transition-colors text-zinc-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-zinc-950"
+        className="group w-full min-h-[40px] flex items-center justify-center gap-2 px-4 py-1.5 text-center font-mono text-[11px] sm:text-xs font-semibold uppercase tracking-wider bg-zinc-950 dark:bg-[#09090b] hover:bg-zinc-900 dark:hover:bg-white/[0.04] border-b border-zinc-800 dark:border-white/[0.08] transition-colors text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-amber-400"
       >
+        <span className="w-3 h-[2px] bg-amber-400 shrink-0" aria-hidden="true" />
         <span className="hidden min-[480px]:inline truncate">{CONFIG.cohort.bannerFull}</span>
         <span className="hidden min-[350px]:inline min-[480px]:hidden truncate">
           {CONFIG.cohort.bannerMedium}
         </span>
         <span className="min-[350px]:hidden truncate">{CONFIG.cohort.bannerShort}</span>
+        <ArrowUpRight
+          className="w-3.5 h-3.5 text-amber-400 shrink-0 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform"
+          aria-hidden="true"
+        />
       </a>
 
-      {/* Hero Section */}
-      <section className="relative pt-14 pb-20 sm:pt-20 sm:pb-28 px-4 sm:px-6 border-b border-zinc-200 dark:border-white/[0.08]">
-        <div className="max-w-4xl mx-auto text-center">
+      {/* Hero Section — Shared Architectural Grid + State-Aware Cohort CTA */}
+      <section className="relative overflow-hidden pt-14 pb-20 sm:pt-20 sm:pb-28 px-4 sm:px-6 border-b border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#050507]">
+        <div
+          aria-hidden="true"
+          className="hq-arch-grid pointer-events-none absolute inset-0 opacity-[0.45] dark:opacity-[0.22]"
+        />
+
+        <div className="relative z-10 max-w-4xl mx-auto text-center">
           <p className="font-mono text-xs uppercase tracking-[0.18em] text-amber-700 dark:text-amber-400 mb-5 tabular-nums">
             Apex Method Mentorship · 3-Month Cohort · {CONFIG.cohort.activeCohortLabel}
           </p>
@@ -97,19 +114,22 @@ export default function Coach() {
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
             <a
-              href={CONFIG.calendlyLink}
+              href={trackUrl(CONFIG.calendlyLink, {
+                placement: 'coach_hero',
+                campaign: 'coach_mentorship',
+              })}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex w-full sm:w-auto items-center justify-center gap-2.5 min-h-[52px] px-8 rounded-xl bg-amber-400 hover:bg-amber-300 text-zinc-950 font-display font-bold uppercase tracking-wider text-xs sm:text-sm transition-colors active:scale-[0.98] whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-amber-400"
             >
-              <span>Apply Now</span>
+              <span>{CONFIG.cohort.primaryCtaLabel}</span>
               <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
             </a>
 
             <button
               type="button"
               onClick={() => scrollIntoViewSafe(document.getElementById('alumni'))}
-              className="inline-flex w-full sm:w-auto items-center justify-center gap-2 min-h-[52px] px-6 rounded-xl border border-zinc-300 dark:border-white/15 text-zinc-900 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-white/[0.06] font-semibold text-sm transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
+              className="inline-flex w-full sm:w-auto items-center justify-center gap-2 min-h-[52px] px-6 rounded-xl border border-zinc-300 dark:border-white/15 bg-white/80 dark:bg-white/[0.03] text-zinc-900 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-white/[0.08] font-semibold text-sm transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
             >
               <span>See 350+ Alumni</span>
               <ChevronDown className="w-4 h-4" aria-hidden="true" />
@@ -253,6 +273,8 @@ export default function Coach() {
               <img
                 src="/ryanford.webp"
                 alt="Ryan Ford, Apex Founder and Head Coach"
+                width={960}
+                height={960}
                 referrerPolicy="no-referrer"
                 loading="lazy"
                 decoding="async"
@@ -321,7 +343,10 @@ export default function Coach() {
             {ASSISTANT_COACHES.map((coach) => (
               <a
                 key={coach.name}
-                href={coach.url}
+                href={trackUrl(coach.url, {
+                  placement: `staff_${coach.name.toLowerCase().replace(/\s+/g, '_')}`,
+                  campaign: 'coach_mentorship',
+                })}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="group rounded-2xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#09090b] hover:border-zinc-400 dark:hover:border-white/25 overflow-hidden flex flex-col transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
@@ -330,6 +355,8 @@ export default function Coach() {
                   <img
                     src={coach.image}
                     alt={`${coach.name}, ${coach.role}`}
+                    width={coach.width}
+                    height={coach.height}
                     referrerPolicy="no-referrer"
                     loading="lazy"
                     decoding="async"
@@ -449,12 +476,15 @@ export default function Coach() {
               </p>
             </div>
             <a
-              href={CONFIG.calendlyLink}
+              href={trackUrl(CONFIG.calendlyLink, {
+                placement: 'coach_mid',
+                campaign: 'coach_mentorship',
+              })}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center justify-center gap-2.5 min-h-[48px] px-7 rounded-xl bg-amber-400 hover:bg-amber-300 text-zinc-950 font-display font-bold uppercase tracking-wider text-xs sm:text-sm transition-colors active:scale-[0.98] whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-amber-400"
             >
-              <span>Apply Now</span>
+              <span>{CONFIG.cohort.primaryCtaLabel}</span>
               <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
             </a>
           </div>
@@ -516,27 +546,59 @@ export default function Coach() {
         </div>
       </section>
 
-      {/* Final CTA */}
-      <section className="py-20 sm:py-28 px-4 sm:px-6 text-center">
-        <div className="max-w-2xl mx-auto">
-          <p className="font-mono text-xs uppercase tracking-[0.16em] text-amber-700 dark:text-amber-400 mb-3 tabular-nums">
-            {CONFIG.cohort.finalCtaKicker}
-          </p>
-          <h2 className="font-display text-3xl sm:text-5xl font-bold tracking-tight mb-5">
-            {CONFIG.cohort.finalCtaHeading}
-          </h2>
-          <p className="text-base sm:text-lg text-zinc-600 dark:text-zinc-400 mb-10">
-            {CONFIG.cohort.finalCtaBody}
-          </p>
-          <a
-            href={CONFIG.calendlyLink}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center justify-center gap-2.5 min-h-[52px] px-8 rounded-xl bg-amber-400 hover:bg-amber-300 text-zinc-950 font-display font-bold uppercase tracking-wider text-xs sm:text-sm transition-colors active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-amber-400"
-          >
-            <span>Apply Now</span>
-            <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
-          </a>
+      {/* Final CTA + 3-Step Pre-Call Expectation Strip */}
+      <section className="py-20 sm:py-28 px-4 sm:px-6">
+        <div className="max-w-5xl mx-auto">
+          <div className="mb-14">
+            <div className="text-center mb-8">
+              <p className="font-mono text-xs uppercase tracking-[0.16em] text-zinc-500 dark:text-zinc-400 mb-2">
+                Enrollment Process
+              </p>
+              <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight">
+                How enrollment works
+              </h2>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-px border border-zinc-200 dark:border-white/[0.08] rounded-2xl overflow-hidden bg-zinc-200 dark:bg-white/[0.08]">
+              {ENROLLMENT_STEPS.map((item) => (
+                <div key={item.step} className="p-6 bg-white dark:bg-[#09090b]">
+                  <div className="font-mono text-xs tabular-nums text-amber-700 dark:text-amber-400 font-semibold mb-3">
+                    {item.step}.
+                  </div>
+                  <h3 className="font-display text-lg font-bold tracking-tight text-zinc-950 dark:text-white mb-2">
+                    {item.title}
+                  </h3>
+                  <p className="text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
+                    {item.detail}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="max-w-2xl mx-auto text-center">
+            <p className="font-mono text-xs uppercase tracking-[0.16em] text-amber-700 dark:text-amber-400 mb-3 tabular-nums">
+              {CONFIG.cohort.finalCtaKicker}
+            </p>
+            <h2 className="font-display text-3xl sm:text-5xl font-bold tracking-tight mb-5">
+              {CONFIG.cohort.finalCtaHeading}
+            </h2>
+            <p className="text-base sm:text-lg text-zinc-600 dark:text-zinc-400 mb-10">
+              {CONFIG.cohort.finalCtaBody}
+            </p>
+            <a
+              href={trackUrl(CONFIG.calendlyLink, {
+                placement: 'coach_final',
+                campaign: 'coach_mentorship',
+              })}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-2.5 min-h-[52px] px-8 rounded-xl bg-amber-400 hover:bg-amber-300 text-zinc-950 font-display font-bold uppercase tracking-wider text-xs sm:text-sm transition-colors active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-amber-400"
+            >
+              <span>{CONFIG.cohort.primaryCtaLabel}</span>
+              <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
+            </a>
+          </div>
         </div>
       </section>
     </div>

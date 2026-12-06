@@ -1,15 +1,18 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {
   ROUTES_SEO,
   SITE_ORIGIN,
   CANONICAL_SAME_AS,
+  STATIC_REDIRECT_ROUTES,
   buildOrganizationJsonLd,
   buildWebSiteJsonLd,
   buildEcosystemItemListJsonLd,
   buildCourseJsonLd,
   buildFaqPageJsonLd,
   type RouteSeoMeta,
+  type StaticRedirectAlias,
 } from '../src/lib/apex-utils';
 import { renderHqOgPng } from '../src/lib/hq-og';
 import { COACH_FAQS } from '../src/data/coach';
@@ -31,6 +34,33 @@ function escapeHtml(value: string): string {
     .replace(/>/g, '&gt;');
 }
 
+function buildCspMetaTag(html: string): string {
+  const inlineScriptHashes: string[] = [];
+  const scriptRegex = /<script(?![^>]*\bsrc=)(?![^>]*application\/ld\+json)[^>]*>([\s\S]*?)<\/script>/gi;
+  let match: RegExpExecArray | null;
+  while ((match = scriptRegex.exec(html)) !== null) {
+    const body = match[1];
+    if (body) {
+      const sha = crypto.createHash('sha256').update(body, 'utf8').digest('base64');
+      inlineScriptHashes.push(`'sha256-${sha}'`);
+    }
+  }
+  const scriptSrc = ["'self'", ...inlineScriptHashes].join(' ');
+  const policy = [
+    "default-src 'self'",
+    `script-src ${scriptSrc}`,
+    "style-src 'self' 'unsafe-inline'",
+    "font-src 'self' data:",
+    "img-src 'self' data: https://assets.skool.com",
+    "media-src 'self'",
+    "connect-src 'self'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self' mailto:",
+  ].join('; ');
+  return `<meta http-equiv="Content-Security-Policy" content="${escapeHtml(policy)}" />`;
+}
+
 function injectRouteMeta(
   baseHtml: string,
   meta: RouteSeoMeta,
@@ -40,6 +70,8 @@ function injectRouteMeta(
   let html = baseHtml;
   const canonicalUrl = withResolvedOrigin(meta.canonicalUrl);
   const imageUrl = withResolvedOrigin(meta.image);
+  const ogTitle = meta.ogTitle || meta.fullTitle;
+  const ogDescription = meta.ogDescription || meta.description;
 
   const replaceTag = (pattern: RegExp, replacement: string) => {
     html = pattern.test(html) ? html.replace(pattern, () => replacement) : html;
@@ -60,11 +92,11 @@ function injectRouteMeta(
   );
   replaceTag(
     /<meta\s+property="og:title"\s+content="[^"]*"\s*\/?>/i,
-    `<meta property="og:title" content="${escapeHtml(meta.fullTitle)}" />`,
+    `<meta property="og:title" content="${escapeHtml(ogTitle)}" />`,
   );
   replaceTag(
     /<meta\s+property="og:description"\s+content="[^"]*"\s*\/?>/i,
-    `<meta property="og:description" content="${escapeHtml(meta.description)}" />`,
+    `<meta property="og:description" content="${escapeHtml(ogDescription)}" />`,
   );
   replaceTag(
     /<meta\s+property="og:image"\s+content="[^"]*"\s*\/?>/i,
@@ -88,11 +120,11 @@ function injectRouteMeta(
   );
   replaceTag(
     /<meta\s+name="twitter:title"\s+content="[^"]*"\s*\/?>/i,
-    `<meta name="twitter:title" content="${escapeHtml(meta.fullTitle)}" />`,
+    `<meta name="twitter:title" content="${escapeHtml(ogTitle)}" />`,
   );
   replaceTag(
     /<meta\s+name="twitter:description"\s+content="[^"]*"\s*\/?>/i,
-    `<meta name="twitter:description" content="${escapeHtml(meta.description)}" />`,
+    `<meta name="twitter:description" content="${escapeHtml(ogDescription)}" />`,
   );
   replaceTag(
     /<meta\s+name="twitter:image"\s+content="[^"]*"\s*\/?>/i,
@@ -103,6 +135,7 @@ function injectRouteMeta(
     `<meta name="twitter:image:alt" content="${escapeHtml(meta.imageAlt)}" />`,
   );
 
+  html = html.replace(/<meta\s+http-equiv="Content-Security-Policy"\s+content="[^"]*"\s*\/?>\s*/gi, '');
   html = html.replace(/<meta\s+name="robots"\s+content="[^"]*"\s*\/?>\s*/gi, '');
   if (meta.robots) {
     html = html.replace(
@@ -111,8 +144,10 @@ function injectRouteMeta(
     );
   }
 
-  if (extraHeadTags.length > 0) {
-    const extraBlock = extraHeadTags.map((tag) => `    ${tag}`).join('\n');
+  const cspTag = buildCspMetaTag(html);
+  const allExtra = [cspTag, ...extraHeadTags];
+  if (allExtra.length > 0) {
+    const extraBlock = allExtra.map((tag) => `    ${tag}`).join('\n');
     html = html.replace('</head>', () => `${extraBlock}\n  </head>`);
   }
 
@@ -125,6 +160,49 @@ function injectRouteMeta(
     html = html.replace('</head>', () => `${ldTags}\n  </head>`);
   }
   return html;
+}
+
+function buildRedirectStubHtml(alias: StaticRedirectAlias): string {
+  const meta = ROUTES_SEO[alias.seoKey];
+  const canonicalUrl = withResolvedOrigin(meta.canonicalUrl);
+  const imageUrl = withResolvedOrigin(meta.image);
+  const redirectBodyScript = `(function(){try{var d=${JSON.stringify(alias.to)};var u=new URL(d,window.location.origin);var p=new URLSearchParams(window.location.search);p.forEach(function(v,k){if(!u.searchParams.has(k))u.searchParams.set(k,v);});var h=window.location.hash||u.hash;window.location.replace(u.pathname+u.search+h);}catch(e){window.location.replace(${JSON.stringify(alias.to)});}})();`;
+  const scriptSha = crypto.createHash('sha256').update(redirectBodyScript, 'utf8').digest('base64');
+  const csp = `default-src 'self'; script-src 'self' 'sha256-${scriptSha}'; style-src 'unsafe-inline'; object-src 'none'; base-uri 'self'`;
+
+  return `<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta http-equiv="Content-Security-Policy" content="${escapeHtml(csp)}" />
+    <meta name="robots" content="noindex, follow" />
+    <meta http-equiv="refresh" content="0; url=${escapeHtml(alias.to)}" />
+    <title>${escapeHtml(meta.fullTitle)}</title>
+    <meta name="description" content="${escapeHtml(meta.description)}" />
+    <link rel="canonical" href="${escapeHtml(canonicalUrl)}" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Apex Movement" />
+    <meta property="og:url" content="${escapeHtml(canonicalUrl)}" />
+    <meta property="og:title" content="${escapeHtml(meta.fullTitle)}" />
+    <meta property="og:description" content="${escapeHtml(meta.description)}" />
+    <meta property="og:image" content="${escapeHtml(imageUrl)}" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="${meta.imageWidth}" />
+    <meta property="og:image:height" content="${meta.imageHeight}" />
+    <meta property="og:image:alt" content="${escapeHtml(meta.imageAlt)}" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:url" content="${escapeHtml(canonicalUrl)}" />
+    <meta name="twitter:title" content="${escapeHtml(meta.fullTitle)}" />
+    <meta name="twitter:description" content="${escapeHtml(meta.description)}" />
+    <meta name="twitter:image" content="${escapeHtml(imageUrl)}" />
+    <meta name="twitter:image:alt" content="${escapeHtml(meta.imageAlt)}" />
+    <style>html,body{margin:0;background:#030303;color:#a1a1aa;font-family:system-ui,sans-serif}</style>
+    <script>${redirectBodyScript}</script>
+  </head>
+  <body></body>
+</html>
+`;
 }
 
 function buildSitemapXml(routes: RouteSeoMeta[]): string {
@@ -181,7 +259,16 @@ async function run() {
   ]);
   await fs.writeFile(path.join(coachDir, 'index.html'), coachHtml, 'utf-8');
 
-  // SPA fallback 404.html (with noindex), GitHub Pages .nojekyll, robots.txt, sitemap.xml, and OG cards
+  // Emit lightweight static redirect stubs (/home, /apply, /mentorship, /certifications, /inquiries, /contact)
+  await Promise.all(
+    STATIC_REDIRECT_ROUTES.map(async (alias) => {
+      const aliasDir = path.join(DIST_DIR, alias.fromPath);
+      await fs.mkdir(aliasDir, { recursive: true });
+      await fs.writeFile(path.join(aliasDir, 'index.html'), buildRedirectStubHtml(alias), 'utf-8');
+    }),
+  );
+
+  // SPA fallback 404.html (with noindex + neutral brand OG fallback), GitHub Pages .nojekyll, robots.txt, sitemap.xml, and OG cards
   const notFoundHtml = injectRouteMeta(baseHtml, ROUTES_SEO.notFound, [orgSchema]);
   const sitemapXml = buildSitemapXml([ROUTES_SEO.home, ROUTES_SEO.coach]);
   const robotsTxt = buildRobotsTxt();
@@ -199,7 +286,7 @@ async function run() {
   ]);
 
   console.log(
-    'Prerendered static SEO assets: /, /coach, /404.html (noindex), /og-home.png, /og-coach.png, /sitemap.xml, /robots.txt',
+    `Prerendered static SEO assets: /, /coach, ${STATIC_REDIRECT_ROUTES.length} redirect aliases, /404.html (noindex + neutral OG), /og-home.png, /og-coach.png, /sitemap.xml, /robots.txt`,
   );
 }
 

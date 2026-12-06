@@ -3,7 +3,8 @@ import { Link, useLocation } from 'react-router-dom';
 import { ArrowUpRight } from 'lucide-react';
 import { useAppContext } from '../contexts/AppContext';
 import { CONFIG } from '../data';
-import { buildSisterAppUrl, SITE_ORIGIN } from '../lib/apex-utils';
+import { SITE_ORIGIN } from '../lib/apex-utils';
+import { preloadCoachRoute } from '../lib/route-preload';
 import { ModalShell } from './ModalShell';
 import { InquiriesList } from './InquiriesList';
 import type { GlobalModalType } from '../types';
@@ -73,15 +74,48 @@ const MODAL_CONTENT: Record<GlobalModalType, { title: string; body: React.ReactN
 };
 
 export const Footer = React.memo(function Footer() {
-  const { theme, activeModal, openModal, closeModal } = useAppContext();
+  const { activeModal, openModal, closeModal, trackUrl } = useAppContext();
   const { pathname } = useLocation();
 
   const sisterLinks = [
-    { label: 'Apex Parkour World', href: buildSisterAppUrl(CONFIG.links.apw, { theme }) },
-    { label: 'Apex Speed Run', href: buildSisterAppUrl(CONFIG.links.speedRun, { theme }) },
-    { label: 'Apex Skill Run', href: buildSisterAppUrl(CONFIG.links.skillRun, { theme }) },
-    { label: 'Apex Parkour Skool', href: CONFIG.skoolLink },
-    { label: 'Apex Denver', href: CONFIG.links.denver },
+    {
+      label: 'Apex Parkour World',
+      href: trackUrl(CONFIG.links.apw, {
+        includeTheme: true,
+        placement: 'footer_apw',
+        campaign: 'ecosystem_footer',
+      }),
+    },
+    {
+      label: 'Apex Speed Run',
+      href: trackUrl(CONFIG.links.speedRun, {
+        includeTheme: true,
+        placement: 'footer_speed',
+        campaign: 'ecosystem_footer',
+      }),
+    },
+    {
+      label: 'Apex Skill Run',
+      href: trackUrl(CONFIG.links.skillRun, {
+        includeTheme: true,
+        placement: 'footer_skill',
+        campaign: 'ecosystem_footer',
+      }),
+    },
+    {
+      label: 'Apex Parkour Skool',
+      href: trackUrl(CONFIG.skoolLink, {
+        placement: 'footer_skool',
+        campaign: 'parkour_skool',
+      }),
+    },
+    {
+      label: 'Apex Denver',
+      href: trackUrl(CONFIG.links.denver, {
+        placement: 'footer_denver',
+        campaign: 'apex_denver',
+      }),
+    },
   ];
 
   const normalizedPath = pathname === '/' ? '/' : pathname.replace(/\/+$/, '');
@@ -118,12 +152,15 @@ export const Footer = React.memo(function Footer() {
             <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs font-medium">
               <Link
                 to="/coach"
+                onPointerEnter={preloadCoachRoute}
+                onFocus={preloadCoachRoute}
+                onTouchStart={preloadCoachRoute}
                 className="inline-flex items-center min-h-[44px] rounded-md hover:text-zinc-950 dark:hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
               >
                 Coach
               </Link>
               <a
-                href={CONFIG.blogLink}
+                href={trackUrl(CONFIG.blogLink, { placement: 'footer_blog', campaign: 'substack' })}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center min-h-[44px] rounded-md hover:text-zinc-950 dark:hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
@@ -131,7 +168,7 @@ export const Footer = React.memo(function Footer() {
                 Blog
               </a>
               <a
-                href={CONFIG.merchLink}
+                href={trackUrl(CONFIG.merchLink, { placement: 'footer_merch', campaign: 'merch' })}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center min-h-[44px] rounded-md hover:text-zinc-950 dark:hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"

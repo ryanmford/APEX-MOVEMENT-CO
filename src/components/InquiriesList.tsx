@@ -1,22 +1,32 @@
 import React from 'react';
 import { ArrowUpRight, Mail } from 'lucide-react';
 import { INQUIRY_CHANNELS } from '../data';
+import { useAppContext } from '../contexts/AppContext';
 
 export function InquiriesList() {
+  const { trackUrl } = useAppContext();
+
   return (
     <div className="space-y-4">
       <p className="text-sm text-zinc-600 dark:text-zinc-300 leading-relaxed">
-        Route your inquiry directly to the right Apex team below.
+        Route your inquiry directly to the right Apex team below. Past commercial &amp; athletic
+        credits include ESPN, HP, K-Swiss, and 25+ national &amp; world champions.
       </p>
       <div className="rounded-xl border border-zinc-200 dark:border-white/[0.08] divide-y divide-zinc-200 dark:divide-white/[0.08] overflow-hidden">
-        {INQUIRY_CHANNELS.map((channel) => {
+        {INQUIRY_CHANNELS.map((channel, idx) => {
           const isMailto = channel.href.startsWith('mailto:');
           const openNewTab = channel.external && !isMailto;
+          const resolvedHref = isMailto
+            ? channel.href
+            : trackUrl(channel.href, {
+                placement: `inquiries_row_${idx + 1}`,
+                campaign: 'inquiries_modal',
+              });
 
           return (
             <a
               key={channel.title}
-              href={channel.href}
+              href={resolvedHref}
               target={openNewTab ? '_blank' : undefined}
               rel={openNewTab ? 'noopener noreferrer' : undefined}
               className="group py-3.5 px-3.5 min-h-[56px] flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-zinc-50 dark:hover:bg-white/[0.03] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-zinc-950 dark:focus-visible:ring-white"

@@ -1,11 +1,26 @@
-import type { EcosystemStatsSnapshot, FaqItem, GlobalModalType } from '../types';
+import type {
+  EcosystemStatsSnapshot,
+  FaqItem,
+  GlobalModalType,
+  UtmKey,
+  UtmParams,
+} from '../types';
 
 export type ThemeMode = 'light' | 'dark';
 
 export const THEME_STORAGE_KEY = 'apex_hq_theme_v1';
+export const UTM_STORAGE_KEY = 'apex_hq_utm_v1';
 export const SITE_ORIGIN = 'https://apexmovement.co';
 export const DEFAULT_OG_IMAGE = `${SITE_ORIGIN}/og-home.png`;
 export const COACH_OG_IMAGE = `${SITE_ORIGIN}/og-coach.png`;
+
+export const UTM_KEYS: readonly UtmKey[] = [
+  'utm_source',
+  'utm_medium',
+  'utm_campaign',
+  'utm_content',
+  'utm_term',
+] as const;
 
 export const MISSION_TARGETS = {
   countries: 100,
@@ -230,6 +245,55 @@ export function getInitialTheme(): ThemeMode {
   return 'dark';
 }
 
+export function extractUtmParams(search: string): UtmParams {
+  const result: UtmParams = {};
+  if (!search) return result;
+  try {
+    const params = new URLSearchParams(search.startsWith('?') ? search : `?${search}`);
+    for (const key of UTM_KEYS) {
+      const raw = params.get(key)?.trim();
+      if (raw && raw.length <= 128) {
+        result[key] = raw;
+      }
+    }
+  } catch {
+    // Ignore malformed query strings
+  }
+  return result;
+}
+
+export function captureSessionUtms(): UtmParams {
+  if (typeof window === 'undefined') return {};
+  let stored: UtmParams = {};
+  try {
+    const raw = window.sessionStorage.getItem(UTM_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Record<string, unknown>;
+      for (const key of UTM_KEYS) {
+        const val = parsed?.[key];
+        if (typeof val === 'string' && val.trim().length > 0 && val.length <= 128) {
+          stored[key] = val.trim();
+        }
+      }
+    }
+  } catch {
+    stored = {};
+  }
+
+  const incoming = extractUtmParams(window.location.search);
+  if (Object.keys(incoming).length > 0) {
+    const merged: UtmParams = incoming.utm_source ? { ...incoming } : { ...stored, ...incoming };
+    try {
+      window.sessionStorage.setItem(UTM_STORAGE_KEY, JSON.stringify(merged));
+    } catch {
+      // Ignore storage access errors
+    }
+    return merged;
+  }
+
+  return stored;
+}
+
 export function buildSisterAppUrl(
   baseUrl: string,
   options?: { path?: string; theme?: ThemeMode },
@@ -258,11 +322,125 @@ export function buildSisterAppUrl(
   return `${url}${hashFragment}`;
 }
 
+/**
+ * Preserves full-funnel UTM attribution from sister apps (e.g. Speed Run / Skill Run / APW)
+ * onto outbound conversions (Calendly, Skool, Shop, Substack) or stamps clean HQ placement
+ * parameters when visitors enter directly. Leaves `mailto:` and `tel:` links untouched.
+ */
+export function buildTrackedUrl(
+  baseUrl: string,
+  options?: {
+    path?: string;
+    theme?: ThemeMode;
+    placement?: string;
+    campaign?: string;
+    sessionUtms?: UtmParams;
+  },
+): string {
+  if (!baseUrl || /^(mailto:|tel:|javascript:)/i.test(baseUrl)) {
+    return baseUrl;
+  }
+
+  const stepped =
+    options?.path || options?.theme
+      ? buildSisterAppUrl(baseUrl, { path: options.path, theme: options.theme })
+      : baseUrl;
+
+  const sessionUtms = options?.sessionUtms;
+  const hasUpstreamUtm = Boolean(sessionUtms && Object.keys(sessionUtms).length > 0);
+  if (!options?.placement && !hasUpstreamUtm) {
+    return stepped;
+  }
+
+  try {
+    const parsed = new URL(stepped);
+    const setIfMissing = (key: string, value: string | undefined) => {
+      if (value && !parsed.searchParams.has(key)) {
+        parsed.searchParams.set(key, value);
+      }
+    };
+
+    if (sessionUtms?.utm_source) {
+      setIfMissing('utm_source', sessionUtms.utm_source);
+      setIfMissing('utm_medium', sessionUtms.utm_medium || 'referral');
+      setIfMissing('utm_campaign', sessionUtms.utm_campaign || options?.campaign);
+      setIfMissing('utm_term', sessionUtms.utm_term);
+      setIfMissing('utm_content', options?.placement || sessionUtms.utm_content);
+    } else if (options?.placement) {
+      setIfMissing('utm_source', 'apexmovement_hq');
+      setIfMissing('utm_medium', 'website');
+      setIfMissing('utm_campaign', options.campaign || 'hq_hub');
+      setIfMissing('utm_content', options.placement);
+    }
+
+    return parsed.toString();
+  } catch {
+    return stepped;
+  }
+}
+
+export async function shareOrCopyUrl(options: {
+  title: string;
+  url: string;
+  preferNativeShare?: boolean;
+}): Promise<'shared' | 'copied' | null> {
+  const { title, url } = options;
+  if (!url) return null;
+
+  const useNative =
+    options.preferNativeShare ??
+    (typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(pointer: coarse)').matches);
+
+  if (useNative && typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+    try {
+      await navigator.share({ title, url });
+      return 'shared';
+    } catch (err) {
+      if (err && typeof err === 'object' && 'name' in err && err.name === 'AbortError') {
+        return null;
+      }
+      // Fall through to clipboard copy on non-abort share error
+    }
+  }
+
+  try {
+    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(url);
+      return 'copied';
+    }
+  } catch {
+    // Fall through to legacy textarea copy fallback
+  }
+
+  if (typeof document !== 'undefined') {
+    try {
+      const textarea = document.createElement('textarea');
+      textarea.value = url;
+      textarea.setAttribute('readonly', '');
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(textarea);
+      if (ok) return 'copied';
+    } catch {
+      // Ignore clipboard permission errors
+    }
+  }
+
+  return null;
+}
+
 export interface RouteSeoMeta {
   route: string;
   title: string;
   fullTitle: string;
   description: string;
+  ogTitle?: string;
+  ogDescription?: string;
   canonicalUrl: string;
   image: string;
   imageWidth: number;
@@ -271,13 +449,15 @@ export interface RouteSeoMeta {
   robots?: string;
 }
 
+const HOME_DESCRIPTION =
+  'Physics-based parkour coaching, USPK-accredited mentorship, and open global progression platforms across Apex Parkour World, Speed Run, and Skill Run.';
+
 export const ROUTES_SEO: Record<'home' | 'coach' | 'notFound', RouteSeoMeta> = {
   home: {
     route: '/',
     title: 'Apex Movement — Parkour Coaching & Global Ecosystem',
     fullTitle: 'Apex Movement — Parkour Coaching & Global Ecosystem',
-    description:
-      'Principle-based parkour coaching, accredited mentorship, and open-source worldwide progression platforms.',
+    description: HOME_DESCRIPTION,
     canonicalUrl: `${SITE_ORIGIN}/`,
     image: DEFAULT_OG_IMAGE,
     imageWidth: 1200,
@@ -301,14 +481,31 @@ export const ROUTES_SEO: Record<'home' | 'coach' | 'notFound', RouteSeoMeta> = {
     title: 'Page Not Found',
     fullTitle: 'Page Not Found | Apex Movement',
     description: 'The requested Apex Movement page could not be found.',
+    ogTitle: 'Apex Movement — Parkour Coaching & Global Ecosystem',
+    ogDescription: HOME_DESCRIPTION,
     canonicalUrl: `${SITE_ORIGIN}/`,
     image: DEFAULT_OG_IMAGE,
     imageWidth: 1200,
     imageHeight: 630,
-    imageAlt: 'Apex Movement',
+    imageAlt: 'Apex Movement — Global parkour coaching collective and open progression ecosystem',
     robots: 'noindex, nofollow',
   },
 };
+
+export interface StaticRedirectAlias {
+  fromPath: string;
+  to: string;
+  seoKey: 'home' | 'coach';
+}
+
+export const STATIC_REDIRECT_ROUTES: readonly StaticRedirectAlias[] = [
+  { fromPath: 'home', to: '/', seoKey: 'home' },
+  { fromPath: 'apply', to: '/coach', seoKey: 'coach' },
+  { fromPath: 'mentorship', to: '/coach', seoKey: 'coach' },
+  { fromPath: 'certifications', to: '/coach', seoKey: 'coach' },
+  { fromPath: 'inquiries', to: '/?modal=inquiries', seoKey: 'home' },
+  { fromPath: 'contact', to: '/?modal=inquiries', seoKey: 'home' },
+] as const;
 
 export function buildOrganizationJsonLd(sameAs: string[], origin = SITE_ORIGIN) {
   const cleanOrigin = origin.replace(/\/+$/, '');

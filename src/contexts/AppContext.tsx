@@ -1,13 +1,22 @@
-import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
-import { useLocation } from 'react-router-dom';
+import React, { createContext, useContext, useState, useCallback, useEffect, useMemo } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
+  buildTrackedUrl,
+  captureSessionUtms,
   getInitialTheme,
   isGlobalModalType,
   syncThemeDom,
   THEME_STORAGE_KEY,
   type ThemeMode,
 } from '../lib/apex-utils';
-import type { GlobalModalType } from '../types';
+import type { GlobalModalType, UtmParams } from '../types';
+
+interface TrackUrlOptions {
+  path?: string;
+  includeTheme?: boolean;
+  placement?: string;
+  campaign?: string;
+}
 
 interface AppContextType {
   theme: ThemeMode;
@@ -16,11 +25,12 @@ interface AppContextType {
   activeModal: GlobalModalType | null;
   openModal: (modal: GlobalModalType) => void;
   closeModal: () => void;
+  sessionUtms: UtmParams;
+  trackUrl: (baseUrl: string, options?: TrackUrlOptions) => string;
 }
 
-interface ScopedModalState {
-  pathname: string;
-  modal: GlobalModalType;
+interface ModalHistoryState {
+  hqModalOpened?: boolean;
 }
 
 const AppContext = createContext<AppContextType | null>(null);
@@ -31,45 +41,29 @@ export const useAppContext = () => {
   return context;
 };
 
-function readInitialModalFromUrl(): GlobalModalType | null {
-  if (typeof window === 'undefined') return null;
+function parseModalFromSearch(search: string): GlobalModalType | null {
+  if (!search) return null;
   try {
-    const param = new URLSearchParams(window.location.search).get('modal');
+    const param = new URLSearchParams(search).get('modal');
     return isGlobalModalType(param) ? param : null;
   } catch {
     return null;
   }
 }
 
-function syncModalUrlParam(modal: GlobalModalType | null): void {
-  if (typeof window === 'undefined') return;
-  try {
-    const url = new URL(window.location.href);
-    const current = url.searchParams.get('modal');
-    if (modal) {
-      if (current === modal) return;
-      url.searchParams.set('modal', modal);
-    } else {
-      if (!current) return;
-      url.searchParams.delete('modal');
-    }
-    const nextUrl = `${url.pathname}${url.search}${url.hash}`;
-    window.history.replaceState(window.history.state, '', nextUrl);
-  } catch {
-    // Ignore history API restrictions
-  }
-}
-
 export const AppProvider = ({ children }: { children: React.ReactNode }) => {
   const location = useLocation();
+  const navigate = useNavigate();
   const [theme, setThemeState] = useState<ThemeMode>(getInitialTheme);
-  const [modalState, setModalState] = useState<ScopedModalState | null>(() => {
-    const initial = readInitialModalFromUrl();
-    return initial ? { pathname: location.pathname, modal: initial } : null;
-  });
+  const [initialUtms] = useState<UtmParams>(captureSessionUtms);
 
-  const activeModal =
-    modalState && modalState.pathname === location.pathname ? modalState.modal : null;
+  const sessionUtms = useMemo(() => {
+    if (!location.search) return initialUtms;
+    const latest = captureSessionUtms();
+    return Object.keys(latest).length > 0 ? latest : initialUtms;
+  }, [initialUtms, location.search]);
+
+  const activeModal = useMemo(() => parseModalFromSearch(location.search), [location.search]);
 
   useEffect(() => {
     syncThemeDom(theme);
@@ -85,15 +79,6 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
     };
     window.addEventListener('storage', handleStorage);
     return () => window.removeEventListener('storage', handleStorage);
-  }, []);
-
-  useEffect(() => {
-    const handlePopState = () => {
-      const next = readInitialModalFromUrl();
-      setModalState(next ? { pathname: window.location.pathname, modal: next } : null);
-    };
-    window.addEventListener('popstate', handlePopState);
-    return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
   const setTheme = useCallback((next: ThemeMode) => {
@@ -121,22 +106,75 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
 
   const openModal = useCallback(
     (modal: GlobalModalType) => {
-      setModalState({ pathname: location.pathname, modal });
-      syncModalUrlParam(modal);
+      const params = new URLSearchParams(location.search);
+      if (params.get('modal') === modal) return;
+      const alreadyHadModal = isGlobalModalType(params.get('modal'));
+      params.set('modal', modal);
+      const nextSearch = params.toString();
+      const prevState =
+        location.state && typeof location.state === 'object'
+          ? (location.state as ModalHistoryState)
+          : {};
+      navigate(
+        {
+          pathname: location.pathname,
+          search: nextSearch ? `?${nextSearch}` : '',
+          hash: location.hash,
+        },
+        {
+          replace: alreadyHadModal,
+          state: { ...prevState, hqModalOpened: true },
+        },
+      );
     },
-    [location.pathname],
+    [location.hash, location.pathname, location.search, location.state, navigate],
   );
 
   const closeModal = useCallback(() => {
-    setModalState(null);
-    syncModalUrlParam(null);
-  }, []);
+    const params = new URLSearchParams(location.search);
+    if (!params.has('modal')) return;
+    const state = location.state as ModalHistoryState | null;
+    if (state?.hqModalOpened) {
+      navigate(-1);
+      return;
+    }
+    params.delete('modal');
+    const nextSearch = params.toString();
+    navigate(
+      {
+        pathname: location.pathname,
+        search: nextSearch ? `?${nextSearch}` : '',
+        hash: location.hash,
+      },
+      { replace: true },
+    );
+  }, [location.hash, location.pathname, location.search, location.state, navigate]);
 
-  return (
-    <AppContext.Provider
-      value={{ theme, setTheme, toggleTheme, activeModal, openModal, closeModal }}
-    >
-      {children}
-    </AppContext.Provider>
+  const trackUrl = useCallback(
+    (baseUrl: string, options?: TrackUrlOptions) =>
+      buildTrackedUrl(baseUrl, {
+        path: options?.path,
+        theme: options?.includeTheme ? theme : undefined,
+        placement: options?.placement,
+        campaign: options?.campaign,
+        sessionUtms,
+      }),
+    [sessionUtms, theme],
   );
+
+  const contextValue = useMemo(
+    () => ({
+      theme,
+      setTheme,
+      toggleTheme,
+      activeModal,
+      openModal,
+      closeModal,
+      sessionUtms,
+      trackUrl,
+    }),
+    [theme, setTheme, toggleTheme, activeModal, openModal, closeModal, sessionUtms, trackUrl],
+  );
+
+  return <AppContext.Provider value={contextValue}>{children}</AppContext.Provider>;
 };

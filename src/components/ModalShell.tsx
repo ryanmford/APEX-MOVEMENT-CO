@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Check, Link2, X } from 'lucide-react';
 import { useModalBehavior } from '../hooks/useModalBehavior';
 import { useSwipeSheet } from '../hooks/useSwipeSheet';
-import { cn } from '../lib/apex-utils';
+import { cn, shareOrCopyUrl } from '../lib/apex-utils';
 
 interface ModalShellProps {
   isOpen: boolean;
@@ -24,7 +24,7 @@ export function ModalShell({
   const panelRef = useRef<HTMLDivElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
-  const [copied, setCopied] = useState(false);
+  const [shareFeedback, setShareFeedback] = useState<'shared' | 'copied' | null>(null);
 
   useModalBehavior(isOpen, onClose, panelRef);
 
@@ -37,39 +37,22 @@ export function ModalShell({
   });
 
   useEffect(() => {
-    if (!copied) return;
-    const timer = window.setTimeout(() => setCopied(false), 1800);
+    if (!shareFeedback) return;
+    const timer = window.setTimeout(() => setShareFeedback(null), 1800);
     return () => window.clearTimeout(timer);
-  }, [copied]);
+  }, [shareFeedback]);
 
-  const handleCopyLink = useCallback(async () => {
-    if (!shareUrl || typeof document === 'undefined') return;
-    try {
-      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(shareUrl);
-        setCopied(true);
-        return;
-      }
-    } catch {
-      // Fall through to legacy textarea copy fallback
+  const handleShareLink = useCallback(async () => {
+    if (!shareUrl) return;
+    const result = await shareOrCopyUrl({ title: `${title} — Apex Movement`, url: shareUrl });
+    if (result) {
+      setShareFeedback(result);
     }
-    try {
-      const textarea = document.createElement('textarea');
-      textarea.value = shareUrl;
-      textarea.setAttribute('readonly', '');
-      textarea.style.position = 'fixed';
-      textarea.style.opacity = '0';
-      document.body.appendChild(textarea);
-      textarea.select();
-      const ok = document.execCommand('copy');
-      document.body.removeChild(textarea);
-      if (ok) setCopied(true);
-    } catch {
-      // Ignore clipboard permission errors
-    }
-  }, [shareUrl]);
+  }, [shareUrl, title]);
 
   if (!isOpen) return null;
+
+  const feedbackLabel = shareFeedback === 'shared' ? 'Shared' : 'Copied';
 
   return (
     <div
@@ -111,15 +94,20 @@ export function ModalShell({
             {shareUrl && (
               <button
                 type="button"
-                onClick={handleCopyLink}
-                aria-label={copied ? 'Link copied' : `Copy direct link to ${title}`}
+                onClick={handleShareLink}
+                aria-label={
+                  shareFeedback ? `Link ${feedbackLabel.toLowerCase()}` : `Share or copy link to ${title}`
+                }
                 className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl inline-flex items-center justify-center gap-1.5 text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-white/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
               >
-                {copied ? (
+                {shareFeedback ? (
                   <>
-                    <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                    <Check
+                      className="w-4 h-4 text-emerald-600 dark:text-emerald-400"
+                      aria-hidden="true"
+                    />
                     <span className="font-mono text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
-                      Copied
+                      {feedbackLabel}
                     </span>
                   </>
                 ) : (
@@ -128,7 +116,11 @@ export function ModalShell({
               </button>
             )}
             <span className="sr-only" role="status" aria-live="polite">
-              {copied ? 'Direct link copied to clipboard.' : ''}
+              {shareFeedback
+                ? shareFeedback === 'shared'
+                  ? 'Link shared.'
+                  : 'Direct link copied to clipboard.'
+                : ''}
             </span>
             <button
               type="button"

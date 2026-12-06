@@ -8,6 +8,11 @@ Keep entries concise (4–6 lines). Do **not** log HQ-only marketing copy or coh
 
 ## Shipped Here (Available for Sister Apps)
 
+### [HQ-011] 2026-12-05 — Self-Hosted Variable WOFF2 Fonts, Prerender SHA-256 CSP, Full-Funnel UTM Forwarding, History-Driven Overlays & `/coach` Conversion Upgrade
+* **Files:** `APEX_ECOSYSTEM.md`, `package.json`, `index.html`, `src/index.css`, `public/fonts/{space-grotesk,inter,jetbrains-mono}-latin.woff2`, `public/autumn.webp`, `src/data/ecosystem-stats.json`, `src/types.ts`, `src/lib/apex-utils.ts`, `src/lib/route-preload.ts`, `scripts/prerender.ts`, `src/App.tsx`, `src/contexts/AppContext.tsx`, `src/components/{SEO,ModalShell,Navigation,Footer,InquiriesList}.tsx`, `src/data/{index.tsx,coach.ts}`, `src/pages/{Home,Coach,NotFound}.tsx`, `src/lib/__tests__/hq-core.test.ts`
+* **Change:** Replaced render-blocking external Google Fonts CSS with self-hosted subsetted variable `.woff2` fonts (`Space Grotesk`, `Inter`, `JetBrains Mono`) + same-origin preloads, re-encoded `autumn.webp` (`132 KB` → `49 KB`), added intrinsic `width`/`height` across all `<img>` tags, and started `HeroMediaReel` deterministically on clip `0` for a 100% LCP preload hit rate; added `sessionStorage` `utm_*` capture + downstream `buildTrackedUrl` forwarding onto Calendly/Skool/Shop/Substack/sister links, `preloadCoachRoute()` chunk warm-up, static redirect stubs (`/home`, `/apply`, `/mentorship`, `/certifications`, `/inquiries`, `/contact`), neutral brand `og:title`/`og:description` on `404.html`, and prerender-injected SHA-256 `<meta http-equiv="Content-Security-Policy">`; upgraded `?modal=` overlays and the mobile nav drawer with hardware Back-button history dismissal and coarse-pointer `navigator.share` (`"Shared"` vs `"Copied"`); refined `/coach` with an obsidian cohort status bar, `.hq-arch-grid` continuity, state-aware `primaryCtaLabel` (`Apply for Q1 2027` when sold out), 3-step enrollment strip, and direct `mailto:` B2B production brief routing.
+* **Applies To:** `apexparkourworld`, `apexskillrun`, `apexspeedrun` (self-hosted variable `.woff2` subsetting, SHA-256 prerender CSP `<meta>`, deterministic clip-0 LCP poster preload, and `sessionStorage` UTM forwarding)
+
 ### [HQ-010] 2026-12-02 — Full Micro-Audit Hardening: A/B Video Fallback Recovery, Swipe-Sheet Timer Hygiene, Trailing Scroll Save & A11y/SEO Polish
 * **Files:** `index.html`, `metadata.json`, `src/index.css`, `src/App.tsx`, `src/contexts/AppContext.tsx`, `src/layouts/RootLayout.tsx`, `src/hooks/useModalBehavior.ts`, `src/hooks/useSwipeSheet.ts`, `src/components/ModalShell.tsx`, `src/components/Navigation.tsx`, `src/components/Footer.tsx`, `src/pages/Home.tsx`, `src/pages/Coach.tsx`, `src/pages/NotFound.tsx`, `src/data/index.tsx`, `src/data/coach.ts`, `src/lib/apex-utils.ts`, `scripts/prerender.ts`, `.github/workflows/deploy.yml`, `src/lib/__tests__/hq-core.test.ts`
 * **Change:** Fixed `HeroMediaReel` fallback-clip trap (kept `<video>` slots mounted + guarded sourceless standby clicks before `standbyArmed`, delayed hiding LCP poster until `readyState >= 2`, switched immediately on `onNextError`, and removed `StrictMode` double-advance); cancelled `useSwipeSheet` snap-back timers cleanly, guarded in-flight dismissals, cleared backdrop transition, and added `touch-none` on modal backdrop/header handle; added desktop scrollbar-width compensation (`--hq-scrollbar-comp`) and visible-element initial focus filtering in `useModalBehavior`; added trailing-edge + cleanup scroll persistence and route-scoped drawer/modal auto-close in `RootLayout`/`AppContext`; isolated `localStorage` `try/catch` for storage-blocked `?theme=` handoffs and made `buildSisterAppUrl` hash-safe; fixed tablet `2×2` hairline grid dividers, safe-area `scroll-padding-top`/`scroll-mt`, dark-mode WCAG AA contrast (`dark:text-zinc-400`), `focus-visible` ring parity, `ModalShell` clipboard fallback + `aria-live`, dynamic `CONFIG.cohort` CTA getters, lazy-loaded secondary routes, callback-safe `prerender.ts` replacer + origin-aware JSON-LD + Home LCP poster preload, and post-build CI Vitest verification.
@@ -80,6 +85,26 @@ Track foreign IDs (`SKILL-###`, `SPEED-###`, `APW-###`) here once ported (`[x]`)
 - [N/A] `SKILL-014` (2026-12-01) — HQ uses solid/frosted bordered header rather than dark-hero transparent gradient border
 - [x] `SKILL-015` (2026-12-01) — Ported double-buffered A/B hero video crossfade deck with `fetchPriority="high"` poster and `requestVideoFrameCallback` sync (`HQ-008`)
 - [x] `SKILL-016` (2026-12-01) — Ported `useSwipeSheet` mobile bottom-sheet dismiss, stretched card hit-targets (`after:inset-0` / `relative z-10`), canonical `/home` → `/` redirect, and `>= 44px` touch target audit (`HQ-008`; Map/HOF/Search parts N/A)
+- [x] `SKILL-017` (2026-12-05) — Borderless `44×44` ghost switcher trigger, neutral active-app hairline, and clean mobile drawer already synced (`HQ-008`, `HQ-009`)
+- [N/A] `SKILL-018` (2026-12-05) — Mapbox geolocation, regional setter filters, and inline Send Submission modal are league-specific
+- [x] `SKILL-019` (2026-12-05) — Canonical commercialization policy (`SPEED-032`), `Apex Movement CO` branding, and `sm:backdrop-blur-*` mobile GPU diet synced (`HQ-009`)
+- [N/A] `SKILL-020` (2026-12-05) — Multi-provider video embed timestamps and athlete profile filters are league-specific
+- [x] `SKILL-021` (2026-12-05) — Ported neutral brand `og:title`/`og:description` on `404.html`, static alias redirect stubs (`/home`, `/apply`, `/mentorship`, `/certifications`, `/inquiries`, `/contact`), `shareOrCopyUrl`, and `preloadCoachRoute` chunk preloading (`HQ-011`)
+- [N/A] `SKILL-022` (2026-12-05) — Zero-auth GAS video submission relay intentionally deferred on HQ
+- [N/A] `SKILL-023` (2026-12-05) — Skill Run Send/Challenge submission form and rating guidelines are league-specific
+- [N/A] `SKILL-024` (2026-12-05) — GAS Drive resumable upload relay is league-specific
+- [N/A] `SKILL-025` (2026-12-05) — GAS Drive multipart fallback is league-specific
+- [N/A] `SKILL-026` (2026-12-05) — Submission confirmation states and city autocomplete are league-specific
+- [N/A] `SKILL-027` (2026-12-05) — GAS multipart upload reliability fix is league-specific
+- [N/A] `SKILL-028` (2026-12-05) — Media proof toggle and GAS script streamlining are league-specific
+- [x] `SKILL-029` (2026-12-05) — Documented Skill Run's updated 5-tier `LVL 1–100` scale (`1–19 / 20–39 / 40–59 / 60–79 / 80–100`) in canonical `APEX_ECOSYSTEM.md` (`HQ-011`; rating math N/A on HQ)
+- [N/A] `SKILL-030` (2026-12-05) — Mapbox outdoor terrain tiles and submission coordinate picker are league-specific
+- [N/A] `SKILL-031` (2026-12-05) — Challenge submission modal spot defaults are league-specific
+- [N/A] `SKILL-032` (2026-12-05) — Mapbox pin auto-zoom and cluster inspect are league-specific
+- [N/A] `SKILL-033` (2026-12-05) — Submission modal copy and country display formatting are league-specific
+- [N/A] `SKILL-034` (2026-12-05) — Send proof verification pipeline is league-specific
+- [N/A] `SKILL-035` (2026-12-05) — Challenge submission video upload constraints are league-specific
+- [x] `SKILL-036` (2026-12-05) — Moved Vite build plugins (`@tailwindcss/vite`, `@vitejs/plugin-react`) to `devDependencies` and verified `>= 44px` touch targets (`HQ-011`; submission modal parts N/A)
 - [N/A] `SPEED-001` (2026-11-28) — Video annotator utils only apply to league run verification apps
 - [x] `SPEED-002` (2026-11-28) — Cross-app sync protocol equivalent (`HQ-002`)
 - [x] `SPEED-003` (2026-11-29) — Adapted build-time `1200×630` Resvg OG + Schema.org JSON-LD pipeline & daily cron in `HQ-007` (Express entity APIs N/A)
@@ -112,6 +137,9 @@ Track foreign IDs (`SKILL-###`, `SPEED-###`, `APW-###`) here once ported (`[x]`)
 - [x] `SPEED-030` (2026-12-02) — Purged negative-margin focus-ring bleeds on Home Mission/Resource lists and aligned `white/[0.08]` hairlines (`HQ-009`; `@types/react` already installed; league inspector/HOF/submit parts N/A)
 - [x] `SPEED-031` (2026-12-02) — Ported `e.defaultPrevented` `Escape` guard in `useModalBehavior` and `pathname`-keyed `POP` scroll restoration in `RootLayout` (`HQ-009`; league season lock-in/forward stack/search/hydration parts N/A)
 - [x] `SPEED-032` (2026-12-02) — Codified cross-app Promo, Commercialization & Attribution Policy in canonical `APEX_ECOSYSTEM.md`, standardized `APEX MOVEMENT CO` switcher naming, and added `mailto:apexmovement@gmail.com` sponsorship channel to `InquiriesList` (`HQ-009`; runtime promo rotator & Adopt strip intentionally skipped on HQ parent hub)
+- [x] `SPEED-033` (2026-12-05) — Added `engines.node >= 22.0.0` in `package.json` and neutral brand `og:title`/`og:description` fallback on `404.html` (`HQ-011`; athlete/course tabs N/A)
+- [N/A] `SPEED-034` (2026-12-05) — Mapbox compact attribution positioning is Mapbox-specific
+- [x] `SPEED-035` (2026-12-05) — Injected SHA-256 hashed `<meta http-equiv="Content-Security-Policy">` at prerender time alongside self-hosted WOFF2 fonts and `--safe-bottom` clearance (`HQ-011`)
 - [N/A] `APW-001` (2026-11-28) — Express `/api/snapshot` ETag + `localforage` live sheet hydration violates HQ Low-Lift static architecture
 - [N/A] `APW-002` (2026-11-28) — Virtualized `@tanstack/react-virtual` leaderboard not used on HQ site
 - [x] `APW-003` (2026-11-28) — Adapted static per-route OpenGraph/canonical/JSON-LD prerendering (`scripts/prerender.ts`) + `ErrorBoundary` + 4-app switcher (`HQ-003`, `HQ-004`)
@@ -128,3 +156,8 @@ Track foreign IDs (`SKILL-###`, `SPEED-###`, `APW-###`) here once ported (`[x]`)
 - [N/A] `APW-014` (2026-12-01) — Home live ticker seam and icon-only mobile nav dock are league-specific
 - [x] `APW-015` (2026-12-01) — Ported canonical `/home` → `/` redirect, `useSwipeSheet` mobile bottom-sheet hook, `React.memo` header/footer, `min-h-[44px]` desktop nav targets, and live geographic readout (`HQ-008`; Map/Submit/Passport parts N/A)
 - [x] `APW-016` (2026-12-01) — Ported stretched full-card hit-target pattern (`after:inset-0` / `relative z-10`) onto `EcosystemAppCard` (`HQ-008`; pinned athlete card N/A)
+- [N/A] `APW-017` (2026-12-05) — 7-provider video embed timestamp parsing is league-specific
+- [x] `APW-018` (2026-12-05) — Ported static `/home` (plus `/apply`, `/mentorship`, `/certifications`, `/inquiries`, `/contact`) HTML redirect stubs, `shareOrCopyUrl` native Web Share helper, `preloadCoachRoute` chunk preloading, and hardware Back-button modal/drawer dismissal (`HQ-011`)
+- [x] `APW-019` (2026-12-05) — `Apex Movement CO` switcher/footer branding and desktop-only `sm:backdrop-blur-*` GPU diet already aligned (`HQ-009`)
+- [x] `APW-020` (2026-12-05) — Ported neutral brand `og:title`/`og:description` on `404.html` while keeping `<title>` `Page Not Found` and `noindex, nofollow` (`HQ-011`)
+- [x] `APW-021` (2026-12-05) — Ported `"Shared"` vs `"Copied"` `ModalShell` share feedback and URL-driven `?modal=` Back-button history semantics (`HQ-011`; scrollbar compensation already shipped in `HQ-010`)

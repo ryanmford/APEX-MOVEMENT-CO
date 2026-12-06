@@ -4,10 +4,10 @@ import { ArrowLeft, ArrowUpRight } from 'lucide-react';
 import { SEO } from '../components/SEO';
 import { CONFIG } from '../data';
 import { useAppContext } from '../contexts/AppContext';
-import { buildSisterAppUrl } from '../lib/apex-utils';
+import { preloadCoachRoute } from '../lib/route-preload';
 
 export default function NotFound() {
-  const { theme } = useAppContext();
+  const { trackUrl } = useAppContext();
 
   return (
     <section className="min-h-[70dvh] flex items-center justify-center px-4 sm:px-6 pt-[calc(7rem+var(--safe-top))] pb-20">
@@ -34,6 +34,9 @@ export default function NotFound() {
           </Link>
           <Link
             to="/coach"
+            onPointerEnter={preloadCoachRoute}
+            onFocus={preloadCoachRoute}
+            onTouchStart={preloadCoachRoute}
             className="inline-flex items-center justify-center min-h-[44px] px-5 rounded-xl border border-zinc-300 dark:border-white/15 text-sm font-semibold text-zinc-900 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-white/[0.06] transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
           >
             Coach Mentorship
@@ -42,7 +45,7 @@ export default function NotFound() {
 
         <div className="pt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-zinc-500 dark:text-zinc-400">
           <a
-            href={buildSisterAppUrl(CONFIG.links.apw, { theme })}
+            href={trackUrl(CONFIG.links.apw, { includeTheme: true, placement: '404_apw' })}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1 min-h-[44px] rounded-md hover:text-zinc-950 dark:hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
@@ -52,7 +55,7 @@ export default function NotFound() {
           </a>
           <span aria-hidden="true">·</span>
           <a
-            href={buildSisterAppUrl(CONFIG.links.speedRun, { theme })}
+            href={trackUrl(CONFIG.links.speedRun, { includeTheme: true, placement: '404_speed' })}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1 min-h-[44px] rounded-md hover:text-zinc-950 dark:hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
@@ -62,7 +65,7 @@ export default function NotFound() {
           </a>
           <span aria-hidden="true">·</span>
           <a
-            href={buildSisterAppUrl(CONFIG.links.skillRun, { theme })}
+            href={trackUrl(CONFIG.links.skillRun, { includeTheme: true, placement: '404_skill' })}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1 min-h-[44px] rounded-md hover:text-zinc-950 dark:hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"

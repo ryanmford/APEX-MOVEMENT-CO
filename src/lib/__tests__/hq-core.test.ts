@@ -1,8 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import {
   buildSisterAppUrl,
+  buildTrackedUrl,
+  extractUtmParams,
+  shareOrCopyUrl,
   buildOrganizationJsonLd,
   buildWebSiteJsonLd,
   buildEcosystemItemListJsonLd,
@@ -14,6 +17,7 @@ import {
   formatSyncDate,
   MISSION_TARGETS,
   ROUTES_SEO,
+  STATIC_REDIRECT_ROUTES,
   SITE_ORIGIN,
   CANONICAL_SAME_AS,
 } from '../apex-utils';
@@ -29,9 +33,19 @@ import {
   PORTFOLIO_APPS,
   PORTFOLIO_CORE,
 } from '../../data';
-import { COACH_ALUMNI, ASSISTANT_COACHES, PROGRAM_MODULES, COACH_FAQS } from '../../data/coach';
+import {
+  COACH_ALUMNI,
+  ENROLLMENT_STEPS,
+  ASSISTANT_COACHES,
+  PROGRAM_MODULES,
+  COACH_FAQS,
+} from '../../data/coach';
 
-describe('buildSisterAppUrl & global modal helpers', () => {
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe('buildSisterAppUrl, UTM attribution & share helpers', () => {
   it('appends theme query param cleanly to bare URLs', () => {
     expect(buildSisterAppUrl('https://apexspeedrun.com/', { theme: 'dark' })).toBe(
       'https://apexspeedrun.com?theme=dark',
@@ -41,26 +55,100 @@ describe('buildSisterAppUrl & global modal helpers', () => {
     );
   });
 
-  it('joins subpath and preserves existing query strings', () => {
+  it('joins subpath and preserves existing query strings and hashes', () => {
     expect(
       buildSisterAppUrl('https://apexspeedrun.com/', { path: '/players/ryan', theme: 'dark' }),
     ).toBe('https://apexspeedrun.com/players/ryan?theme=dark');
+    expect(buildSisterAppUrl('https://apexspeedrun.com?ref=hq', { theme: 'light' })).toBe(
+      'https://apexspeedrun.com?ref=hq&theme=light',
+    );
     expect(
-      buildSisterAppUrl('https://apexspeedrun.com?ref=hq', { theme: 'light' }),
-    ).toBe('https://apexspeedrun.com?ref=hq&theme=light');
-    expect(
-      buildSisterAppUrl('https://apexmovement.co/coach?utm_source=apexspeedrun&utm_campaign=scaling-skool', {
-        theme: 'dark',
-      }),
+      buildSisterAppUrl(
+        'https://apexmovement.co/coach?utm_source=apexspeedrun&utm_campaign=scaling-skool',
+        { theme: 'dark' },
+      ),
     ).toBe(
       'https://apexmovement.co/coach?utm_source=apexspeedrun&utm_campaign=scaling-skool&theme=dark',
     );
     expect(
       buildSisterAppUrl('https://apexmovement.co', { path: '/coach#faq', theme: 'light' }),
     ).toBe('https://apexmovement.co/coach?theme=light#faq');
-    expect(
-      buildSisterAppUrl('https://apexspeedrun.com/#map', { theme: 'dark' }),
-    ).toBe('https://apexspeedrun.com?theme=dark#map');
+    expect(buildSisterAppUrl('https://apexspeedrun.com/#map', { theme: 'dark' })).toBe(
+      'https://apexspeedrun.com?theme=dark#map',
+    );
+  });
+
+  it('extracts incoming UTMs and forwards or stamps outbound conversion URLs cleanly', () => {
+    const incoming = extractUtmParams(
+      '?utm_source=apexspeedrun&utm_medium=promo_footer&utm_campaign=mentorship&theme=dark',
+    );
+    expect(incoming).toEqual({
+      utm_source: 'apexspeedrun',
+      utm_medium: 'promo_footer',
+      utm_campaign: 'mentorship',
+    });
+
+    const forwarded = buildTrackedUrl('https://calendly.com/apexmovement/coach', {
+      placement: 'coach_hero',
+      campaign: 'coach_mentorship',
+      sessionUtms: incoming,
+    });
+    expect(forwarded).toContain('utm_source=apexspeedrun');
+    expect(forwarded).toContain('utm_medium=promo_footer');
+    expect(forwarded).toContain('utm_campaign=mentorship');
+    expect(forwarded).toContain('utm_content=coach_hero');
+
+    const direct = buildTrackedUrl('https://ryanmford.github.io/apexparkourworld', {
+      path: '/coaches',
+      theme: 'dark',
+      placement: 'coach_apw_ledger',
+      campaign: 'coach_mentorship',
+      sessionUtms: {},
+    });
+    expect(direct).toContain('/apexparkourworld/coaches?');
+    expect(direct).toContain('theme=dark');
+    expect(direct).toContain('utm_source=apexmovement_hq');
+    expect(direct).toContain('utm_campaign=coach_mentorship');
+    expect(direct).toContain('utm_content=coach_apw_ledger');
+
+    // mailto: links must remain untouched
+    const mailto = 'mailto:apexmovement@gmail.com?subject=Test';
+    expect(buildTrackedUrl(mailto, { placement: 'inquiry', sessionUtms: incoming })).toBe(mailto);
+  });
+
+  it('distinguishes native share vs clipboard copy and handles AbortError cleanly', async () => {
+    const shareMock = vi.fn().mockResolvedValue(undefined);
+    const writeTextMock = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal('navigator', {
+      share: shareMock,
+      clipboard: { writeText: writeTextMock },
+    });
+
+    const shared = await shareOrCopyUrl({
+      title: 'Apex Movement',
+      url: 'https://apexmovement.co/?modal=inquiries',
+      preferNativeShare: true,
+    });
+    expect(shared).toBe('shared');
+    expect(shareMock).toHaveBeenCalledTimes(1);
+    expect(writeTextMock).not.toHaveBeenCalled();
+
+    const copied = await shareOrCopyUrl({
+      title: 'Apex Movement',
+      url: 'https://apexmovement.co/?modal=inquiries',
+      preferNativeShare: false,
+    });
+    expect(copied).toBe('copied');
+    expect(writeTextMock).toHaveBeenCalledWith('https://apexmovement.co/?modal=inquiries');
+
+    const abortErr = Object.assign(new Error('User cancelled'), { name: 'AbortError' });
+    shareMock.mockRejectedValueOnce(abortErr);
+    const aborted = await shareOrCopyUrl({
+      title: 'Apex Movement',
+      url: 'https://apexmovement.co/?modal=inquiries',
+      preferNativeShare: true,
+    });
+    expect(aborted).toBeNull();
   });
 
   it('validates modal query params and sync dates cleanly', () => {
@@ -77,9 +165,27 @@ describe('buildSisterAppUrl & global modal helpers', () => {
 
 describe('Ecosystem stats degradation guard & Skill Run fallback keys', () => {
   it('rejects zero or >50% dropped upstream payloads while preserving committed stats', () => {
-    expect(isDegradedMetricSet({ players: 286, spots: 344 }, { players: 0, spots: 344 }, ['players', 'spots'])).toBe(true);
-    expect(isDegradedMetricSet({ players: 286, spots: 344 }, { players: 120, spots: 344 }, ['players', 'spots'])).toBe(true);
-    expect(isDegradedMetricSet({ players: 286, spots: 344 }, { players: 290, spots: 350 }, ['players', 'spots'])).toBe(false);
+    expect(
+      isDegradedMetricSet(
+        { players: 286, spots: 344 },
+        { players: 0, spots: 344 },
+        ['players', 'spots'],
+      ),
+    ).toBe(true);
+    expect(
+      isDegradedMetricSet(
+        { players: 286, spots: 344 },
+        { players: 120, spots: 344 },
+        ['players', 'spots'],
+      ),
+    ).toBe(true);
+    expect(
+      isDegradedMetricSet(
+        { players: 286, spots: 344 },
+        { players: 290, spots: 350 },
+        ['players', 'spots'],
+      ),
+    ).toBe(false);
 
     const degraded = mergeEcosystemStats(
       ECOSYSTEM_STATS,
@@ -121,8 +227,8 @@ describe('Ecosystem stats degradation guard & Skill Run fallback keys', () => {
   });
 });
 
-describe('ROUTES_SEO, structured data & deterministic OG cards', () => {
-  it('defines distinct 1200x630 OG metadata per route and noindex, nofollow on 404', () => {
+describe('ROUTES_SEO, redirect stubs, structured data & deterministic OG cards', () => {
+  it('defines distinct 1200x630 OG metadata per route, neutral 404 OG fallback, and static redirect aliases', () => {
     expect(ROUTES_SEO.home.canonicalUrl).toBe(`${SITE_ORIGIN}/`);
     expect(ROUTES_SEO.coach.canonicalUrl).toBe(`${SITE_ORIGIN}/coach`);
     expect(ROUTES_SEO.home.fullTitle).not.toBe(ROUTES_SEO.coach.fullTitle);
@@ -134,7 +240,24 @@ describe('ROUTES_SEO, structured data & deterministic OG cards', () => {
     expect(ROUTES_SEO.home.image).toBe(`${SITE_ORIGIN}/og-home.png`);
     expect(ROUTES_SEO.coach.image).toBe(`${SITE_ORIGIN}/og-coach.png`);
     expect(ROUTES_SEO.notFound.robots).toBe('noindex, nofollow');
+    expect(ROUTES_SEO.notFound.fullTitle).toContain('Page Not Found');
+    expect(ROUTES_SEO.notFound.ogTitle).toBe(ROUTES_SEO.home.fullTitle);
+    expect(ROUTES_SEO.notFound.ogDescription).toBe(ROUTES_SEO.home.description);
     expect(CANONICAL_SAME_AS.length).toBeGreaterThanOrEqual(5);
+
+    expect(STATIC_REDIRECT_ROUTES.map((r) => r.fromPath)).toEqual([
+      'home',
+      'apply',
+      'mentorship',
+      'certifications',
+      'inquiries',
+      'contact',
+    ]);
+
+    const metadataJson = JSON.parse(
+      fs.readFileSync(path.resolve(process.cwd(), 'metadata.json'), 'utf-8'),
+    );
+    expect(ROUTES_SEO.home.description).toBe(metadataJson.description);
   });
 
   it('bundles deterministic Space Grotesk & JetBrains Mono TTFs and renders valid 1200x630 PNGs', () => {
@@ -146,8 +269,12 @@ describe('ROUTES_SEO, structured data & deterministic OG cards', () => {
     const homePng = renderHqOgPng('home', ECOSYSTEM_STATS, CONFIG.cohort.nextCohort);
     const coachPng = renderHqOgPng('coach', ECOSYSTEM_STATS, CONFIG.cohort.nextCohort);
 
-    expect(homePng.subarray(0, 8)).toEqual(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
-    expect(coachPng.subarray(0, 8)).toEqual(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+    expect(homePng.subarray(0, 8)).toEqual(
+      Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    );
+    expect(coachPng.subarray(0, 8)).toEqual(
+      Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    );
     expect(homePng.readUInt32BE(16)).toBe(OG_WIDTH);
     expect(homePng.readUInt32BE(20)).toBe(OG_HEIGHT);
     expect(coachPng.readUInt32BE(16)).toBe(OG_WIDTH);
@@ -186,6 +313,7 @@ describe('CONFIG, Ecosystem parity & APW-009 terminology discipline', () => {
     expect(CONFIG.cohort.bannerShort).toContain(CONFIG.cohort.nextCohort);
     expect(CONFIG.cohort.description).toContain(CONFIG.cohort.nextCohort);
     expect(CONFIG.cohort.description).toContain(CONFIG.cohort.fullDate);
+    expect(CONFIG.cohort.primaryCtaLabel).toBe(`Apply for ${CONFIG.cohort.nextCohort}`);
     expect(CONFIG.cohort.activeCohortLabel).toBe(CONFIG.cohort.nextCohort);
     expect(CONFIG.cohort.finalCtaKicker).toContain(CONFIG.cohort.nextCohort);
     expect(CONFIG.cohort.finalCtaHeading).toContain(CONFIG.cohort.nextCohort);
@@ -204,13 +332,14 @@ describe('CONFIG, Ecosystem parity & APW-009 terminology discipline', () => {
     expect(openCohort.bannerFull).not.toContain('SOLD OUT');
     expect(openCohort.description).toContain('4 of 15 spots remain');
     expect(openCohort.heroPillLabel).toContain('4/15 Spots');
+    expect(openCohort.primaryCtaLabel).toBe('Apply Now');
     expect(openCohort.activeCohortLabel).toBe('January 10');
     expect(openCohort.finalCtaKicker).toContain('4 of 15 Spots Left');
     expect(openCohort.finalCtaHeading).toContain('January 10');
     expect(openCohort.finalCtaBody).not.toContain('waitlist');
   });
 
-  it('includes all 4 Apex Ecosystem apps symmetrically, dual Step 02 links, and Mission targets', () => {
+  it('includes all 4 Apex Ecosystem apps symmetrically, dual Step 02 links, and direct B2B mailto channels', () => {
     const ids = ECOSYSTEM_APPS.map((a) => a.id);
     expect(ids).toEqual(['hq', 'apw', 'speed', 'skill']);
     expect(CONFIG.brand).toBe('Apex Movement CO');
@@ -221,9 +350,12 @@ describe('CONFIG, Ecosystem parity & APW-009 terminology discipline', () => {
     expect(ECOSYSTEM_PATHWAY).toHaveLength(4);
     expect(INQUIRY_CHANNELS.length).toBeGreaterThanOrEqual(5);
 
-    const sponsorshipChannel = INQUIRY_CHANNELS.find((c) => c.href.startsWith('mailto:'));
-    expect(sponsorshipChannel?.href).toContain('mailto:apexmovement@gmail.com');
-    expect(sponsorshipChannel?.external).toBe(false);
+    const mailtoChannels = INQUIRY_CHANNELS.filter((c) => c.href.startsWith('mailto:'));
+    expect(mailtoChannels.length).toBe(2);
+    for (const ch of mailtoChannels) {
+      expect(ch.href).toContain('mailto:apexmovement@gmail.com');
+      expect(ch.external).toBe(false);
+    }
 
     // Step 02 must link directly to both Speed Run and Skill Run
     const competeStep = ECOSYSTEM_PATHWAY.find((s) => s.step === '02');
@@ -265,8 +397,8 @@ describe('CONFIG, Ecosystem parity & APW-009 terminology discipline', () => {
   });
 });
 
-describe('Coach static data, CSP fonts & repo asset hygiene', () => {
-  it('keeps alumni URLs aligned with platform labels and assistant coaches linked', () => {
+describe('Coach static data, self-hosted WOFF2 fonts & repo asset hygiene', () => {
+  it('keeps alumni URLs, enrollment steps, and assistant coach dimensions valid', () => {
     expect(COACH_ALUMNI.length).toBe(32);
     for (const alum of COACH_ALUMNI) {
       expect(alum.url).toMatch(/^https:\/\//);
@@ -278,14 +410,18 @@ describe('Coach static data, CSP fonts & repo asset hygiene', () => {
       }
     }
 
+    expect(ENROLLMENT_STEPS).toHaveLength(3);
+
     expect(ASSISTANT_COACHES).toHaveLength(3);
     for (const coach of ASSISTANT_COACHES) {
       expect(coach.url).toMatch(/^https:\/\//);
       expect(coach.handle.length).toBeGreaterThan(0);
+      expect(coach.width).toBeGreaterThan(0);
+      expect(coach.height).toBeGreaterThan(0);
     }
   });
 
-  it('enforces clean assets, single lockfile, CSP-safe fonts, and zero Helmet dependency', () => {
+  it('enforces clean assets, self-hosted WOFF2 fonts, prerender CSP/stubs, and mobile GPU blur diet', () => {
     expect(PROGRAM_MODULES.filter((m) => m.track === 'coaching')).toHaveLength(3);
     expect(PROGRAM_MODULES.filter((m) => m.track === 'business')).toHaveLength(3);
     expect(COACH_FAQS.length).toBeGreaterThanOrEqual(10);
@@ -293,11 +429,22 @@ describe('Coach static data, CSP fonts & repo asset hygiene', () => {
     const rootDir = process.cwd();
     const publicDir = path.resolve(rootDir, 'public');
 
+    for (const fontFile of [
+      'space-grotesk-latin.woff2',
+      'inter-latin.woff2',
+      'jetbrains-mono-latin.woff2',
+    ]) {
+      const fontPath = path.join(publicDir, 'fonts', fontFile);
+      expect(fs.existsSync(fontPath)).toBe(true);
+      expect(fs.statSync(fontPath).size).toBeGreaterThan(10_000);
+    }
+
     for (const coach of ASSISTANT_COACHES) {
       expect(coach.image).toMatch(/^\/[a-z0-9-]+\.webp$/);
       expect(fs.existsSync(path.join(publicDir, coach.image.replace(/^\/+/, '')))).toBe(true);
     }
     expect(fs.existsSync(path.join(publicDir, 'ryanford.webp'))).toBe(true);
+    expect(fs.statSync(path.join(publicDir, 'autumn.webp')).size).toBeLessThan(80_000);
 
     expect(HERO_CLIPS).toHaveLength(3);
     for (const clip of HERO_CLIPS) {
@@ -313,6 +460,9 @@ describe('Coach static data, CSP fonts & repo asset hygiene', () => {
     const indexHtml = fs.readFileSync(path.join(rootDir, 'index.html'), 'utf-8');
     expect(indexHtml).not.toContain('media="print"');
     expect(indexHtml).not.toContain('onload=');
+    expect(indexHtml).not.toContain('fonts.googleapis.com');
+    expect(indexHtml).toContain('/fonts/space-grotesk-latin.woff2');
+    expect(indexHtml).toContain('/fonts/inter-latin.woff2');
     expect(indexHtml).toContain('params.delete("theme")');
     expect(indexHtml).toContain('"JetBrains Mono"');
 
@@ -333,6 +483,9 @@ describe('Coach static data, CSP fonts & repo asset hygiene', () => {
 
     const pkgJson = JSON.parse(fs.readFileSync(path.join(rootDir, 'package.json'), 'utf-8'));
     expect(pkgJson.dependencies['react-helmet-async']).toBeUndefined();
+    expect(pkgJson.dependencies['@tailwindcss/vite']).toBeUndefined();
+    expect(pkgJson.dependencies['@vitejs/plugin-react']).toBeUndefined();
+    expect(pkgJson.engines?.node).toBe('>=22.0.0');
 
     const gitignore = fs.readFileSync(path.join(rootDir, '.gitignore'), 'utf-8');
     expect(gitignore).toContain('public/assets/aistudio/');
@@ -341,9 +494,27 @@ describe('Coach static data, CSP fonts & repo asset hygiene', () => {
       expect(fs.existsSync(path.join(rootDir, 'bun.lock'))).toBe(false);
       expect(fs.existsSync(path.join(publicDir, 'assets', 'aistudio'))).toBe(false);
     }
+
     const distDir = path.resolve(rootDir, 'dist');
     if (fs.existsSync(distDir)) {
       expect(fs.existsSync(path.join(distDir, 'assets', 'aistudio'))).toBe(false);
+      const distIndex = fs.readFileSync(path.join(distDir, 'index.html'), 'utf-8');
+      expect(distIndex).toContain('http-equiv="Content-Security-Policy"');
+      expect(distIndex).toContain("script-src 'self' 'sha256-");
+
+      const dist404 = fs.readFileSync(path.join(distDir, '404.html'), 'utf-8');
+      expect(dist404).toContain('<title>Page Not Found | Apex Movement</title>');
+      expect(dist404).toContain(
+        `property="og:title" content="${ROUTES_SEO.home.fullTitle.replace(/&/g, '&amp;')}"`,
+      );
+
+      for (const alias of STATIC_REDIRECT_ROUTES) {
+        const stubPath = path.join(distDir, alias.fromPath, 'index.html');
+        expect(fs.existsSync(stubPath)).toBe(true);
+        const stubHtml = fs.readFileSync(stubPath, 'utf-8');
+        expect(stubHtml).toContain('http-equiv="Content-Security-Policy"');
+        expect(stubHtml).toContain('window.location.replace');
+      }
     }
   });
 });

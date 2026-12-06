@@ -47,6 +47,8 @@ export function SEO({
       : `${title} | Apex Movement`
     : defaults.fullTitle;
   const resolvedDescription = description || defaults.description;
+  const resolvedOgTitle = title ? resolvedTitle : defaults.ogTitle || resolvedTitle;
+  const resolvedOgDescription = description || defaults.ogDescription || resolvedDescription;
   const resolvedUrl = url || defaults.canonicalUrl;
   const resolvedImage = image || defaults.image;
   const robots = defaults.robots;
@@ -60,14 +62,14 @@ export function SEO({
     upsertCanonical(resolvedUrl);
 
     upsertMeta('property', 'og:url', resolvedUrl);
-    upsertMeta('property', 'og:title', resolvedTitle);
-    upsertMeta('property', 'og:description', resolvedDescription);
+    upsertMeta('property', 'og:title', resolvedOgTitle);
+    upsertMeta('property', 'og:description', resolvedOgDescription);
     upsertMeta('property', 'og:image', resolvedImage);
     upsertMeta('property', 'og:image:alt', imageAlt);
 
     upsertMeta('name', 'twitter:url', resolvedUrl);
-    upsertMeta('name', 'twitter:title', resolvedTitle);
-    upsertMeta('name', 'twitter:description', resolvedDescription);
+    upsertMeta('name', 'twitter:title', resolvedOgTitle);
+    upsertMeta('name', 'twitter:description', resolvedOgDescription);
     upsertMeta('name', 'twitter:image', resolvedImage);
     upsertMeta('name', 'twitter:image:alt', imageAlt);
 
@@ -77,7 +79,16 @@ export function SEO({
     } else if (existingRobots) {
       existingRobots.remove();
     }
-  }, [resolvedTitle, resolvedDescription, resolvedUrl, resolvedImage, imageAlt, robots]);
+  }, [
+    resolvedTitle,
+    resolvedDescription,
+    resolvedOgTitle,
+    resolvedOgDescription,
+    resolvedUrl,
+    resolvedImage,
+    imageAlt,
+    robots,
+  ]);
 
   return null;
 }

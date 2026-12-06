@@ -90,6 +90,9 @@ export interface EcosystemStatsSnapshot {
   };
 }
 
+export type UtmKey = 'utm_source' | 'utm_medium' | 'utm_campaign' | 'utm_content' | 'utm_term';
+export type UtmParams = Partial<Record<UtmKey, string>>;
+
 export interface CoachAlumni {
   name: string;
   cohort: string;
@@ -103,6 +106,8 @@ export interface CoachTeamMember {
   credentials: string;
   focus: string;
   image: string;
+  width: number;
+  height: number;
   url: string;
   handle: string;
 }

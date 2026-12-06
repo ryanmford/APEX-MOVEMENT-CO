@@ -13,11 +13,11 @@ import {
 } from '../data';
 import { useAppContext } from '../contexts/AppContext';
 import {
-  buildSisterAppUrl,
   cn,
   formatSyncDate,
   MISSION_TARGETS,
 } from '../lib/apex-utils';
+import { preloadCoachRoute } from '../lib/route-preload';
 import type { EcosystemAccent, PortfolioProject } from '../types';
 
 const ACCENT_LINE: Record<EcosystemAccent, string> = {
@@ -43,16 +43,16 @@ const ACCENT_HOVER_BORDER: Record<EcosystemAccent, string> = {
 
 function EcosystemAppCard({
   project,
-  theme,
   className,
 }: {
   project: PortfolioProject;
-  theme: 'light' | 'dark';
   className?: string;
 }) {
-  const resolvedHref = project.supportsThemeParam
-    ? buildSisterAppUrl(project.href, { theme })
-    : project.href;
+  const { trackUrl } = useAppContext();
+  const resolvedHref = trackUrl(project.href, {
+    includeTheme: project.supportsThemeParam,
+    placement: `card_${project.id}`,
+  });
 
   return (
     <article
@@ -119,7 +119,11 @@ function EcosystemAppCard({
             {project.deepLinks.map((deep) => (
               <a
                 key={deep.path}
-                href={buildSisterAppUrl(project.href, { path: deep.path, theme })}
+                href={trackUrl(project.href, {
+                  path: deep.path,
+                  includeTheme: project.supportsThemeParam,
+                  placement: `card_${project.id}_${deep.path.replace(/^\/+/, '')}`,
+                })}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1 min-h-[44px] sm:min-h-[38px] px-3 rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-zinc-50/90 dark:bg-white/[0.03] text-xs font-medium text-zinc-700 dark:text-zinc-200 hover:border-zinc-400 dark:hover:border-white/25 hover:text-zinc-950 dark:hover:text-white transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
@@ -140,16 +144,18 @@ function EcosystemAppCard({
 
 function CoreProjectCard({
   project,
-  theme,
   className,
 }: {
   project: PortfolioProject;
-  theme: 'light' | 'dark';
   className?: string;
 }) {
-  const resolvedHref = project.supportsThemeParam
-    ? buildSisterAppUrl(project.href, { theme })
-    : project.href;
+  const { trackUrl } = useAppContext();
+  const resolvedHref = project.internal
+    ? project.href
+    : trackUrl(project.href, {
+        includeTheme: project.supportsThemeParam,
+        placement: `core_${project.id}`,
+      });
 
   const cardClasses = cn(
     'group relative flex flex-col justify-between p-6 sm:p-8 rounded-2xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#09090b] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white',
@@ -208,8 +214,15 @@ function CoreProjectCard({
   );
 
   if (project.internal) {
+    const isCoachLink = project.href === '/coach';
     return (
-      <Link to={project.href} className={cardClasses}>
+      <Link
+        to={project.href}
+        onPointerEnter={isCoachLink ? preloadCoachRoute : undefined}
+        onFocus={isCoachLink ? preloadCoachRoute : undefined}
+        onTouchStart={isCoachLink ? preloadCoachRoute : undefined}
+        className={cardClasses}
+      >
         {inner}
       </Link>
     );
@@ -289,7 +302,6 @@ const MISSION_METRICS = [
   },
 ];
 
-const HERO_CLIP_STORAGE_KEY = 'apex_hq_hero_clip_index';
 const CROSSFADE_MS = 320;
 const PRE_END_LEAD_SEC = 0.35;
 
@@ -298,32 +310,21 @@ type VideoWithFrameCallback = HTMLVideoElement & {
   cancelVideoFrameCallback?: (handle: number) => void;
 };
 
-function getInitialHeroClipIndex(): number {
-  if (typeof window === 'undefined' || HERO_CLIPS.length === 0) return 0;
-  try {
-    const raw = window.sessionStorage.getItem(HERO_CLIP_STORAGE_KEY);
-    const prev = raw !== null ? Number.parseInt(raw, 10) : -1;
-    return Number.isFinite(prev) && prev >= 0 ? (prev + 1) % HERO_CLIPS.length : 0;
-  } catch {
-    return 0;
-  }
-}
-
 type ClipFallbackTier = 'gif' | 'poster';
 
 /**
  * Double-buffered A/B hero video deck (adapted from SKILL-015):
- * - Instant LCP via high-priority <img> poster hidden once first frame paints
+ * - Starts deterministically on clip 0 so `<link rel="preload" href="/media/apex-hero-1.webp">`
+ *   achieves 100% cold-load LCP hit rate, then auto-advances across clips 01 → 02 → 03
  * - Arms standby slot only after initial clip starts playing
  * - Seamless 320ms crossfade on auto-advance (0.35s before clip end) and manual clip switch
  * - Respects IntersectionObserver, visibilitychange, and prefers-reduced-motion
  */
 function HeroMediaReel() {
-  const [slotIndices, setSlotIndices] = useState<[number, number]>(() => {
-    const first = getInitialHeroClipIndex();
-    const second = HERO_CLIPS.length > 1 ? (first + 1) % HERO_CLIPS.length : first;
-    return [first, second];
-  });
+  const [slotIndices, setSlotIndices] = useState<[number, number]>(() => [
+    0,
+    HERO_CLIPS.length > 1 ? 1 : 0,
+  ]);
   const [activeSlot, setActiveSlot] = useState<0 | 1>(0);
   const [outgoingSlot, setOutgoingSlot] = useState<0 | 1 | null>(null);
   const [standbyArmed, setStandbyArmed] = useState(false);
@@ -360,14 +361,6 @@ function HeroMediaReel() {
   const activeClip = HERO_CLIPS[activeClipIndex] ?? HERO_CLIPS[0];
   const activeFallback = fallbackById[activeClip.id];
   const isPosterHidden = hasFirstFrame && !activeFallback && !reducedMotion;
-
-  useEffect(() => {
-    try {
-      window.sessionStorage.setItem(HERO_CLIP_STORAGE_KEY, String(activeClipIndex));
-    } catch {
-      // Ignore storage errors
-    }
-  }, [activeClipIndex]);
 
   const clearPendingSwapTimers = useCallback(() => {
     if (swapCleanupTimerRef.current !== null) {
@@ -595,13 +588,15 @@ function HeroMediaReel() {
     <div className="lg:col-span-5 flex justify-center lg:justify-end">
       <div
         ref={containerRef}
-        className="relative w-full h-[250px] sm:h-auto sm:max-w-[330px] sm:aspect-[4/5] rounded-2xl overflow-hidden border border-zinc-200 dark:border-white/[0.08] bg-zinc-950"
+        className="relative w-full h-[250px] sm:h-auto sm:max-w-[330px] lg:max-w-[380px] sm:aspect-[4/5] rounded-2xl overflow-hidden border border-zinc-200 dark:border-white/[0.08] bg-zinc-950"
       >
         {/* High-priority poster backdrop for instant LCP before first video frame paints */}
         <img
           src={activeClip.poster}
           alt={isPosterHidden ? '' : activeClip.alt}
           aria-hidden={isPosterHidden}
+          width={320}
+          height={400}
           fetchPriority="high"
           decoding="async"
           referrerPolicy="no-referrer"
@@ -616,6 +611,8 @@ function HeroMediaReel() {
             key={`${activeClip.id}-gif`}
             src={activeClip.fallbackGif}
             alt={activeClip.alt}
+            width={320}
+            height={400}
             referrerPolicy="no-referrer"
             decoding="async"
             onError={() => markFallback(activeClip.id, 'poster')}
@@ -726,6 +723,9 @@ function HeroMediaReel() {
 
           <Link
             to="/coach"
+            onPointerEnter={preloadCoachRoute}
+            onFocus={preloadCoachRoute}
+            onTouchStart={preloadCoachRoute}
             className="min-h-[44px] px-2 inline-flex items-center font-mono text-[11px] font-semibold text-amber-300 hover:text-amber-200 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white rounded-md"
           >
             {CONFIG.cohort.heroPillLabel}
@@ -737,7 +737,16 @@ function HeroMediaReel() {
 }
 
 export default function Home() {
-  const { theme, openModal } = useAppContext();
+  const { openModal, trackUrl } = useAppContext();
+
+  useEffect(() => {
+    const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+    if (conn?.saveData) return;
+    const timer = window.setTimeout(() => {
+      preloadCoachRoute();
+    }, 1500);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   return (
     <div className="w-full">
@@ -781,7 +790,7 @@ export default function Home() {
 
                 <div className="grid grid-cols-2 sm:flex sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3 mb-3.5 sm:mb-6">
                   <a
-                    href={CONFIG.skoolLink}
+                    href={trackUrl(CONFIG.skoolLink, { placement: 'hero_skool' })}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center justify-center gap-1.5 sm:gap-2.5 min-h-[44px] sm:min-h-[48px] px-3 sm:px-7 rounded-xl bg-zinc-950 text-white dark:bg-white dark:text-zinc-950 font-semibold text-xs sm:text-sm hover:opacity-90 active:scale-[0.98] transition-opacity whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
@@ -793,6 +802,9 @@ export default function Home() {
 
                   <Link
                     to="/coach"
+                    onPointerEnter={preloadCoachRoute}
+                    onFocus={preloadCoachRoute}
+                    onTouchStart={preloadCoachRoute}
                     className="inline-flex items-center justify-center gap-1.5 sm:gap-2.5 min-h-[44px] sm:min-h-[48px] px-3 sm:px-6 rounded-xl border border-zinc-300 dark:border-white/15 bg-white/80 dark:bg-white/[0.03] text-zinc-950 dark:text-white font-semibold text-xs sm:text-sm hover:bg-zinc-100 dark:hover:bg-white/[0.08] active:scale-[0.98] transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
                   >
                     <span>Coach Mentorship</span>
@@ -805,7 +817,7 @@ export default function Home() {
               <div className="pt-2.5 sm:pt-4 border-t border-zinc-200/80 dark:border-white/[0.07]">
                 <div className="flex items-center justify-between sm:justify-start sm:flex-wrap gap-x-2 sm:gap-x-3 gap-y-1 text-[11px] sm:text-xs font-medium text-zinc-600 dark:text-zinc-400">
                   <a
-                    href={buildSisterAppUrl(CONFIG.links.apw, { theme })}
+                    href={trackUrl(CONFIG.links.apw, { includeTheme: true, placement: 'hero_strip_apw' })}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1.5 sm:gap-2 min-h-[44px] hover:text-zinc-950 dark:hover:text-white transition-colors whitespace-nowrap"
@@ -822,7 +834,7 @@ export default function Home() {
                     ·
                   </span>
                   <a
-                    href={buildSisterAppUrl(CONFIG.links.speedRun, { theme })}
+                    href={trackUrl(CONFIG.links.speedRun, { includeTheme: true, placement: 'hero_strip_speed' })}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1.5 sm:gap-2 min-h-[44px] hover:text-zinc-950 dark:hover:text-white transition-colors whitespace-nowrap"
@@ -836,7 +848,7 @@ export default function Home() {
                     ·
                   </span>
                   <a
-                    href={buildSisterAppUrl(CONFIG.links.skillRun, { theme })}
+                    href={trackUrl(CONFIG.links.skillRun, { includeTheme: true, placement: 'hero_strip_skill' })}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1.5 sm:gap-2 min-h-[44px] hover:text-zinc-950 dark:hover:text-white transition-colors whitespace-nowrap"
@@ -896,7 +908,6 @@ export default function Home() {
               <EcosystemAppCard
                 key={project.id}
                 project={project}
-                theme={theme}
                 className={project.featured ? 'md:col-span-2' : undefined}
               />
             ))}
@@ -919,7 +930,11 @@ export default function Home() {
                 return (
                   <a
                     key={m.label}
-                    href={buildSisterAppUrl(CONFIG.links.apw, { path: m.path, theme })}
+                    href={trackUrl(CONFIG.links.apw, {
+                      path: m.path,
+                      includeTheme: true,
+                      placement: `mission_${m.label.toLowerCase().replace(/\s+/g, '_')}`,
+                    })}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="group block rounded-xl p-3 border border-transparent hover:border-zinc-200 dark:hover:border-white/[0.08] hover:bg-zinc-50 dark:hover:bg-white/[0.03] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
@@ -1025,17 +1040,23 @@ export default function Home() {
                           </>
                         );
                         return sub.internal ? (
-                          <Link key={sub.label} to={sub.href} className={subClasses}>
+                          <Link
+                            key={sub.label}
+                            to={sub.href}
+                            onPointerEnter={sub.href === '/coach' ? preloadCoachRoute : undefined}
+                            onFocus={sub.href === '/coach' ? preloadCoachRoute : undefined}
+                            onTouchStart={sub.href === '/coach' ? preloadCoachRoute : undefined}
+                            className={subClasses}
+                          >
                             {subInner}
                           </Link>
                         ) : (
                           <a
                             key={sub.label}
-                            href={
-                              sub.supportsThemeParam
-                                ? buildSisterAppUrl(sub.href, { theme })
-                                : sub.href
-                            }
+                            href={trackUrl(sub.href, {
+                              includeTheme: sub.supportsThemeParam,
+                              placement: `pathway_${item.step}_${sub.label.toLowerCase().replace(/\s+/g, '_')}`,
+                            })}
                             target="_blank"
                             rel="noopener noreferrer"
                             className={subClasses}
@@ -1050,9 +1071,12 @@ export default function Home() {
               }
 
               const targetHref = item.href ?? '/';
-              const resolvedHref = item.supportsThemeParam
-                ? buildSisterAppUrl(targetHref, { theme })
-                : targetHref;
+              const resolvedHref = item.internal
+                ? targetHref
+                : trackUrl(targetHref, {
+                    includeTheme: item.supportsThemeParam,
+                    placement: `pathway_${item.step}`,
+                  });
 
               const content = (
                 <>
@@ -1095,7 +1119,14 @@ export default function Home() {
                 'group p-6 flex flex-col justify-between bg-white dark:bg-[#09090b] hover:bg-zinc-50 dark:hover:bg-[#111114] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-zinc-950 dark:focus-visible:ring-white';
 
               return item.internal ? (
-                <Link key={item.step} to={targetHref} className={stepClasses}>
+                <Link
+                  key={item.step}
+                  to={targetHref}
+                  onPointerEnter={targetHref === '/coach' ? preloadCoachRoute : undefined}
+                  onFocus={targetHref === '/coach' ? preloadCoachRoute : undefined}
+                  onTouchStart={targetHref === '/coach' ? preloadCoachRoute : undefined}
+                  className={stepClasses}
+                >
                   {content}
                 </Link>
               ) : (
@@ -1137,7 +1168,7 @@ export default function Home() {
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
             {PORTFOLIO_CORE.map((project) => (
-              <CoreProjectCard key={project.id} project={project} theme={theme} />
+              <CoreProjectCard key={project.id} project={project} />
             ))}
           </div>
         </div>
@@ -1159,7 +1190,9 @@ export default function Home() {
             {PORTFOLIO_RESOURCES.map((item) => (
               <a
                 key={item.title}
-                href={item.href}
+                href={trackUrl(item.href, {
+                  placement: `resource_${item.meta.toLowerCase().replace(/[^a-z0-9]+/g, '_')}`,
+                })}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="group py-5 px-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-zinc-50 dark:hover:bg-white/[0.025] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-zinc-950 dark:focus-visible:ring-white"

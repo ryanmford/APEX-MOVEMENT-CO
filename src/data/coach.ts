@@ -35,6 +35,24 @@ export const COACH_ALUMNI: CoachAlumni[] = [
   { name: 'Amos Rendao', cohort: 'Dec 2011', metric: '10.8k YouTube', url: 'https://www.youtube.com/@amosrendao' },
 ];
 
+export const ENROLLMENT_STEPS = [
+  {
+    step: '01',
+    title: 'Book 20-Min Fit Call',
+    detail: 'Pick a slot on Calendly and share your current coaching background, goals, and schedule.',
+  },
+  {
+    step: '02',
+    title: 'Practice & Track Audit',
+    detail: 'Map your L1/L2 certification path and identify the fastest bottlenecks in your coaching model.',
+  },
+  {
+    step: '03',
+    title: 'Cohort Onboarding',
+    detail: 'If aligned, lock one of the 15 seats and start pre-cohort setup immediately.',
+  },
+] as const;
+
 export const COACH_METHOD_POINTS: string[] = [
   'Decouple your time from your income',
   'Package your unique movement philosophy',
@@ -50,6 +68,8 @@ export const ASSISTANT_COACHES: CoachTeamMember[] = [
     credentials: 'World Champion · 640k Instagram',
     focus: 'Speed parkour, content, marketing',
     image: '/taylor-carpenter.webp',
+    width: 549,
+    height: 747,
     url: 'https://www.instagram.com/tlynncarpenter',
     handle: '@tlynncarpenter',
   },
@@ -59,6 +79,8 @@ export const ASSISTANT_COACHES: CoachTeamMember[] = [
     credentials: 'Apex Denver Owner',
     focus: 'Sales, leadership, business',
     image: '/autumn.webp',
+    width: 640,
+    height: 640,
     url: 'https://apexdenver.com',
     handle: 'apexdenver.com',
   },
@@ -68,6 +90,8 @@ export const ASSISTANT_COACHES: CoachTeamMember[] = [
     credentials: 'World Champion · Apex Denver Owner',
     focus: 'Parkour, community, culture',
     image: '/rob.webp',
+    width: 900,
+    height: 872,
     url: 'https://www.instagram.com/apexdenver',
     handle: '@apexdenver',
   },
