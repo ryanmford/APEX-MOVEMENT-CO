@@ -13,6 +13,7 @@ import {
   buildFaqPageJsonLd,
   isDegradedMetricSet,
   isGlobalModalType,
+  isSaveDataEnabled,
   mergeEcosystemStats,
   formatSyncDate,
   MISSION_TARGETS,
@@ -21,6 +22,7 @@ import {
   SITE_ORIGIN,
   CANONICAL_SAME_AS,
 } from '../apex-utils';
+import { shouldPreloadCoachOnBoot } from '../route-preload';
 import { renderHqOgPng, OG_WIDTH, OG_HEIGHT } from '../hq-og';
 import {
   CONFIG,
@@ -151,7 +153,7 @@ describe('buildSisterAppUrl, UTM attribution & share helpers', () => {
     expect(aborted).toBeNull();
   });
 
-  it('validates modal query params and sync dates cleanly', () => {
+  it('validates modal query params, boot route preloading, Save-Data, and sync dates cleanly', () => {
     expect(isGlobalModalType('inquiries')).toBe(true);
     expect(isGlobalModalType('privacy')).toBe(true);
     expect(isGlobalModalType('terms')).toBe(true);
@@ -160,6 +162,20 @@ describe('buildSisterAppUrl, UTM attribution & share helpers', () => {
     expect(isGlobalModalType(null)).toBe(false);
     expect(formatSyncDate('2026-11-29T20:38:00.000Z')).toContain('2026');
     expect(formatSyncDate('not-a-date')).toBe('');
+
+    expect(shouldPreloadCoachOnBoot('/coach')).toBe(true);
+    expect(shouldPreloadCoachOnBoot('/coach/')).toBe(true);
+    expect(shouldPreloadCoachOnBoot('/apply')).toBe(true);
+    expect(shouldPreloadCoachOnBoot('/mentorship')).toBe(true);
+    expect(shouldPreloadCoachOnBoot('/certifications')).toBe(true);
+    expect(shouldPreloadCoachOnBoot('/hq/coach', '/hq/')).toBe(true);
+    expect(shouldPreloadCoachOnBoot('/')).toBe(false);
+    expect(shouldPreloadCoachOnBoot('/inquiries')).toBe(false);
+
+    vi.stubGlobal('navigator', { connection: { saveData: true } });
+    expect(isSaveDataEnabled()).toBe(true);
+    vi.stubGlobal('navigator', { connection: { saveData: false } });
+    expect(isSaveDataEnabled()).toBe(false);
   });
 });
 
@@ -377,11 +393,19 @@ describe('CONFIG, Ecosystem parity & APW-009 terminology discipline', () => {
     }
   });
 
-  it('enforces APW-009 Level-Up System terminology and SPEED-032 promo policy in APEX_ECOSYSTEM.md', () => {
+  it('enforces APW-009 Level-Up System, APW-023 Free Run rename, and SPEED-032 promo policy', () => {
     const constitution = fs.readFileSync(path.resolve(process.cwd(), 'APEX_ECOSYSTEM.md'), 'utf-8');
     const dataSource = fs.readFileSync(path.resolve(process.cwd(), 'src/data/index.tsx'), 'utf-8');
     expect(constitution).not.toMatch(/\bbelts?\b/i);
     expect(dataSource).not.toMatch(/\bbelts?\b/i);
+    expect(constitution).not.toContain('Speed/Skill/Style');
+    expect(constitution).not.toContain('**Style:**');
+    expect(dataSource).not.toContain('Speed, Skill, and Style');
+    expect(dataSource).not.toContain('Speed, Skill, Style');
+    expect(constitution).toContain('Speed/Skill/Free');
+    expect(constitution).toContain('Free / Free Run');
+    expect(dataSource).toContain('Speed, Skill, and Free');
+    expect(dataSource).toContain('Speed, Skill, Free, and Setting');
     expect(constitution).toContain('Level-Up System');
     expect(dataSource).toContain('Level-Up System');
     expect(constitution).toContain('Apex Movement CO');
@@ -431,12 +455,36 @@ describe('Coach static data, self-hosted WOFF2 fonts & repo asset hygiene', () =
 
     for (const fontFile of [
       'space-grotesk-latin.woff2',
+      'space-grotesk-latin-ext.woff2',
       'inter-latin.woff2',
+      'inter-latin-ext.woff2',
       'jetbrains-mono-latin.woff2',
+      'jetbrains-mono-latin-ext.woff2',
     ]) {
       const fontPath = path.join(publicDir, 'fonts', fontFile);
       expect(fs.existsSync(fontPath)).toBe(true);
       expect(fs.statSync(fontPath).size).toBeGreaterThan(10_000);
+    }
+
+    const indexCss = fs.readFileSync(path.join(rootDir, 'src/index.css'), 'utf-8');
+    expect(indexCss).toContain('unicode-range:');
+    expect(indexCss).toContain('/fonts/inter-latin-ext.woff2');
+    expect(indexCss).toContain('/fonts/space-grotesk-latin-ext.woff2');
+    expect(indexCss).toContain('/fonts/jetbrains-mono-latin-ext.woff2');
+
+    // Dedicated square favicon, touch icon, and Organization logo
+    const expectedSquareIcons: Array<[string, number]> = [
+      ['favicon-32x32.png', 32],
+      ['apple-touch-icon.png', 180],
+      ['logo-512.png', 512],
+    ];
+    for (const [iconFile, dim] of expectedSquareIcons) {
+      const buf = fs.readFileSync(path.join(publicDir, iconFile));
+      expect(buf.subarray(0, 8)).toEqual(
+        Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+      );
+      expect(buf.readUInt32BE(16)).toBe(dim);
+      expect(buf.readUInt32BE(20)).toBe(dim);
     }
 
     for (const coach of ASSISTANT_COACHES) {
@@ -463,6 +511,8 @@ describe('Coach static data, self-hosted WOFF2 fonts & repo asset hygiene', () =
     expect(indexHtml).not.toContain('fonts.googleapis.com');
     expect(indexHtml).toContain('/fonts/space-grotesk-latin.woff2');
     expect(indexHtml).toContain('/fonts/inter-latin.woff2');
+    expect(indexHtml).toContain('/favicon-32x32.png');
+    expect(indexHtml).toContain('/apple-touch-icon.png');
     expect(indexHtml).toContain('params.delete("theme")');
     expect(indexHtml).toContain('"JetBrains Mono"');
 
@@ -471,9 +521,11 @@ describe('Coach static data, self-hosted WOFF2 fonts & repo asset hygiene', () =
       'utf-8',
     );
     expect(modalHookSource).toContain('if (e.defaultPrevented) return;');
+    expect(modalHookSource).toContain('getClientRects()');
 
     const navSource = fs.readFileSync(path.join(rootDir, 'src/components/Navigation.tsx'), 'utf-8');
     expect(navSource).not.toMatch(/(?<![:-])backdrop-blur-/);
+    expect(navSource).not.toContain("window.setTimeout(() => openModal('inquiries')");
 
     const modalShellSource = fs.readFileSync(
       path.join(rootDir, 'src/components/ModalShell.tsx'),
@@ -485,7 +537,7 @@ describe('Coach static data, self-hosted WOFF2 fonts & repo asset hygiene', () =
     expect(pkgJson.dependencies['react-helmet-async']).toBeUndefined();
     expect(pkgJson.dependencies['@tailwindcss/vite']).toBeUndefined();
     expect(pkgJson.dependencies['@vitejs/plugin-react']).toBeUndefined();
-    expect(pkgJson.engines?.node).toBe('>=22.0.0');
+    expect(pkgJson.engines?.node).toBe('>=22.18.0');
 
     const gitignore = fs.readFileSync(path.join(rootDir, '.gitignore'), 'utf-8');
     expect(gitignore).toContain('public/assets/aistudio/');

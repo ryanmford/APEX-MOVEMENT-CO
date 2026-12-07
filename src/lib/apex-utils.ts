@@ -59,6 +59,12 @@ export function prefersReducedMotion(): boolean {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
+export function isSaveDataEnabled(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+  return Boolean(conn?.saveData);
+}
+
 export function scrollToTopSafe(): void {
   if (typeof window === 'undefined') return;
   window.scrollTo({
@@ -450,7 +456,7 @@ export interface RouteSeoMeta {
 }
 
 const HOME_DESCRIPTION =
-  'Physics-based parkour coaching, USPK-accredited mentorship, and open global progression platforms across Apex Parkour World, Speed Run, and Skill Run.';
+  'Principle-based parkour coaching, USPK-accredited mentorship, and open global progression platforms across Apex Parkour World, Speed Run, and Skill Run.';
 
 export const ROUTES_SEO: Record<'home' | 'coach' | 'notFound', RouteSeoMeta> = {
   home: {
@@ -516,7 +522,7 @@ export function buildOrganizationJsonLd(sameAs: string[], origin = SITE_ORIGIN) 
     url: `${cleanOrigin}/`,
     foundingDate: '2009',
     description: ROUTES_SEO.home.description,
-    logo: `${cleanOrigin}/apexlogo.png`,
+    logo: `${cleanOrigin}/logo-512.png`,
     sameAs,
   };
 }

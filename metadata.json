@@ -1,6 +1,6 @@
 {
   "name": "Apex Movement",
-  "description": "Physics-based parkour coaching, USPK-accredited mentorship, and open global progression platforms across Apex Parkour World, Speed Run, and Skill Run.",
+  "description": "Principle-based parkour coaching, USPK-accredited mentorship, and open global progression platforms across Apex Parkour World, Speed Run, and Skill Run.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

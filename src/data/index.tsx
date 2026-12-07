@@ -1,5 +1,4 @@
 import React from 'react';
-import { Instagram, Youtube, Twitter } from 'lucide-react';
 import ecosystemStatsJson from './ecosystem-stats.json';
 import type {
   EcosystemApp,
@@ -134,19 +133,54 @@ export const CONFIG = {
       key: 'instagram',
       label: 'Instagram',
       url: 'https://instagram.com/apexmovement',
-      icon: <Instagram size={18} aria-hidden="true" />,
+      icon: (
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+          <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+          <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+        </svg>
+      ),
     },
     {
       key: 'youtube',
       label: 'YouTube',
       url: 'https://youtube.com/apexmovement',
-      icon: <Youtube size={18} aria-hidden="true" />,
+      icon: (
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17" />
+          <path d="m10 15 5-3-5-3z" />
+        </svg>
+      ),
     },
     {
       key: 'x',
       label: 'X',
       url: 'https://x.com/apexmvmnt',
-      icon: <Twitter size={18} aria-hidden="true" />,
+      icon: (
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+        </svg>
+      ),
     },
   ],
 };
@@ -220,7 +254,7 @@ export const PORTFOLIO_APPS: PortfolioProject[] = [
     category: 'Global Ledger',
     title: 'Apex Parkour World',
     summary:
-      'One public progression record for parkour players, course setters, and coaches. Tracks the Level-Up System (0–100+) across Speed, Skill, and Style, Foundations proofs, a unified global spot map, and 4-track coaching certifications.',
+      'One public progression record for parkour players, course setters, and coaches. Tracks the Level-Up System (0–100+) across Speed, Skill, and Free, Foundations proofs, a unified global spot map, and 4-track coaching certifications.',
     meta: 'Level-Up System 0–100+ · Certs 0–400 · Unified Spot Map',
     statsLine: `${fmt(ECOSYSTEM_STATS.apw.players)} players · ${fmt(ECOSYSTEM_STATS.apw.spots)} spots · ${fmt(ECOSYSTEM_STATS.apw.clips)} clips · ${fmt(ECOSYSTEM_STATS.apw.cities)} cities`,
     ctaLabel: 'Open Ledger',
@@ -313,7 +347,7 @@ export const ECOSYSTEM_PATHWAY: EcosystemPathwayStep[] = [
     verb: 'Record',
     title: 'Level up on the ledger',
     summary:
-      'Every verified clip builds your permanent Level-Up System profile across Speed, Skill, Style, and Setting.',
+      'Every verified clip builds your permanent Level-Up System profile across Speed, Skill, Free, and Setting.',
     destinationLabel: 'Apex Parkour World',
     href: CONFIG.links.apw,
     supportsThemeParam: true,
@@ -352,7 +386,7 @@ export const PORTFOLIO_CORE: PortfolioProject[] = [
     category: 'Training Community',
     title: 'Apex Parkour Skool',
     summary:
-      'Worldwide online training hub for athletes, artists, and coaches. Physics-based progressions, strength protocols, Foundations verification, and direct coaching feedback.',
+      'Worldwide online training hub for athletes, artists, and coaches. Principle-based progressions, strength protocols, Foundations verification, and direct coaching feedback.',
     meta: 'Global Community · Curriculum · Foundations',
     ctaLabel: 'Join Skool',
     href: CONFIG.skoolLink,

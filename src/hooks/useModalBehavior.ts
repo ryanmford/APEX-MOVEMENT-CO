@@ -42,6 +42,15 @@ function isTopModal(id: string): boolean {
 const FOCUSABLE_SELECTOR =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
+function isElementVisible(el: HTMLElement): boolean {
+  if (el.getClientRects().length === 0) return false;
+  if (typeof window !== 'undefined' && typeof window.getComputedStyle === 'function') {
+    const style = window.getComputedStyle(el);
+    if (style.visibility === 'hidden' || style.display === 'none') return false;
+  }
+  return true;
+}
+
 export function useModalBehavior(
   isOpen: boolean,
   onClose: () => void,
@@ -67,7 +76,7 @@ export function useModalBehavior(
       if (!container.contains(document.activeElement)) {
         const firstFocusable = Array.from(
           container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
-        ).find((el) => el.offsetParent !== null);
+        ).find(isElementVisible);
         if (firstFocusable) {
           firstFocusable.focus({ preventScroll: true });
         } else {
@@ -87,7 +96,7 @@ export function useModalBehavior(
       if (e.key === 'Tab' && containerRef?.current) {
         const focusables = Array.from(
           containerRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
-        ).filter((el) => el.offsetParent !== null);
+        ).filter(isElementVisible);
 
         if (focusables.length === 0) {
           e.preventDefault();

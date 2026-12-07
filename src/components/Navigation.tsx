@@ -169,7 +169,7 @@ export const Navigation = React.memo(function Navigation({
   const handleInternalLinkClick = useCallback(
     (e: React.MouseEvent, targetPath: string) => {
       if (isModifiedClick(e)) return;
-      if (location.pathname === targetPath && !location.hash) {
+      if (location.pathname === targetPath && !location.search && !location.hash) {
         e.preventDefault();
         closeDrawer();
         setSwitcherOpen(false);
@@ -194,7 +194,7 @@ export const Navigation = React.memo(function Navigation({
       }
       setIsMenuOpen(false);
       setSwitcherOpen(false);
-      if (location.pathname === targetPath && location.hash) {
+      if (location.pathname === targetPath && (location.hash || location.search)) {
         e.preventDefault();
         navigate(targetPath);
         scrollToTopSafe();
@@ -205,6 +205,7 @@ export const Navigation = React.memo(function Navigation({
       drawerHistoryId,
       location.hash,
       location.pathname,
+      location.search,
       navigate,
       setIsMenuOpen,
       setSwitcherOpen,
@@ -212,19 +213,13 @@ export const Navigation = React.memo(function Navigation({
   );
 
   const handleMobileOpenInquiries = useCallback(() => {
-    if (
+    const replacingDrawerHistory =
       pushedDrawerHistoryRef.current &&
       typeof window !== 'undefined' &&
-      window.history.state?.hqMobileDrawer === drawerHistoryId
-    ) {
-      pushedDrawerHistoryRef.current = false;
-      setIsMenuOpen(false);
-      window.history.back();
-      window.setTimeout(() => openModal('inquiries'), 0);
-      return;
-    }
+      window.history.state?.hqMobileDrawer === drawerHistoryId;
+    pushedDrawerHistoryRef.current = false;
     setIsMenuOpen(false);
-    openModal('inquiries');
+    openModal('inquiries', { replace: replacingDrawerHistory });
   }, [drawerHistoryId, openModal, setIsMenuOpen]);
 
   const navLinks = useMemo(

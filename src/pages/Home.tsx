@@ -15,7 +15,9 @@ import { useAppContext } from '../contexts/AppContext';
 import {
   cn,
   formatSyncDate,
+  isSaveDataEnabled,
   MISSION_TARGETS,
+  prefersReducedMotion,
 } from '../lib/apex-utils';
 import { preloadCoachRoute } from '../lib/route-preload';
 import type { EcosystemAccent, PortfolioProject } from '../types';
@@ -330,10 +332,9 @@ function HeroMediaReel() {
   const [standbyArmed, setStandbyArmed] = useState(false);
   const [hasFirstFrame, setHasFirstFrame] = useState(false);
   const [fallbackById, setFallbackById] = useState<Record<string, ClipFallbackTier>>({});
-  const [reducedMotion, setReducedMotion] = useState<boolean>(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
-    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  });
+  const [reducedMotion, setReducedMotion] = useState<boolean>(
+    () => prefersReducedMotion() || isSaveDataEnabled(),
+  );
 
   const containerRef = useRef<HTMLDivElement>(null);
   const slotRefs = useRef<[HTMLVideoElement | null, HTMLVideoElement | null]>([null, null]);
@@ -415,8 +416,12 @@ function HeroMediaReel() {
         : null;
 
     const onMotionChange = (e: MediaQueryListEvent) => {
-      reducedMotionRef.current = e.matches;
-      setReducedMotion(e.matches);
+      const suppressed = e.matches || isSaveDataEnabled();
+      reducedMotionRef.current = suppressed;
+      setReducedMotion(suppressed);
+      if (suppressed) {
+        setHasFirstFrame(false);
+      }
       syncPlayback();
     };
     mql?.addEventListener('change', onMotionChange);
@@ -623,7 +628,8 @@ function HeroMediaReel() {
         {slots.map((slot) => {
           const isSlotActive = slot === activeSlot;
           const isSlotOutgoing = slot === outgoingSlot;
-          const shouldRenderSrc = isSlotActive || isSlotOutgoing || standbyArmed;
+          const shouldRenderSrc =
+            !reducedMotion && (isSlotActive || isSlotOutgoing || standbyArmed);
           const clipIndex = slotIndices[slot];
           const clip = HERO_CLIPS[clipIndex] ?? HERO_CLIPS[0];
           const videoVisible = !activeFallback && !reducedMotion;
@@ -639,7 +645,7 @@ function HeroMediaReel() {
               autoPlay={isSlotActive && videoVisible}
               muted
               playsInline
-              preload={isSlotActive ? 'auto' : standbyArmed ? 'auto' : 'none'}
+              preload={!reducedMotion && (isSlotActive || standbyArmed) ? 'auto' : 'none'}
               aria-label={isSlotActive && videoVisible ? clip.alt : undefined}
               aria-hidden={!isSlotActive || !videoVisible}
               onPlaying={() => {
@@ -740,10 +746,9 @@ export default function Home() {
   const { openModal, trackUrl } = useAppContext();
 
   useEffect(() => {
-    const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
-    if (conn?.saveData) return;
+    if (isSaveDataEnabled()) return;
     const timer = window.setTimeout(() => {
-      preloadCoachRoute();
+      void preloadCoachRoute();
     }, 1500);
     return () => window.clearTimeout(timer);
   }, []);
@@ -784,7 +789,7 @@ export default function Home() {
                 </h1>
 
                 <p className="text-sm sm:text-lg leading-snug sm:leading-relaxed text-zinc-600 dark:text-zinc-300 max-w-xl mb-4 sm:mb-7">
-                  Physics-based parkour coaching, accredited mentorship, and open global progression
+                  Principle-based parkour coaching, accredited mentorship, and open global progression
                   platforms built for athletes and coaches.
                 </p>
 

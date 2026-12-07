@@ -18,12 +18,16 @@ interface TrackUrlOptions {
   campaign?: string;
 }
 
+interface OpenModalOptions {
+  replace?: boolean;
+}
+
 interface AppContextType {
   theme: ThemeMode;
   setTheme: (theme: ThemeMode) => void;
   toggleTheme: () => void;
   activeModal: GlobalModalType | null;
-  openModal: (modal: GlobalModalType) => void;
+  openModal: (modal: GlobalModalType, options?: OpenModalOptions) => void;
   closeModal: () => void;
   sessionUtms: UtmParams;
   trackUrl: (baseUrl: string, options?: TrackUrlOptions) => string;
@@ -31,6 +35,7 @@ interface AppContextType {
 
 interface ModalHistoryState {
   hqModalOpened?: boolean;
+  hqMobileDrawer?: string;
 }
 
 const AppContext = createContext<AppContextType | null>(null);
@@ -105,16 +110,17 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
   }, []);
 
   const openModal = useCallback(
-    (modal: GlobalModalType) => {
+    (modal: GlobalModalType, options?: OpenModalOptions) => {
       const params = new URLSearchParams(location.search);
       if (params.get('modal') === modal) return;
       const alreadyHadModal = isGlobalModalType(params.get('modal'));
       params.set('modal', modal);
       const nextSearch = params.toString();
-      const prevState =
+      const rawPrevState =
         location.state && typeof location.state === 'object'
-          ? (location.state as ModalHistoryState)
+          ? { ...(location.state as ModalHistoryState) }
           : {};
+      delete rawPrevState.hqMobileDrawer;
       navigate(
         {
           pathname: location.pathname,
@@ -122,8 +128,8 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
           hash: location.hash,
         },
         {
-          replace: alreadyHadModal,
-          state: { ...prevState, hqModalOpened: true },
+          replace: Boolean(options?.replace || alreadyHadModal),
+          state: { ...rawPrevState, hqModalOpened: true },
         },
       );
     },
