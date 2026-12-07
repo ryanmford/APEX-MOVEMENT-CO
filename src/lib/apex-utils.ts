@@ -40,14 +40,22 @@ export function isGlobalModalType(value: string | null | undefined): value is Gl
   return Boolean(value && (GLOBAL_MODAL_KEYS as readonly string[]).includes(value));
 }
 
+export const ECOSYSTEM_URLS = {
+  hq: SITE_ORIGIN,
+  apw: 'https://ryanmford.github.io/apexparkourworld',
+  speedRun: 'https://apexspeedrun.com',
+  skillRun: 'https://apexskillrun.com',
+  denver: 'https://apexdenver.com',
+} as const;
+
 export const CANONICAL_SAME_AS = [
   'https://instagram.com/apexmovement',
   'https://youtube.com/apexmovement',
   'https://x.com/apexmvmnt',
-  'https://apexspeedrun.com',
-  'https://apexskillrun.com',
-  'https://ryanmford.github.io/apexparkourworld',
-  'https://apexdenver.com',
+  ECOSYSTEM_URLS.speedRun,
+  ECOSYSTEM_URLS.skillRun,
+  ECOSYSTEM_URLS.apw,
+  ECOSYSTEM_URLS.denver,
 ];
 
 export function cn(...classes: Array<string | false | null | undefined>): string {
@@ -59,10 +67,27 @@ export function prefersReducedMotion(): boolean {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
+interface NetworkInformationLike {
+  saveData?: boolean;
+  effectiveType?: string;
+}
+
 export function isSaveDataEnabled(): boolean {
   if (typeof navigator === 'undefined') return false;
-  const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+  const conn = (navigator as Navigator & { connection?: NetworkInformationLike }).connection;
   return Boolean(conn?.saveData);
+}
+
+export function isSlowConnection(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  const conn = (navigator as Navigator & { connection?: NetworkInformationLike }).connection;
+  if (!conn) return false;
+  if (conn.saveData) return true;
+  return (
+    conn.effectiveType === 'slow-2g' ||
+    conn.effectiveType === '2g' ||
+    conn.effectiveType === '3g'
+  );
 }
 
 export function scrollToTopSafe(): void {
@@ -556,7 +581,7 @@ export function buildEcosystemItemListJsonLd(origin = SITE_ORIGIN) {
         item: {
           '@type': 'WebApplication',
           name: 'Apex Parkour World',
-          url: 'https://ryanmford.github.io/apexparkourworld',
+          url: ECOSYSTEM_URLS.apw,
           applicationCategory: 'SportsApplication',
           operatingSystem: 'All',
           description:
@@ -569,7 +594,7 @@ export function buildEcosystemItemListJsonLd(origin = SITE_ORIGIN) {
         item: {
           '@type': 'WebApplication',
           name: 'Apex Speed Run',
-          url: 'https://apexspeedrun.com',
+          url: ECOSYSTEM_URLS.speedRun,
           applicationCategory: 'SportsApplication',
           operatingSystem: 'All',
           description:
@@ -582,7 +607,7 @@ export function buildEcosystemItemListJsonLd(origin = SITE_ORIGIN) {
         item: {
           '@type': 'WebApplication',
           name: 'Apex Skill Run',
-          url: 'https://apexskillrun.com',
+          url: ECOSYSTEM_URLS.skillRun,
           applicationCategory: 'SportsApplication',
           operatingSystem: 'All',
           description:
@@ -605,7 +630,7 @@ export function buildEcosystemItemListJsonLd(origin = SITE_ORIGIN) {
         item: {
           '@type': 'SportsActivityLocation',
           name: 'Apex Denver',
-          url: 'https://apexdenver.com',
+          url: ECOSYSTEM_URLS.denver,
           description:
             'The original Apex parkour training facility established in 2009 in Denver, Colorado.',
         },

@@ -1,4 +1,6 @@
-let coachChunkPromise: Promise<unknown> | null = null;
+import type React from 'react';
+
+let coachChunkPromise: Promise<React.ComponentType | null> | null = null;
 
 const COACH_BOOT_PATHS = new Set(['/coach', '/apply', '/mentorship', '/certifications']);
 
@@ -17,15 +19,17 @@ export function shouldPreloadCoachOnBoot(pathname: string, baseUrl = '/'): boole
 }
 
 /**
- * Idempotent chunk preloader for `/coach` so cold-boot, hover/touch/focus, or idle warm-up
- * eliminates Suspense loading flashes on client navigation.
+ * Idempotent chunk preloader for `/coach` so cold-boot hydration, hover/touch/focus, or idle
+ * warm-up resolves `<Coach />` without Suspense fallback flashes or hydration mismatches.
  */
-export function preloadCoachRoute(): Promise<unknown> {
+export function preloadCoachRoute(): Promise<React.ComponentType | null> {
   if (!coachChunkPromise) {
-    coachChunkPromise = import('../pages/Coach').catch((err) => {
-      coachChunkPromise = null;
-      return err;
-    });
+    coachChunkPromise = import('../pages/Coach')
+      .then((mod) => mod.default)
+      .catch(() => {
+        coachChunkPromise = null;
+        return null;
+      });
   }
   return coachChunkPromise;
 }

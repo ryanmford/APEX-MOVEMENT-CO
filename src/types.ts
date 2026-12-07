@@ -1,4 +1,4 @@
-export type EcosystemAccent = 'neutral' | 'blue' | 'violet' | 'amber';
+export type EcosystemAccent = 'neutral' | 'orange' | 'blue' | 'violet' | 'amber';
 
 export interface EcosystemApp {
   id: 'hq' | 'apw' | 'speed' | 'skill';
@@ -96,6 +96,7 @@ export type UtmParams = Partial<Record<UtmKey, string>>;
 export interface CoachAlumni {
   name: string;
   cohort: string;
+  role: string;
   metric: string;
   url: string;
 }

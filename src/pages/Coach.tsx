@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowUpRight,
   CheckCircle2,
@@ -14,6 +14,8 @@ import { SEO } from '../components/SEO';
 import { CONFIG, ECOSYSTEM_STATS } from '../data';
 import {
   COACH_ALUMNI,
+  COACH_OUTCOME_TRACKS,
+  COHORT_COMMITMENT_SPECS,
   ENROLLMENT_STEPS,
   COACH_METHOD_POINTS,
   ASSISTANT_COACHES,
@@ -50,6 +52,48 @@ export default function Coach() {
   const { trackUrl } = useAppContext();
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
   const [showAllAlumni, setShowAllAlumni] = useState(false);
+  const [showMobileStickyCta, setShowMobileStickyCta] = useState(false);
+
+  const heroCtaRef = useRef<HTMLDivElement>(null);
+  const finalCtaRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (typeof IntersectionObserver === 'undefined') return;
+    const heroEl = heroCtaRef.current;
+    const finalEl = finalCtaRef.current;
+    if (!heroEl || !finalEl) return;
+
+    let heroVisible = true;
+    let finalVisible = false;
+    let hasPassedHero = false;
+
+    const updateVisibility = () => {
+      setShowMobileStickyCta(hasPassedHero && !heroVisible && !finalVisible);
+    };
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.target === heroEl) {
+            heroVisible = entry.isIntersecting;
+            if (!entry.isIntersecting && entry.boundingClientRect.top < 0) {
+              hasPassedHero = true;
+            } else if (entry.boundingClientRect.top >= 0) {
+              hasPassedHero = false;
+            }
+          } else if (entry.target === finalEl) {
+            finalVisible = entry.isIntersecting;
+          }
+        }
+        updateVisibility();
+      },
+      { threshold: 0.05 },
+    );
+
+    observer.observe(heroEl);
+    observer.observe(finalEl);
+    return () => observer.disconnect();
+  }, []);
 
   const visibleAlumni = showAllAlumni ? COACH_ALUMNI : COACH_ALUMNI.slice(0, INITIAL_ALUMNI_COUNT);
 
@@ -112,7 +156,10 @@ export default function Coach() {
             {CONFIG.cohort.description}
           </p>
 
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+          <div
+            ref={heroCtaRef}
+            className="flex flex-col sm:flex-row items-center justify-center gap-3"
+          >
             <a
               href={trackUrl(CONFIG.calendlyLink, {
                 placement: 'coach_hero',
@@ -135,16 +182,30 @@ export default function Coach() {
               <ChevronDown className="w-4 h-4" aria-hidden="true" />
             </button>
           </div>
+
+          {/* Unboxed B2B Qualification & Commitment Specs */}
+          <div className="mt-7 flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 font-mono text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
+            {COHORT_COMMITMENT_SPECS.map((spec, idx) => (
+              <React.Fragment key={spec}>
+                {idx > 0 && (
+                  <span className="text-zinc-300 dark:text-zinc-700" aria-hidden="true">
+                    ·
+                  </span>
+                )}
+                <span>{spec}</span>
+              </React.Fragment>
+            ))}
+          </div>
         </div>
       </section>
 
-      {/* Alumni Directory (Compact Proof Wall + Expandable Full Roster) */}
+      {/* Alumni Directory (Outcome Practice Tracks + Expandable Full Roster) */}
       <section
         id="alumni"
         className="py-16 sm:py-24 px-4 sm:px-6 border-b border-zinc-200 dark:border-white/[0.08] bg-zinc-50/70 dark:bg-white/[0.015] scroll-mt-[calc(5rem+var(--safe-top))]"
       >
         <div className="max-w-6xl mx-auto">
-          <div className="max-w-2xl mx-auto text-center mb-12 space-y-3">
+          <div className="max-w-2xl mx-auto text-center mb-10 space-y-3">
             <p className="font-mono text-xs uppercase tracking-[0.16em] text-zinc-500 dark:text-zinc-400 tabular-nums">
               Alumni Track Record
             </p>
@@ -167,32 +228,60 @@ export default function Coach() {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+          {/* 3 Thesis-Aligned Graduate Practice Archetypes */}
+          <div className="mb-10 grid grid-cols-1 md:grid-cols-3 gap-px border border-zinc-200 dark:border-white/[0.08] rounded-2xl overflow-hidden bg-zinc-200 dark:bg-white/[0.08]">
+            {COACH_OUTCOME_TRACKS.map((track) => (
+              <div
+                key={track.index}
+                className="p-6 bg-white dark:bg-[#09090b] flex flex-col justify-between"
+              >
+                <div>
+                  <div className="font-mono text-xs tabular-nums text-amber-700 dark:text-amber-400 font-semibold mb-3">
+                    {track.index}.
+                  </div>
+                  <h3 className="font-display text-lg font-bold tracking-tight text-zinc-950 dark:text-white mb-2">
+                    {track.title}
+                  </h3>
+                  <p className="text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
+                    {track.summary}
+                  </p>
+                </div>
+                <p className="mt-5 pt-3 border-t border-zinc-200/70 dark:border-white/[0.06] font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+                  {track.proof}
+                </p>
+              </div>
+            ))}
+          </div>
+
+          <div className="grid grid-cols-1 min-[420px]:grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
             {visibleAlumni.map((alum) => (
               <a
                 key={`${alum.name}-${alum.cohort}`}
                 href={alum.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group p-4 rounded-xl border border-zinc-200/90 dark:border-white/[0.08] bg-white dark:bg-[#09090b] hover:border-zinc-400 dark:hover:border-white/25 transition-colors flex flex-col justify-between min-h-[92px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
+                className="group p-4 rounded-xl border border-zinc-200/90 dark:border-white/[0.08] bg-white dark:bg-[#09090b] hover:border-zinc-400 dark:hover:border-white/25 transition-colors flex flex-col justify-between min-h-[104px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
               >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="font-display text-sm sm:text-base font-bold tracking-tight text-zinc-950 dark:text-white leading-snug">
-                    {alum.name}
+                <div>
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="font-display text-sm sm:text-base font-bold tracking-tight text-zinc-950 dark:text-white leading-snug">
+                      {alum.name}
+                    </div>
+                    <ArrowUpRight
+                      className="w-3.5 h-3.5 text-zinc-400 dark:text-zinc-600 group-hover:text-zinc-950 dark:group-hover:text-white shrink-0 mt-0.5 transition-colors"
+                      aria-hidden="true"
+                    />
                   </div>
-                  <ArrowUpRight
-                    className="w-3.5 h-3.5 text-zinc-400 dark:text-zinc-600 group-hover:text-zinc-950 dark:group-hover:text-white shrink-0 mt-0.5 transition-colors"
-                    aria-hidden="true"
-                  />
+                  <div className="mt-1 text-xs font-medium text-amber-700 dark:text-amber-400 leading-snug">
+                    {alum.role}
+                  </div>
                 </div>
-                <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-[11px] tabular-nums">
-                  <span className="text-zinc-500 dark:text-zinc-400">{alum.cohort}</span>
+                <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-[11px] tabular-nums text-zinc-500 dark:text-zinc-400">
+                  <span>{alum.cohort}</span>
                   <span className="text-zinc-300 dark:text-zinc-700" aria-hidden="true">
                     ·
                   </span>
-                  <span className="text-amber-700 dark:text-amber-400 font-semibold">
-                    {alum.metric}
-                  </span>
+                  <span>{alum.metric}</span>
                 </div>
               </a>
             ))}
@@ -576,7 +665,7 @@ export default function Coach() {
             </div>
           </div>
 
-          <div className="max-w-2xl mx-auto text-center">
+          <div ref={finalCtaRef} className="max-w-2xl mx-auto text-center">
             <p className="font-mono text-xs uppercase tracking-[0.16em] text-amber-700 dark:text-amber-400 mb-3 tabular-nums">
               {CONFIG.cohort.finalCtaKicker}
             </p>
@@ -601,6 +690,41 @@ export default function Coach() {
           </div>
         </div>
       </section>
+
+      {/* Mobile-Only Zero-Blur Sticky Bottom Conversion Bar (visible only between Hero CTA and Final CTA) */}
+      <div
+        aria-hidden={!showMobileStickyCta}
+        className={cn(
+          'md:hidden fixed inset-x-0 bottom-0 z-[260] border-t border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#09090b] px-4 pt-2 pb-[calc(0.5rem+var(--safe-bottom))] transition-transform duration-200',
+          showMobileStickyCta
+            ? 'translate-y-0 pointer-events-auto'
+            : 'translate-y-full pointer-events-none',
+        )}
+      >
+        <div className="max-w-md mx-auto flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <div className="font-mono text-[11px] font-semibold text-amber-700 dark:text-amber-400 truncate tabular-nums">
+              {CONFIG.cohort.heroPillLabel}
+            </div>
+            <div className="text-xs text-zinc-600 dark:text-zinc-400 truncate">
+              3-Month USPK Mentorship
+            </div>
+          </div>
+          <a
+            href={trackUrl(CONFIG.calendlyLink, {
+              placement: 'coach_mobile_sticky',
+              campaign: 'coach_mentorship',
+            })}
+            target="_blank"
+            rel="noopener noreferrer"
+            tabIndex={showMobileStickyCta ? 0 : -1}
+            className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 rounded-xl bg-amber-400 hover:bg-amber-300 text-zinc-950 font-display font-bold uppercase tracking-wider text-xs transition-colors active:scale-[0.98] whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+          >
+            <span>{CONFIG.cohort.primaryCtaLabel}</span>
+            <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
+          </a>
+        </div>
+      </div>
     </div>
   );
 }

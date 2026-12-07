@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect, useRef } from 'react';
+import React, { useState, useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import { SEO } from '../components/SEO';
@@ -16,6 +16,7 @@ import {
   cn,
   formatSyncDate,
   isSaveDataEnabled,
+  isSlowConnection,
   MISSION_TARGETS,
   prefersReducedMotion,
 } from '../lib/apex-utils';
@@ -24,6 +25,7 @@ import type { EcosystemAccent, PortfolioProject } from '../types';
 
 const ACCENT_LINE: Record<EcosystemAccent, string> = {
   neutral: 'bg-zinc-950 dark:bg-white',
+  orange: 'bg-[#fe732c]',
   blue: 'bg-[#3b82f6]',
   violet: 'bg-[#a855f7]',
   amber: 'bg-amber-500',
@@ -31,6 +33,7 @@ const ACCENT_LINE: Record<EcosystemAccent, string> = {
 
 const ACCENT_TEXT: Record<EcosystemAccent, string> = {
   neutral: 'text-zinc-600 dark:text-zinc-400',
+  orange: 'text-[#cf4108] dark:text-[#ff9840]',
   blue: 'text-blue-600 dark:text-blue-400',
   violet: 'text-purple-600 dark:text-purple-400',
   amber: 'text-amber-700 dark:text-amber-400',
@@ -38,6 +41,7 @@ const ACCENT_TEXT: Record<EcosystemAccent, string> = {
 
 const ACCENT_HOVER_BORDER: Record<EcosystemAccent, string> = {
   neutral: 'hover:border-zinc-400 dark:hover:border-white/25',
+  orange: 'hover:border-[#fe732c]/50 dark:hover:border-[#ff9840]/50',
   blue: 'hover:border-blue-500/50 dark:hover:border-blue-400/50',
   violet: 'hover:border-purple-500/50 dark:hover:border-purple-400/50',
   amber: 'hover:border-amber-500/50 dark:hover:border-amber-400/50',
@@ -59,7 +63,7 @@ function EcosystemAppCard({
   return (
     <article
       className={cn(
-        'group relative flex flex-col justify-between p-6 sm:p-8 rounded-2xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#09090b] transition-colors duration-200 focus-within:ring-2 focus-within:ring-zinc-950 dark:focus-within:ring-white',
+        'group relative flex flex-col justify-between p-6 sm:p-8 rounded-2xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#09090b] transition-colors duration-200 has-[h3_a:focus-visible]:ring-2 has-[h3_a:focus-visible]:ring-zinc-950 dark:has-[h3_a:focus-visible]:ring-white',
         ACCENT_HOVER_BORDER[project.accent],
         className,
       )}
@@ -276,7 +280,7 @@ const MISSION_METRICS = [
     target: MISSION_TARGETS.countries,
     targetLabel: '100',
     path: '/map',
-    barClass: 'bg-[#f97316]',
+    barClass: 'bg-[#3b82f6]',
   },
   {
     label: 'Players',
@@ -292,7 +296,7 @@ const MISSION_METRICS = [
     target: MISSION_TARGETS.spots,
     targetLabel: '1K',
     path: '/map',
-    barClass: 'bg-[#3b82f6]',
+    barClass: 'bg-[#fe732c]',
   },
   {
     label: 'Verified Clips',
@@ -322,7 +326,14 @@ type ClipFallbackTier = 'gif' | 'poster';
  * - Seamless 320ms crossfade on auto-advance (0.35s before clip end) and manual clip switch
  * - Respects IntersectionObserver, visibilitychange, and prefers-reduced-motion
  */
+const emptySubscribe = () => () => {};
+
 function HeroMediaReel() {
+  const isClientMounted = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
+  );
   const [slotIndices, setSlotIndices] = useState<[number, number]>(() => [
     0,
     HERO_CLIPS.length > 1 ? 1 : 0,
@@ -332,9 +343,11 @@ function HeroMediaReel() {
   const [standbyArmed, setStandbyArmed] = useState(false);
   const [hasFirstFrame, setHasFirstFrame] = useState(false);
   const [fallbackById, setFallbackById] = useState<Record<string, ClipFallbackTier>>({});
-  const [reducedMotion, setReducedMotion] = useState<boolean>(
-    () => prefersReducedMotion() || isSaveDataEnabled(),
-  );
+  const [motionOverride, setMotionOverride] = useState<boolean | null>(null);
+
+  const reducedMotion = !isClientMounted
+    ? false
+    : (motionOverride ?? (prefersReducedMotion() || isSaveDataEnabled()));
 
   const containerRef = useRef<HTMLDivElement>(null);
   const slotRefs = useRef<[HTMLVideoElement | null, HTMLVideoElement | null]>([null, null]);
@@ -418,7 +431,7 @@ function HeroMediaReel() {
     const onMotionChange = (e: MediaQueryListEvent) => {
       const suppressed = e.matches || isSaveDataEnabled();
       reducedMotionRef.current = suppressed;
-      setReducedMotion(suppressed);
+      setMotionOverride(suppressed);
       if (suppressed) {
         setHasFirstFrame(false);
       }
@@ -439,14 +452,16 @@ function HeroMediaReel() {
     }
 
     document.addEventListener('visibilitychange', syncPlayback);
-    syncPlayback();
+    if (isClientMounted) {
+      syncPlayback();
+    }
 
     return () => {
       observer?.disconnect();
       mql?.removeEventListener('change', onMotionChange);
       document.removeEventListener('visibilitychange', syncPlayback);
     };
-  }, [syncPlayback]);
+  }, [isClientMounted, syncPlayback]);
 
   const swapToClipIndex = useCallback(
     (targetIndex: number, requireBuffered: boolean) => {
@@ -600,8 +615,8 @@ function HeroMediaReel() {
           src={activeClip.poster}
           alt={isPosterHidden ? '' : activeClip.alt}
           aria-hidden={isPosterHidden}
-          width={320}
-          height={400}
+          width={640}
+          height={800}
           fetchPriority="high"
           decoding="async"
           referrerPolicy="no-referrer"
@@ -611,13 +626,13 @@ function HeroMediaReel() {
           )}
         />
 
-        {activeFallback === 'gif' && !reducedMotion && (
+        {isClientMounted && activeFallback === 'gif' && !reducedMotion && (
           <img
             key={`${activeClip.id}-gif`}
             src={activeClip.fallbackGif}
             alt={activeClip.alt}
-            width={320}
-            height={400}
+            width={640}
+            height={800}
             referrerPolicy="no-referrer"
             decoding="async"
             onError={() => markFallback(activeClip.id, 'poster')}
@@ -629,10 +644,12 @@ function HeroMediaReel() {
           const isSlotActive = slot === activeSlot;
           const isSlotOutgoing = slot === outgoingSlot;
           const shouldRenderSrc =
-            !reducedMotion && (isSlotActive || isSlotOutgoing || standbyArmed);
+            isClientMounted &&
+            !reducedMotion &&
+            (isSlotActive || isSlotOutgoing || standbyArmed);
           const clipIndex = slotIndices[slot];
           const clip = HERO_CLIPS[clipIndex] ?? HERO_CLIPS[0];
-          const videoVisible = !activeFallback && !reducedMotion;
+          const videoVisible = isClientMounted && !activeFallback && !reducedMotion;
 
           return (
             <video
@@ -641,17 +658,20 @@ function HeroMediaReel() {
                 slotRefs.current[slot] = el;
               }}
               src={shouldRenderSrc ? clip.mp4 : undefined}
-              poster={isSlotActive ? clip.poster : undefined}
+              poster={isClientMounted && isSlotActive ? clip.poster : undefined}
               autoPlay={isSlotActive && videoVisible}
               muted
               playsInline
-              preload={!reducedMotion && (isSlotActive || standbyArmed) ? 'auto' : 'none'}
+              preload={
+                isClientMounted && !reducedMotion && (isSlotActive || standbyArmed)
+                  ? 'auto'
+                  : 'none'
+              }
               aria-label={isSlotActive && videoVisible ? clip.alt : undefined}
               aria-hidden={!isSlotActive || !videoVisible}
               onPlaying={() => {
                 if (slot === activeSlotRef.current) {
                   setHasFirstFrame(true);
-                  setStandbyArmed(true);
                 }
               }}
               onTimeUpdate={(e) => {
@@ -664,7 +684,12 @@ function HeroMediaReel() {
                 }
                 const video = e.currentTarget;
                 if (!Number.isFinite(video.duration) || video.duration <= 0) return;
-                if (video.duration - video.currentTime <= PRE_END_LEAD_SEC) {
+                const remaining = video.duration - video.currentTime;
+                const armLeadSec = Math.min(2.0, Math.max(1.2, video.duration * 0.45));
+                if (!standbyArmed && remaining <= armLeadSec) {
+                  setStandbyArmed(true);
+                }
+                if (remaining <= PRE_END_LEAD_SEC) {
                   const nextIdx = (slotIndicesRef.current[slot] + 1) % HERO_CLIPS.length;
                   swapToClipIndex(nextIdx, true);
                 }
@@ -706,6 +731,12 @@ function HeroMediaReel() {
                 <button
                   key={clip.id}
                   type="button"
+                  onPointerEnter={() => {
+                    if (!reducedMotionRef.current) setStandbyArmed(true);
+                  }}
+                  onFocus={() => {
+                    if (!reducedMotionRef.current) setStandbyArmed(true);
+                  }}
                   onClick={() => swapToClipIndex(idx, false)}
                   aria-label={`Play Apex clip ${idx + 1} of ${HERO_CLIPS.length}`}
                   aria-pressed={isActive}
@@ -746,10 +777,24 @@ export default function Home() {
   const { openModal, trackUrl } = useAppContext();
 
   useEffect(() => {
-    if (isSaveDataEnabled()) return;
+    if (isSlowConnection()) return;
+    type IdleWindow = Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    const win = window as IdleWindow;
+    if (typeof win.requestIdleCallback === 'function') {
+      const idleId = win.requestIdleCallback(
+        () => {
+          void preloadCoachRoute();
+        },
+        { timeout: 2500 },
+      );
+      return () => win.cancelIdleCallback?.(idleId);
+    }
     const timer = window.setTimeout(() => {
       void preloadCoachRoute();
-    }, 1500);
+    }, 1800);
     return () => window.clearTimeout(timer);
   }, []);
 
@@ -771,9 +816,9 @@ export default function Home() {
                 {/* Tri-Discipline Architectural Signal Bar */}
                 <div className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] sm:text-xs font-mono text-zinc-500 dark:text-zinc-400 mb-2.5 sm:mb-4 tabular-nums">
                   <span className="inline-flex items-center gap-1 shrink-0" aria-hidden="true">
-                    <span className="w-3 sm:w-3.5 h-[2px] rounded-full bg-[#3b82f6]" />
+                    <span className="w-3 sm:w-3.5 h-[2px] rounded-full bg-[#fe732c]" />
                     <span className="w-3 sm:w-3.5 h-[2px] rounded-full bg-[#a855f7]" />
-                    <span className="w-3 sm:w-3.5 h-[2px] rounded-full bg-[#f97316]" />
+                    <span className="w-3 sm:w-3.5 h-[2px] rounded-full bg-[#3b82f6]" />
                   </span>
                   <span className="whitespace-nowrap">
                     Denver, CO · Est. 2009
@@ -800,7 +845,7 @@ export default function Home() {
                     rel="noopener noreferrer"
                     className="inline-flex items-center justify-center gap-1.5 sm:gap-2.5 min-h-[44px] sm:min-h-[48px] px-3 sm:px-7 rounded-xl bg-zinc-950 text-white dark:bg-white dark:text-zinc-950 font-semibold text-xs sm:text-sm hover:opacity-90 active:scale-[0.98] transition-opacity whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
                   >
-                    <span className="sm:hidden">Parkour Skool</span>
+                    <span className="sm:hidden">Join Skool</span>
                     <span className="hidden sm:inline">{CONFIG.cta}</span>
                     <ArrowUpRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" aria-hidden="true" />
                   </a>
@@ -844,7 +889,7 @@ export default function Home() {
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1.5 sm:gap-2 min-h-[44px] hover:text-zinc-950 dark:hover:text-white transition-colors whitespace-nowrap"
                   >
-                    <span className="w-2 sm:w-2.5 h-[2px] bg-[#3b82f6] shrink-0" aria-hidden="true" />
+                    <span className="w-2 sm:w-2.5 h-[2px] bg-[#fe732c] shrink-0" aria-hidden="true" />
                     <span className="sm:hidden">Speed Run</span>
                     <span className="hidden sm:inline">Apex Speed Run</span>
                     <ArrowUpRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 opacity-60 shrink-0" aria-hidden="true" />

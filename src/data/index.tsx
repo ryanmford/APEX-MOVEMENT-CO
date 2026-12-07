@@ -1,5 +1,6 @@
 import React from 'react';
 import ecosystemStatsJson from './ecosystem-stats.json';
+import { ECOSYSTEM_URLS } from '../lib/apex-utils';
 import type {
   EcosystemApp,
   EcosystemPathwayStep,
@@ -72,13 +73,13 @@ export function createCohortConfig(
         const spotWord = this.spotsLeft === 1 ? 'spot remains' : 'spots remain';
         return `${this.spotsLeft} of ${this.totalSpots} ${spotWord} for the ${this.fullDate} cohort (runs through ${this.endDate}). Applications close ${this.enrollmentDeadline}.`;
       }
-      return `The ${this.fullDate} cohort sold out and runs through ${this.endDate}. Next cohort starts in ${this.nextCohort}. The waitlist is now open.`;
+      return `The ${this.fullDate} cohort sold out and runs through ${this.endDate}. Priority enrollment calls for the ${this.nextCohort} cohort are now open.`;
     },
     get heroPillLabel() {
       if (this.spotsLeft > 0) {
         return `${this.spotsLeft}/${this.totalSpots} Spots · ${this.date}`;
       }
-      return `${this.nextCohort} Waitlist`;
+      return `${this.nextCohort} Enrollment`;
     },
     get primaryCtaLabel() {
       return this.spotsLeft > 0 ? 'Apply Now' : `Apply for ${this.nextCohort}`;
@@ -100,7 +101,7 @@ export function createCohortConfig(
       if (this.spotsLeft > 0) {
         return `Cohorts are capped at ${this.totalSpots} to keep direct coaching feedback high. Apply by ${this.enrollmentDeadline} and book an intro call.`;
       }
-      return 'Cohorts are capped to keep direct coaching feedback high. Apply now to join the waitlist and book an intro call.';
+      return `Cohorts are capped at ${this.totalSpots} to keep direct coaching feedback high. Book a 20-minute fit call now to lock priority enrollment for ${this.nextCohort}.`;
     },
   };
 }
@@ -112,13 +113,7 @@ export const CONFIG = {
   merchLink: 'https://shop.apexmovement.com/',
   blogLink: 'https://apexmovement.substack.com/',
   calendlyLink: 'https://calendly.com/apexmovement/coach',
-  links: {
-    hq: 'https://apexmovement.co',
-    apw: 'https://ryanmford.github.io/apexparkourworld',
-    speedRun: 'https://apexspeedrun.com',
-    skillRun: 'https://apexskillrun.com',
-    denver: 'https://apexdenver.com',
-  },
+  links: ECOSYSTEM_URLS,
   cohort: createCohortConfig({
     spotsLeft: 0,
     totalSpots: 15,
@@ -235,7 +230,7 @@ export const ECOSYSTEM_APPS: EcosystemApp[] = [
     id: 'speed',
     name: 'APEX SPEED RUN',
     url: CONFIG.links.speedRun,
-    accent: 'blue',
+    accent: 'orange',
     supportsThemeParam: true,
   },
   {
@@ -280,7 +275,7 @@ export const PORTFOLIO_APPS: PortfolioProject[] = [
     statsLine: `${fmt(ECOSYSTEM_STATS.speed.courses)} courses · ${fmt(ECOSYSTEM_STATS.speed.runs)} runs · ${fmt(ECOSYSTEM_STATS.speed.countries)} countries`,
     ctaLabel: 'Play Speed Run',
     href: CONFIG.links.speedRun,
-    accent: 'blue',
+    accent: 'orange',
     supportsThemeParam: true,
     deepLinks: [
       { label: 'Course Map', path: '/courses' },
@@ -326,12 +321,12 @@ export const ECOSYSTEM_PATHWAY: EcosystemPathwayStep[] = [
     title: 'Test on real spots',
     summary:
       'Run standardized outdoor time trials on Speed Run or send LVL 1–100 technical challenges on Skill Run.',
-    accent: 'blue',
+    accent: 'orange',
     links: [
       {
         label: 'Speed Run',
         href: CONFIG.links.speedRun,
-        accent: 'blue',
+        accent: 'orange',
         supportsThemeParam: true,
       },
       {

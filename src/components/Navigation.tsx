@@ -25,6 +25,7 @@ interface NavigationProps {
 
 const ACCENT_BAR_CLASS: Record<EcosystemAccent, string> = {
   neutral: 'bg-zinc-950 dark:bg-white',
+  orange: 'bg-[#fe732c]',
   blue: 'bg-[#3b82f6]',
   violet: 'bg-[#a855f7]',
   amber: 'bg-amber-500',
@@ -80,6 +81,24 @@ export const Navigation = React.memo(function Navigation({
       setIsMenuOpen(false);
       window.history.back();
       return;
+    }
+    pushedDrawerHistoryRef.current = false;
+    setIsMenuOpen(false);
+  }, [drawerHistoryId, setIsMenuOpen]);
+
+  const handleExternalDrawerClick = useCallback(() => {
+    if (
+      pushedDrawerHistoryRef.current &&
+      typeof window !== 'undefined' &&
+      window.history.state?.hqMobileDrawer === drawerHistoryId
+    ) {
+      const nextState = { ...window.history.state };
+      delete nextState.hqMobileDrawer;
+      try {
+        window.history.replaceState(nextState, '');
+      } catch {
+        // Ignore restricted history errors
+      }
     }
     pushedDrawerHistoryRef.current = false;
     setIsMenuOpen(false);
@@ -552,7 +571,7 @@ export const Navigation = React.memo(function Navigation({
                   href={link.href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  onClick={closeDrawer}
+                  onClick={handleExternalDrawerClick}
                   className="flex items-center justify-between py-2.5 min-h-[46px] font-display text-xl font-bold tracking-tight text-zinc-700 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
                 >
                   <span>{link.label}</span>
@@ -635,7 +654,7 @@ export const Navigation = React.memo(function Navigation({
                     href={href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    onClick={closeDrawer}
+                    onClick={handleExternalDrawerClick}
                     className="flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-white/[0.03] min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
@@ -663,7 +682,7 @@ export const Navigation = React.memo(function Navigation({
                 })}
                 target="_blank"
                 rel="noopener noreferrer"
-                onClick={closeDrawer}
+                onClick={handleExternalDrawerClick}
                 className="w-full min-h-[46px] rounded-xl bg-amber-400 hover:bg-amber-300 text-zinc-950 font-display font-bold uppercase tracking-wider text-xs flex items-center justify-center gap-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-amber-400"
               >
                 <span>{CONFIG.cohort.primaryCtaLabel}</span>
@@ -677,7 +696,7 @@ export const Navigation = React.memo(function Navigation({
                 })}
                 target="_blank"
                 rel="noopener noreferrer"
-                onClick={closeDrawer}
+                onClick={handleExternalDrawerClick}
                 className="w-full min-h-[46px] rounded-xl bg-zinc-950 text-white dark:bg-white dark:text-zinc-950 font-semibold text-sm flex items-center justify-center gap-2 hover:opacity-90 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
               >
                 {CONFIG.cta}
@@ -691,6 +710,7 @@ export const Navigation = React.memo(function Navigation({
                   href={s.url}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={handleExternalDrawerClick}
                   aria-label={`Apex Movement on ${s.label}`}
                   className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
                 >

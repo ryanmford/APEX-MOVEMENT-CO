@@ -1,4 +1,12 @@
-import React, { createContext, useContext, useState, useCallback, useEffect, useMemo } from 'react';
+import React, {
+  createContext,
+  useContext,
+  useState,
+  useCallback,
+  useEffect,
+  useMemo,
+  useSyncExternalStore,
+} from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   buildTrackedUrl,
@@ -56,23 +64,35 @@ function parseModalFromSearch(search: string): GlobalModalType | null {
   }
 }
 
+const emptySubscribe = () => () => {};
+const EMPTY_UTMS: UtmParams = {};
+
 export const AppProvider = ({ children }: { children: React.ReactNode }) => {
   const location = useLocation();
   const navigate = useNavigate();
-  const [theme, setThemeState] = useState<ThemeMode>(getInitialTheme);
+  const isHydrated = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
+  );
+  const [storedTheme, setThemeState] = useState<ThemeMode>(getInitialTheme);
   const [initialUtms] = useState<UtmParams>(captureSessionUtms);
 
+  const theme: ThemeMode = isHydrated ? storedTheme : 'dark';
+
   const sessionUtms = useMemo(() => {
+    if (!isHydrated) return EMPTY_UTMS;
     if (!location.search) return initialUtms;
     const latest = captureSessionUtms();
     return Object.keys(latest).length > 0 ? latest : initialUtms;
-  }, [initialUtms, location.search]);
+  }, [initialUtms, isHydrated, location.search]);
 
   const activeModal = useMemo(() => parseModalFromSearch(location.search), [location.search]);
 
   useEffect(() => {
-    syncThemeDom(theme);
-  }, [theme]);
+    if (!isHydrated) return;
+    syncThemeDom(storedTheme);
+  }, [isHydrated, storedTheme]);
 
   useEffect(() => {
     const handleStorage = (e: StorageEvent) => {

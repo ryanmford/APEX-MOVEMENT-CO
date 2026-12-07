@@ -5,6 +5,8 @@ import { Footer } from '../components/Footer';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { scrollIntoViewSafe } from '../lib/apex-utils';
 
+const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
+
 export default function RootLayout() {
   const location = useLocation();
   const navType = useNavigationType();
@@ -19,8 +21,8 @@ export default function RootLayout() {
     [routeKey],
   );
 
-  useLayoutEffect(() => {
-    const { pathname, hash, key } = location;
+  useIsomorphicLayoutEffect(() => {
+    const { pathname, hash } = location;
     let rafId: number | null = null;
     let timerId: number | null = null;
 
@@ -34,10 +36,16 @@ export default function RootLayout() {
       }
     }
 
+    // Query-only transitions (such as opening/closing `?modal=inquiries` via `navigate(-1)`)
+    // stay on the exact same pathname and must never snap or restore scroll.
+    if (prevPathnameRef.current === pathname) {
+      return;
+    }
+
     if (navType === 'POP') {
       let savedScroll: string | null;
       try {
-        savedScroll = window.sessionStorage.getItem(`hq-scroll-${key}`);
+        savedScroll = window.sessionStorage.getItem(`hq-scroll-${pathname}`);
       } catch {
         savedScroll = null;
       }
@@ -67,14 +75,14 @@ export default function RootLayout() {
   }, [location, navType]);
 
   useEffect(() => {
-    const key = location.key;
+    const pathname = location.pathname;
     let throttled = false;
     let pendingTrailing = false;
     let timerId: number | null = null;
 
     const persistScroll = () => {
       try {
-        window.sessionStorage.setItem(`hq-scroll-${key}`, String(window.scrollY));
+        window.sessionStorage.setItem(`hq-scroll-${pathname}`, String(window.scrollY));
       } catch {
         // Ignore storage quota or restricted context errors
       }
@@ -103,7 +111,7 @@ export default function RootLayout() {
       if (timerId !== null) window.clearTimeout(timerId);
       persistScroll();
     };
-  }, [location.key]);
+  }, [location.pathname]);
 
   return (
     <div className="min-h-[100dvh] flex flex-col font-sans antialiased bg-[#fafafa] dark:bg-[#030303] text-zinc-950 dark:text-white selection:bg-amber-400 selection:text-zinc-950 transition-colors duration-200">

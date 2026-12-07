@@ -14,15 +14,22 @@ import {
   isDegradedMetricSet,
   isGlobalModalType,
   isSaveDataEnabled,
+  isSlowConnection,
   mergeEcosystemStats,
   formatSyncDate,
+  ECOSYSTEM_URLS,
   MISSION_TARGETS,
   ROUTES_SEO,
   STATIC_REDIRECT_ROUTES,
   SITE_ORIGIN,
   CANONICAL_SAME_AS,
 } from '../apex-utils';
+import React from 'react';
+import { renderToString } from 'react-dom/server';
+import { StaticRouter } from 'react-router-dom';
 import { shouldPreloadCoachOnBoot } from '../route-preload';
+import { AppShell } from '../../App';
+import Coach from '../../pages/Coach';
 import { renderHqOgPng, OG_WIDTH, OG_HEIGHT } from '../hq-og';
 import {
   CONFIG,
@@ -37,6 +44,8 @@ import {
 } from '../../data';
 import {
   COACH_ALUMNI,
+  COACH_OUTCOME_TRACKS,
+  COHORT_COMMITMENT_SPECS,
   ENROLLMENT_STEPS,
   ASSISTANT_COACHES,
   PROGRAM_MODULES,
@@ -174,8 +183,12 @@ describe('buildSisterAppUrl, UTM attribution & share helpers', () => {
 
     vi.stubGlobal('navigator', { connection: { saveData: true } });
     expect(isSaveDataEnabled()).toBe(true);
-    vi.stubGlobal('navigator', { connection: { saveData: false } });
+    expect(isSlowConnection()).toBe(true);
+    vi.stubGlobal('navigator', { connection: { saveData: false, effectiveType: '2g' } });
     expect(isSaveDataEnabled()).toBe(false);
+    expect(isSlowConnection()).toBe(true);
+    vi.stubGlobal('navigator', { connection: { saveData: false, effectiveType: '4g' } });
+    expect(isSlowConnection()).toBe(false);
   });
 });
 
@@ -330,10 +343,12 @@ describe('CONFIG, Ecosystem parity & APW-009 terminology discipline', () => {
     expect(CONFIG.cohort.description).toContain(CONFIG.cohort.nextCohort);
     expect(CONFIG.cohort.description).toContain(CONFIG.cohort.fullDate);
     expect(CONFIG.cohort.primaryCtaLabel).toBe(`Apply for ${CONFIG.cohort.nextCohort}`);
+    expect(CONFIG.cohort.heroPillLabel).toBe(`${CONFIG.cohort.nextCohort} Enrollment`);
     expect(CONFIG.cohort.activeCohortLabel).toBe(CONFIG.cohort.nextCohort);
     expect(CONFIG.cohort.finalCtaKicker).toContain(CONFIG.cohort.nextCohort);
     expect(CONFIG.cohort.finalCtaHeading).toContain(CONFIG.cohort.nextCohort);
-    expect(CONFIG.cohort.finalCtaBody).toContain('waitlist');
+    expect(CONFIG.cohort.finalCtaBody).toContain('priority enrollment');
+    expect(CONFIG.cohort.finalCtaBody).not.toContain('waitlist');
 
     const openCohort = createCohortConfig({
       spotsLeft: 4,
@@ -352,14 +367,19 @@ describe('CONFIG, Ecosystem parity & APW-009 terminology discipline', () => {
     expect(openCohort.activeCohortLabel).toBe('January 10');
     expect(openCohort.finalCtaKicker).toContain('4 of 15 Spots Left');
     expect(openCohort.finalCtaHeading).toContain('January 10');
-    expect(openCohort.finalCtaBody).not.toContain('waitlist');
+    expect(openCohort.finalCtaBody).not.toContain('priority enrollment');
   });
 
-  it('includes all 4 Apex Ecosystem apps symmetrically, dual Step 02 links, and direct B2B mailto channels', () => {
+  it('includes all 4 Apex Ecosystem apps symmetrically, SPEED-039 Fire Orange triad, dual Step 02 links, and direct B2B mailto channels', () => {
     const ids = ECOSYSTEM_APPS.map((a) => a.id);
     expect(ids).toEqual(['hq', 'apw', 'speed', 'skill']);
     expect(CONFIG.brand).toBe('Apex Movement CO');
+    expect(CONFIG.links).toEqual(ECOSYSTEM_URLS);
     expect(ECOSYSTEM_APPS[0].name).toBe('APEX MOVEMENT CO');
+    expect(ECOSYSTEM_APPS.find((a) => a.id === 'speed')?.accent).toBe('orange');
+    expect(ECOSYSTEM_APPS.find((a) => a.id === 'skill')?.accent).toBe('violet');
+    expect(PORTFOLIO_APPS.find((a) => a.id === 'speed')?.accent).toBe('orange');
+    expect(PORTFOLIO_APPS.find((a) => a.id === 'skill')?.accent).toBe('violet');
     expect(ECOSYSTEM_APPS.filter((a) => a.isCurrent)).toHaveLength(1);
     expect(PORTFOLIO_APPS).toHaveLength(3);
     expect(PORTFOLIO_CORE).toHaveLength(3);
@@ -409,6 +429,8 @@ describe('CONFIG, Ecosystem parity & APW-009 terminology discipline', () => {
     expect(constitution).toContain('Level-Up System');
     expect(dataSource).toContain('Level-Up System');
     expect(constitution).toContain('Apex Movement CO');
+    expect(constitution).toContain('#fe732c');
+    expect(constitution).toContain('#3b82f6');
     expect(constitution).toContain('Personal Profiles Are Strictly Free-Only');
     expect(constitution).toContain('utm_source=');
   });
@@ -422,10 +444,11 @@ describe('CONFIG, Ecosystem parity & APW-009 terminology discipline', () => {
 });
 
 describe('Coach static data, self-hosted WOFF2 fonts & repo asset hygiene', () => {
-  it('keeps alumni URLs, enrollment steps, and assistant coach dimensions valid', () => {
+  it('keeps alumni URLs, roles, outcome tracks, enrollment steps, and assistant coach dimensions valid', () => {
     expect(COACH_ALUMNI.length).toBe(32);
     for (const alum of COACH_ALUMNI) {
       expect(alum.url).toMatch(/^https:\/\//);
+      expect(alum.role.trim().length).toBeGreaterThan(3);
       if (alum.metric.toLowerCase().includes('youtube')) {
         expect(alum.url).toContain('youtube.com');
       }
@@ -434,6 +457,8 @@ describe('Coach static data, self-hosted WOFF2 fonts & repo asset hygiene', () =
       }
     }
 
+    expect(COACH_OUTCOME_TRACKS).toHaveLength(3);
+    expect(COHORT_COMMITMENT_SPECS).toHaveLength(4);
     expect(ENROLLMENT_STEPS).toHaveLength(3);
 
     expect(ASSISTANT_COACHES).toHaveLength(3);
@@ -499,7 +524,12 @@ describe('Coach static data, self-hosted WOFF2 fonts & repo asset hygiene', () =
       expect(clip.mp4).toMatch(/^\/media\/apex-hero-\d+\.mp4$/);
       expect(clip.poster).toMatch(/^\/media\/apex-hero-\d+\.webp$/);
       expect(clip.fallbackGif).toMatch(/^https:\/\/assets\.skool\.com\/.+\.gif$/);
-      expect(fs.existsSync(path.join(publicDir, clip.poster.replace(/^\/+/, '')))).toBe(true);
+      const posterPath = path.join(publicDir, clip.poster.replace(/^\/+/, ''));
+      const mp4Path = path.join(publicDir, clip.mp4.replace(/^\/+/, ''));
+      expect(fs.existsSync(posterPath)).toBe(true);
+      expect(fs.existsSync(mp4Path)).toBe(true);
+      expect(fs.statSync(posterPath).size).toBeGreaterThan(15_000);
+      expect(fs.statSync(mp4Path).size).toBeLessThan(850_000);
     }
 
     // Repo & CSP hygiene guards
@@ -511,6 +541,7 @@ describe('Coach static data, self-hosted WOFF2 fonts & repo asset hygiene', () =
     expect(indexHtml).not.toContain('fonts.googleapis.com');
     expect(indexHtml).toContain('/fonts/space-grotesk-latin.woff2');
     expect(indexHtml).toContain('/fonts/inter-latin.woff2');
+    expect(indexHtml).toContain('/fonts/jetbrains-mono-latin.woff2');
     expect(indexHtml).toContain('/favicon-32x32.png');
     expect(indexHtml).toContain('/apple-touch-icon.png');
     expect(indexHtml).toContain('params.delete("theme")');
@@ -527,6 +558,9 @@ describe('Coach static data, self-hosted WOFF2 fonts & repo asset hygiene', () =
     expect(navSource).not.toMatch(/(?<![:-])backdrop-blur-/);
     expect(navSource).not.toContain("window.setTimeout(() => openModal('inquiries')");
 
+    const coachSource = fs.readFileSync(path.join(rootDir, 'src/pages/Coach.tsx'), 'utf-8');
+    expect(coachSource).not.toMatch(/(?<![:-])backdrop-blur-/);
+
     const modalShellSource = fs.readFileSync(
       path.join(rootDir, 'src/components/ModalShell.tsx'),
       'utf-8',
@@ -538,10 +572,12 @@ describe('Coach static data, self-hosted WOFF2 fonts & repo asset hygiene', () =
     expect(pkgJson.dependencies['@tailwindcss/vite']).toBeUndefined();
     expect(pkgJson.dependencies['@vitejs/plugin-react']).toBeUndefined();
     expect(pkgJson.engines?.node).toBe('>=22.18.0');
+    expect(pkgJson.scripts?.build).toContain('npm run typecheck');
 
     const gitignore = fs.readFileSync(path.join(rootDir, '.gitignore'), 'utf-8');
     expect(gitignore).toContain('public/assets/aistudio/');
     expect(gitignore).toContain('bun.lock');
+    expect(gitignore).toContain('bun.lockb');
     if (process.env.CI) {
       expect(fs.existsSync(path.join(rootDir, 'bun.lock'))).toBe(false);
       expect(fs.existsSync(path.join(publicDir, 'assets', 'aistudio'))).toBe(false);
@@ -553,9 +589,18 @@ describe('Coach static data, self-hosted WOFF2 fonts & repo asset hygiene', () =
       const distIndex = fs.readFileSync(path.join(distDir, 'index.html'), 'utf-8');
       expect(distIndex).toContain('http-equiv="Content-Security-Policy"');
       expect(distIndex).toContain("script-src 'self' 'sha256-");
+      expect(distIndex).toContain('Move better in the real world.');
+      expect(distIndex).toContain('Open parkour platforms');
+
+      const distCoach = fs.readFileSync(path.join(distDir, 'coach', 'index.html'), 'utf-8');
+      expect(distCoach).toContain('http-equiv="Content-Security-Policy"');
+      expect(distCoach).toContain('Turn your parkour skills into scalable coaching');
+      expect(distCoach).toContain('Inside the 3-month program');
+      expect(distCoach).not.toContain('aria-label="Loading page"');
 
       const dist404 = fs.readFileSync(path.join(distDir, '404.html'), 'utf-8');
       expect(dist404).toContain('<title>Page Not Found | Apex Movement</title>');
+      expect(dist404).toContain('<div id="root"></div>');
       expect(dist404).toContain(
         `property="og:title" content="${ROUTES_SEO.home.fullTitle.replace(/&/g, '&amp;')}"`,
       );
@@ -568,5 +613,28 @@ describe('Coach static data, self-hosted WOFF2 fonts & repo asset hygiene', () =
         expect(stubHtml).toContain('window.location.replace');
       }
     }
+  });
+
+  it('renders deterministic static SSR HTML for / and /coach without Suspense placeholders or video src leaks', () => {
+    const homeSsr = renderToString(
+      React.createElement(StaticRouter, { location: '/' }, React.createElement(AppShell)),
+    );
+    const coachSsr = renderToString(
+      React.createElement(
+        StaticRouter,
+        { location: '/coach' },
+        React.createElement(AppShell, { coachElement: React.createElement(Coach) }),
+      ),
+    );
+
+    expect(homeSsr).toContain('Move better in the real world.');
+    expect(homeSsr).toContain('Join Skool');
+    expect(homeSsr).toContain('/media/apex-hero-1.webp');
+    expect(homeSsr).not.toContain('src="/media/apex-hero-1.mp4"');
+
+    expect(coachSsr).toContain('Turn your parkour skills into scalable coaching');
+    expect(coachSsr).toContain('3–4 hrs/week');
+    expect(coachSsr).toContain('Gym Owners &amp; Directors');
+    expect(coachSsr).not.toContain('aria-label="Loading page"');
   });
 });

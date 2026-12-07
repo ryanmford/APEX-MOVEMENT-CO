@@ -1,55 +1,86 @@
 import type { CoachAlumni, CoachTeamMember, FaqItem, ProgramModule } from '../types';
 
 export const COACH_ALUMNI: CoachAlumni[] = [
-  { name: 'Bob Reese', cohort: 'Jul 2014', metric: '10.4M YouTube', url: 'https://www.youtube.com/@bob_reese' },
-  { name: 'Taylor Carpenter', cohort: 'Jul 2018', metric: '640k Instagram', url: 'https://www.instagram.com/tlynncarpenter' },
-  { name: 'Rafe Kelley', cohort: 'Nov 2013', metric: '58.7k Instagram', url: 'https://www.instagram.com/evolve.move.play' },
-  { name: 'Olof Wood', cohort: 'Aug 2016', metric: '4.8k Instagram', url: 'https://www.instagram.com/olofwood' },
-  { name: 'Rob Schihl', cohort: 'May 2012', metric: '6.4k Instagram', url: 'https://www.instagram.com/apexdenver' },
-  { name: 'Mel McQueen', cohort: 'Mar 2023', metric: '68.7k Instagram', url: 'https://www.instagram.com/mel2toes' },
-  { name: 'Jonathan & Thomas Tapp', cohort: 'May 2012', metric: '1.2M YouTube', url: 'https://www.youtube.com/@TappBrothers' },
-  { name: 'Paul Darnell', cohort: 'Jul 2013', metric: '21.5k Instagram', url: 'https://www.instagram.com/pauljdarnell' },
-  { name: 'Koh Chen Pin', cohort: 'Oct 2017', metric: '42.1k Instagram', url: 'https://www.instagram.com/deeenester' },
-  { name: 'Renae Dambly', cohort: 'Nov 2012', metric: '26.7k Instagram', url: 'https://www.instagram.com/renaedambly' },
-  { name: 'Darryl Stingley', cohort: 'Aug 2016', metric: '310k Instagram', url: 'https://www.instagram.com/iamwavezilla' },
-  { name: 'Masa Suzuki', cohort: 'Mar 2017', metric: '39.1k Instagram', url: 'https://www.instagram.com/shinobi_mover' },
-  { name: 'Ken Kao', cohort: 'Nov 2013', metric: '25.4k Instagram', url: 'https://www.instagram.com/doctorkenpoleninja' },
-  { name: 'Brandon Douglass', cohort: 'May 2012', metric: '9.1k Instagram', url: 'https://www.instagram.com/brandondouglass' },
-  { name: 'Max Henry', cohort: 'Apr 2019', metric: '19.7k Instagram', url: 'https://www.instagram.com/maxhenryparkour' },
-  { name: 'Julie Angel', cohort: 'Oct 2017', metric: '77.6k Instagram', url: 'https://www.instagram.com/julie_angel_phd_movementsnacks' },
-  { name: 'Kent Johns', cohort: 'Nov 2013', metric: '32.6k YouTube', url: 'https://www.youtube.com/@UnparalleledMovement' },
-  { name: 'Kristine Dietrich', cohort: 'Feb 2013', metric: '4.4k Instagram', url: 'https://www.instagram.com/kristinehnry' },
-  { name: 'Ross Allen', cohort: 'Aug 2017', metric: '11.8k Instagram', url: 'https://www.instagram.com/rossallenpk' },
-  { name: 'Jimmy Davidson', cohort: 'Apr 2019', metric: '12.1k YouTube', url: 'https://www.youtube.com/@FiMParkourGym' },
-  { name: 'Alan Connealy', cohort: 'Dec 2011', metric: '6.8k Instagram', url: 'https://www.instagram.com/alanconnealy' },
-  { name: 'Marlo Fisken', cohort: 'Nov 2013', metric: '125k Instagram', url: 'https://www.instagram.com/marlofisken' },
-  { name: 'Dylan Baker', cohort: 'Nov 2013', metric: '12.7k Instagram', url: 'https://www.instagram.com/dylanwellsbaker' },
-  { name: 'Megan McQueen', cohort: 'Mar 2023', metric: '7.6k Instagram', url: 'https://www.instagram.com/meganmcqueen_' },
-  { name: 'Erica Madrid', cohort: 'Nov 2011', metric: '23.5k Instagram', url: 'https://www.instagram.com/auraiyamadrid' },
-  { name: 'Vinnie Coryell', cohort: 'Nov 2013', metric: '7.95k Instagram', url: 'https://www.instagram.com/vinniecoryell' },
-  { name: 'Brandee Laird', cohort: 'Mar 2015', metric: '2.8k Instagram', url: 'https://www.instagram.com/monkeemoves' },
-  { name: 'Jamie Rahn', cohort: 'Jul 2012', metric: '52.1k Instagram', url: 'https://www.instagram.com/jamierahn' },
-  { name: 'Dante Grazioli', cohort: 'Jul 2013', metric: '10k YouTube', url: 'https://www.youtube.com/@grazida0276' },
-  { name: 'Cory Storm Hollingsworth', cohort: 'Mar 2013', metric: '4.5k Instagram', url: 'https://www.instagram.com/coryjumps' },
-  { name: 'Travis Lee', cohort: 'Jul 2013', metric: '10.7k Instagram', url: 'https://www.instagram.com/travisgrantlee' },
-  { name: 'Amos Rendao', cohort: 'Dec 2011', metric: '10.8k YouTube', url: 'https://www.youtube.com/@amosrendao' },
+  { name: 'Taylor Carpenter', cohort: 'Jul 2018', role: 'World Champion · Online Coach', metric: '640k Instagram', url: 'https://www.instagram.com/tlynncarpenter' },
+  { name: 'Rafe Kelley', cohort: 'Nov 2013', role: 'Evolve Move Play Founder', metric: '58.7k Instagram', url: 'https://www.instagram.com/evolve.move.play' },
+  { name: 'Rob Schihl', cohort: 'May 2012', role: 'World Champion · Apex Denver Owner', metric: '6.4k Instagram', url: 'https://www.instagram.com/apexdenver' },
+  { name: 'Jonathan & Thomas Tapp', cohort: 'May 2012', role: 'Online Academy Founders', metric: '1.2M YouTube', url: 'https://www.youtube.com/@TappBrothers' },
+  { name: 'Julie Angel', cohort: 'Oct 2017', role: 'PhD · Author & Educator', metric: '77.6k Instagram', url: 'https://www.instagram.com/julie_angel_phd_movementsnacks' },
+  { name: 'Jimmy Davidson', cohort: 'Apr 2019', role: 'FiM Parkour Gym Founder', metric: '12.1k YouTube', url: 'https://www.youtube.com/@FiMParkourGym' },
+  { name: 'Bob Reese', cohort: 'Jul 2014', role: 'Pro Athlete & Educator', metric: '10.4M YouTube', url: 'https://www.youtube.com/@bob_reese' },
+  { name: 'Marlo Fisken', cohort: 'Nov 2013', role: 'Flow Movement Founder', metric: '125k Instagram', url: 'https://www.instagram.com/marlofisken' },
+  { name: 'Olof Wood', cohort: 'Aug 2016', role: 'Pro Athlete & Coach', metric: '4.8k Instagram', url: 'https://www.instagram.com/olofwood' },
+  { name: 'Mel McQueen', cohort: 'Mar 2023', role: 'Movement & Mobility Coach', metric: '68.7k Instagram', url: 'https://www.instagram.com/mel2toes' },
+  { name: 'Paul Darnell', cohort: 'Jul 2013', role: 'Stunt Performer & Coach', metric: '21.5k Instagram', url: 'https://www.instagram.com/pauljdarnell' },
+  { name: 'Koh Chen Pin', cohort: 'Oct 2017', role: 'Parkour Coach & Director', metric: '42.1k Instagram', url: 'https://www.instagram.com/deeenester' },
+  { name: 'Renae Dambly', cohort: 'Nov 2012', role: 'World Cup Athlete & Coach', metric: '26.7k Instagram', url: 'https://www.instagram.com/renaedambly' },
+  { name: 'Darryl Stingley', cohort: 'Aug 2016', role: 'Online Movement Coach', metric: '310k Instagram', url: 'https://www.instagram.com/iamwavezilla' },
+  { name: 'Masa Suzuki', cohort: 'Mar 2017', role: 'Parkour & Ninja Coach', metric: '39.1k Instagram', url: 'https://www.instagram.com/shinobi_mover' },
+  { name: 'Ken Kao', cohort: 'Nov 2013', role: 'MD · Movement Educator', metric: '25.4k Instagram', url: 'https://www.instagram.com/doctorkenpoleninja' },
+  { name: 'Brandon Douglass', cohort: 'May 2012', role: 'Gym Director & Coach', metric: '9.1k Instagram', url: 'https://www.instagram.com/brandondouglass' },
+  { name: 'Max Henry', cohort: 'Apr 2019', role: 'Parkour Educator & Writer', metric: '19.7k Instagram', url: 'https://www.instagram.com/maxhenryparkour' },
+  { name: 'Kent Johns', cohort: 'Nov 2013', role: 'Unparalleled Movement Founder', metric: '32.6k YouTube', url: 'https://www.youtube.com/@UnparalleledMovement' },
+  { name: 'Kristine Dietrich', cohort: 'Feb 2013', role: 'Certified Parkour Coach', metric: '4.4k Instagram', url: 'https://www.instagram.com/kristinehnry' },
+  { name: 'Ross Allen', cohort: 'Aug 2017', role: 'Specialist Parkour Coach', metric: '11.8k Instagram', url: 'https://www.instagram.com/rossallenpk' },
+  { name: 'Alan Connealy', cohort: 'Dec 2011', role: 'Parkour Gym & Event Director', metric: '6.8k Instagram', url: 'https://www.instagram.com/alanconnealy' },
+  { name: 'Dylan Baker', cohort: 'Nov 2013', role: 'Head Coach & Route Setter', metric: '12.7k Instagram', url: 'https://www.instagram.com/dylanwellsbaker' },
+  { name: 'Megan McQueen', cohort: 'Mar 2023', role: 'Strength & Movement Coach', metric: '7.6k Instagram', url: 'https://www.instagram.com/meganmcqueen_' },
+  { name: 'Erica Madrid', cohort: 'Nov 2011', role: 'Movement & Dance Educator', metric: '23.5k Instagram', url: 'https://www.instagram.com/auraiyamadrid' },
+  { name: 'Vinnie Coryell', cohort: 'Nov 2013', role: 'Stunt Athlete & Coach', metric: '7.95k Instagram', url: 'https://www.instagram.com/vinniecoryell' },
+  { name: 'Brandee Laird', cohort: 'Mar 2015', role: 'Youth & Adult Movement Coach', metric: '2.8k Instagram', url: 'https://www.instagram.com/monkeemoves' },
+  { name: 'Jamie Rahn', cohort: 'Jul 2012', role: 'Pro Ninja Athlete & Coach', metric: '52.1k Instagram', url: 'https://www.instagram.com/jamierahn' },
+  { name: 'Dante Grazioli', cohort: 'Jul 2013', role: 'Parkour Coach & Athlete', metric: '10k YouTube', url: 'https://www.youtube.com/@grazida0276' },
+  { name: 'Cory Storm Hollingsworth', cohort: 'Mar 2013', role: 'Certified Parkour Coach', metric: '4.5k Instagram', url: 'https://www.instagram.com/coryjumps' },
+  { name: 'Travis Lee', cohort: 'Jul 2013', role: 'Movement Coach & Creator', metric: '10.7k Instagram', url: 'https://www.instagram.com/travisgrantlee' },
+  { name: 'Amos Rendao', cohort: 'Dec 2011', role: 'Parkour Ukemi Founder', metric: '10.8k YouTube', url: 'https://www.youtube.com/@amosrendao' },
 ];
+
+export const COHORT_COMMITMENT_SPECS = [
+  '3–4 hrs/week',
+  'Live + Recorded',
+  '15-Coach Cap',
+  'USPK L1/L2 Included',
+] as const;
+
+export const COACH_OUTCOME_TRACKS = [
+  {
+    index: '01',
+    title: 'Gym Owners & Directors',
+    summary:
+      'Standardize staff certifications, retention curriculum, and hybrid coaching offers without burning out on floor hours.',
+    proof: 'Apex Denver · Freedom in Motion · Unparalleled Movement',
+  },
+  {
+    index: '02',
+    title: 'Online & Hybrid Coaches',
+    summary:
+      'Package technical parkour and strength assessment into structured 1-on-1 or cohort programs that decouple income from local gym shifts.',
+    proof: 'Taylor Carpenter · Tapp Brothers · Darryl Stingley',
+  },
+  {
+    index: '03',
+    title: 'Method & Specialist Educators',
+    summary:
+      'Codify decades of movement research into workshops, retreats, books, and accredited specialty curricula.',
+    proof: 'Evolve Move Play · Flow Movement · Parkour Ukemi',
+  },
+] as const;
 
 export const ENROLLMENT_STEPS = [
   {
     step: '01',
     title: 'Book 20-Min Fit Call',
-    detail: 'Pick a slot on Calendly and share your current coaching background, goals, and schedule.',
+    detail: 'Pick a slot on Calendly and share your current coaching background, goals, and weekly schedule.',
   },
   {
     step: '02',
     title: 'Practice & Track Audit',
-    detail: 'Map your L1/L2 certification path and identify the fastest bottlenecks in your coaching model.',
+    detail: 'Map your L1/L2 certification path and identify the fastest revenue and delivery bottlenecks in your model.',
   },
   {
     step: '03',
     title: 'Cohort Onboarding',
-    detail: 'If aligned, lock one of the 15 seats and start pre-cohort setup immediately.',
+    detail: 'If aligned, lock one of the 15 seats (3–4 hrs/week live + async) and start pre-cohort setup immediately.',
   },
 ] as const;
 

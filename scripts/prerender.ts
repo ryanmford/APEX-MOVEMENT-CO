@@ -1,6 +1,11 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import React from 'react';
+import { renderToString } from 'react-dom/server';
+import { StaticRouter } from 'react-router-dom';
+import { AppShell } from '../src/App';
+import Coach from '../src/pages/Coach';
 import {
   ROUTES_SEO,
   SITE_ORIGIN,
@@ -34,9 +39,20 @@ function escapeHtml(value: string): string {
     .replace(/>/g, '&gt;');
 }
 
+function renderRouteBodyHtml(pathname: string): string {
+  return renderToString(
+    React.createElement(
+      StaticRouter,
+      { location: pathname },
+      React.createElement(AppShell, { coachElement: React.createElement(Coach) }),
+    ),
+  );
+}
+
 function buildCspMetaTag(html: string): string {
   const inlineScriptHashes: string[] = [];
-  const scriptRegex = /<script(?![^>]*\bsrc=)(?![^>]*application\/ld\+json)[^>]*>([\s\S]*?)<\/script>/gi;
+  const scriptRegex =
+    /<script(?![^>]*\bsrc=)(?![^>]*application\/ld\+json)[^>]*>([\s\S]*?)<\/script>/gi;
   let match: RegExpExecArray | null;
   while ((match = scriptRegex.exec(html)) !== null) {
     const body = match[1];
@@ -66,12 +82,17 @@ function injectRouteMeta(
   meta: RouteSeoMeta,
   jsonLdScripts: object[],
   extraHeadTags: string[] = [],
+  ssrBodyHtml = '',
 ): string {
   let html = baseHtml;
   const canonicalUrl = withResolvedOrigin(meta.canonicalUrl);
   const imageUrl = withResolvedOrigin(meta.image);
   const ogTitle = meta.ogTitle || meta.fullTitle;
   const ogDescription = meta.ogDescription || meta.description;
+
+  if (ssrBodyHtml) {
+    html = html.replace(/<div\s+id="root"\s*><\/div>/i, () => `<div id="root">${ssrBodyHtml}</div>`);
+  }
 
   const replaceTag = (pattern: RegExp, replacement: string) => {
     html = pattern.test(html) ? html.replace(pattern, () => replacement) : html;
@@ -224,6 +245,9 @@ async function run() {
   const indexPath = path.join(DIST_DIR, 'index.html');
   const baseHtml = await fs.readFile(indexPath, 'utf-8');
 
+  const homeBodyHtml = renderRouteBodyHtml('/');
+  const coachBodyHtml = renderRouteBodyHtml('/coach');
+
   const orgSchema = buildOrganizationJsonLd(CANONICAL_SAME_AS, RESOLVED_ORIGIN);
 
   // Render crisp 1200x630 OpenGraph PNG cards for Home and Coach
@@ -242,21 +266,28 @@ async function run() {
     [
       '<link rel="preload" as="image" href="/media/apex-hero-1.webp" type="image/webp" fetchpriority="high" />',
     ],
+    homeBodyHtml,
   );
   await fs.writeFile(indexPath, homeHtml, 'utf-8');
 
   // Coach (/coach)
   const coachDir = path.join(DIST_DIR, 'coach');
   await fs.mkdir(coachDir, { recursive: true });
-  const coachHtml = injectRouteMeta(baseHtml, ROUTES_SEO.coach, [
-    orgSchema,
-    buildCourseJsonLd(
-      ROUTES_SEO.coach.description,
-      withResolvedOrigin(ROUTES_SEO.coach.canonicalUrl),
-      RESOLVED_ORIGIN,
-    ),
-    buildFaqPageJsonLd(COACH_FAQS),
-  ]);
+  const coachHtml = injectRouteMeta(
+    baseHtml,
+    ROUTES_SEO.coach,
+    [
+      orgSchema,
+      buildCourseJsonLd(
+        ROUTES_SEO.coach.description,
+        withResolvedOrigin(ROUTES_SEO.coach.canonicalUrl),
+        RESOLVED_ORIGIN,
+      ),
+      buildFaqPageJsonLd(COACH_FAQS),
+    ],
+    [],
+    coachBodyHtml,
+  );
   await fs.writeFile(path.join(coachDir, 'index.html'), coachHtml, 'utf-8');
 
   // Emit lightweight static redirect stubs (/home, /apply, /mentorship, /certifications, /inquiries, /contact)
@@ -268,7 +299,7 @@ async function run() {
     }),
   );
 
-  // SPA fallback 404.html (with noindex + neutral brand OG fallback), GitHub Pages .nojekyll, robots.txt, sitemap.xml, and OG cards
+  // SPA fallback 404.html (empty #root for client-only routing, with noindex + neutral brand OG fallback)
   const notFoundHtml = injectRouteMeta(baseHtml, ROUTES_SEO.notFound, [orgSchema]);
   const sitemapXml = buildSitemapXml([ROUTES_SEO.home, ROUTES_SEO.coach]);
   const robotsTxt = buildRobotsTxt();
@@ -286,7 +317,7 @@ async function run() {
   ]);
 
   console.log(
-    `Prerendered static SEO assets: /, /coach, ${STATIC_REDIRECT_ROUTES.length} redirect aliases, /404.html (noindex + neutral OG), /og-home.png, /og-coach.png, /sitemap.xml, /robots.txt`,
+    `Prerendered static SSR HTML & SEO assets: / (${homeBodyHtml.length} chars), /coach (${coachBodyHtml.length} chars), ${STATIC_REDIRECT_ROUTES.length} redirect aliases, /404.html, /og-home.png, /og-coach.png, /sitemap.xml, /robots.txt`,
   );
 }
 

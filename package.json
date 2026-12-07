@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite --port=3000 --host=0.0.0.0",
     "sync:stats": "tsx scripts/sync-ecosystem-stats.ts",
-    "build": "npm run clean && npm run sync:stats && NODE_ENV=production vite build && tsx scripts/prerender.ts",
+    "build": "npm run clean && npm run typecheck && npm run sync:stats && NODE_ENV=production vite build && tsx scripts/prerender.ts",
     "prerender": "tsx scripts/prerender.ts",
     "test": "vitest run",
     "preview": "vite preview",

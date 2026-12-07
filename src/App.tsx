@@ -5,7 +5,7 @@ import RootLayout from './layouts/RootLayout';
 import Home from './pages/Home';
 import { STATIC_REDIRECT_ROUTES } from './lib/apex-utils';
 
-const Coach = lazy(() => import('./pages/Coach'));
+const LazyCoach = lazy(() => import('./pages/Coach'));
 const NotFound = lazy(() => import('./pages/NotFound'));
 
 function RouteLoadingFallback() {
@@ -38,39 +38,47 @@ function RedirectAlias({ to }: { to: string }) {
   return <Navigate to={destination} replace />;
 }
 
-export default function App() {
+export function AppShell({ coachElement }: { coachElement?: React.ReactNode }) {
+  return (
+    <AppProvider>
+      <Routes>
+        <Route path="/" element={<RootLayout />}>
+          <Route index element={<Home />} />
+          {STATIC_REDIRECT_ROUTES.map((alias) => (
+            <Route
+              key={alias.fromPath}
+              path={alias.fromPath}
+              element={<RedirectAlias to={alias.to} />}
+            />
+          ))}
+          <Route
+            path="coach"
+            element={
+              coachElement ?? (
+                <Suspense fallback={<RouteLoadingFallback />}>
+                  <LazyCoach />
+                </Suspense>
+              )
+            }
+          />
+          <Route
+            path="*"
+            element={
+              <Suspense fallback={<RouteLoadingFallback />}>
+                <NotFound />
+              </Suspense>
+            }
+          />
+        </Route>
+      </Routes>
+    </AppProvider>
+  );
+}
+
+export default function App({ coachElement }: { coachElement?: React.ReactNode }) {
   return (
     <BrowserRouter basename={import.meta.env.BASE_URL}>
-      <AppProvider>
-        <Routes>
-          <Route path="/" element={<RootLayout />}>
-            <Route index element={<Home />} />
-            {STATIC_REDIRECT_ROUTES.map((alias) => (
-              <Route
-                key={alias.fromPath}
-                path={alias.fromPath}
-                element={<RedirectAlias to={alias.to} />}
-              />
-            ))}
-            <Route
-              path="coach"
-              element={
-                <Suspense fallback={<RouteLoadingFallback />}>
-                  <Coach />
-                </Suspense>
-              }
-            />
-            <Route
-              path="*"
-              element={
-                <Suspense fallback={<RouteLoadingFallback />}>
-                  <NotFound />
-                </Suspense>
-              }
-            />
-          </Route>
-        </Routes>
-      </AppProvider>
+      <AppShell coachElement={coachElement} />
     </BrowserRouter>
   );
 }
