@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Check, Link2, X } from 'lucide-react';
 import { useModalBehavior } from '../hooks/useModalBehavior';
 import { useSwipeSheet } from '../hooks/useSwipeSheet';
@@ -11,6 +11,7 @@ interface ModalShellProps {
   children: React.ReactNode;
   maxWidthClass?: string;
   shareUrl?: string;
+  preventDismiss?: boolean;
 }
 
 export function ModalShell({
@@ -20,16 +21,18 @@ export function ModalShell({
   children,
   maxWidthClass = 'max-w-lg',
   shareUrl,
+  preventDismiss = false,
 }: ModalShellProps) {
   const panelRef = useRef<HTMLDivElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const titleId = useId();
   const [shareFeedback, setShareFeedback] = useState<'shared' | 'copied' | null>(null);
 
-  useModalBehavior(isOpen, onClose, panelRef);
+  useModalBehavior(isOpen, onClose, panelRef, { preventDismiss });
 
   const swipeHandlers = useSwipeSheet({
-    enabled: isOpen,
+    enabled: isOpen && !preventDismiss,
     panelRef,
     backdropRef,
     scrollRef,
@@ -59,12 +62,12 @@ export function ModalShell({
       className="fixed inset-0 z-[500] flex items-end sm:items-center justify-center p-0 sm:p-6"
       role="dialog"
       aria-modal="true"
-      aria-label={title}
+      aria-labelledby={titleId}
     >
       <div
         ref={backdropRef}
         className="absolute inset-0 bg-black/65 sm:backdrop-blur-xs cursor-pointer touch-none"
-        onClick={onClose}
+        onClick={preventDismiss ? undefined : onClose}
         aria-hidden="true"
       />
       <div
@@ -89,7 +92,9 @@ export function ModalShell({
           data-swipe-handle="true"
           className="flex items-center justify-between gap-3 px-5 py-3 sm:py-3.5 border-b border-zinc-200 dark:border-white/[0.08] shrink-0 touch-none sm:touch-auto"
         >
-          <h2 className="font-display text-base font-bold tracking-tight truncate">{title}</h2>
+          <h2 id={titleId} className="font-display text-base font-bold tracking-tight truncate">
+            {title}
+          </h2>
           <div className="flex items-center gap-1 shrink-0">
             {shareUrl && (
               <button
@@ -124,9 +129,10 @@ export function ModalShell({
             </span>
             <button
               type="button"
-              onClick={onClose}
+              onClick={preventDismiss ? undefined : onClose}
+              disabled={preventDismiss}
               aria-label={`Close ${title}`}
-              className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-white/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
+              className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-white/10 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
             >
               <X className="w-5 h-5" aria-hidden="true" />
             </button>

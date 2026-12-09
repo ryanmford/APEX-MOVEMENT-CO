@@ -280,7 +280,8 @@ export const PORTFOLIO_APPS: PortfolioProject[] = [
     deepLinks: [
       { label: 'Course Map', path: '/courses' },
       { label: 'Rankings', path: '/rankings' },
-      { label: 'Hall of Fame', path: '/hof' },
+      { label: 'Setters', path: '/setters' },
+      { label: 'Hall of Fame', path: '/rankings?mode=hof' },
     ],
   },
   {

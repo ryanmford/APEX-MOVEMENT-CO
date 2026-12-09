@@ -156,7 +156,7 @@ function injectRouteMeta(
     `<meta name="twitter:image:alt" content="${escapeHtml(meta.imageAlt)}" />`,
   );
 
-  html = html.replace(/<meta\s+http-equiv="Content-Security-Policy"\s+content="[^"]*"\s*\/?>\s*/gi, '');
+  html = html.replace(/<meta\s+http-equiv=["']Content-Security-Policy["'][^>]*>\s*/gi, '');
   html = html.replace(/<meta\s+name="robots"\s+content="[^"]*"\s*\/?>\s*/gi, '');
   if (meta.robots) {
     html = html.replace(
@@ -165,10 +165,8 @@ function injectRouteMeta(
     );
   }
 
-  const cspTag = buildCspMetaTag(html);
-  const allExtra = [cspTag, ...extraHeadTags];
-  if (allExtra.length > 0) {
-    const extraBlock = allExtra.map((tag) => `    ${tag}`).join('\n');
+  if (extraHeadTags.length > 0) {
+    const extraBlock = extraHeadTags.map((tag) => `    ${tag}`).join('\n');
     html = html.replace('</head>', () => `${extraBlock}\n  </head>`);
   }
 
@@ -179,6 +177,16 @@ function injectRouteMeta(
 
   if (ldTags) {
     html = html.replace('</head>', () => `${ldTags}\n  </head>`);
+  }
+
+  const cspTag = buildCspMetaTag(html);
+  if (/<meta\s+charset=["']UTF-8["']\s*\/?>/i.test(html)) {
+    html = html.replace(
+      /<meta\s+charset=["']UTF-8["']\s*\/?>/i,
+      (match) => `${match}\n    ${cspTag}`,
+    );
+  } else {
+    html = html.replace(/<head>/i, () => `<head>\n    ${cspTag}`);
   }
   return html;
 }
@@ -195,8 +203,8 @@ function buildRedirectStubHtml(alias: StaticRedirectAlias): string {
 <html lang="en" class="dark">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta http-equiv="Content-Security-Policy" content="${escapeHtml(csp)}" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="robots" content="noindex, follow" />
     <meta http-equiv="refresh" content="0; url=${escapeHtml(alias.to)}" />
     <title>${escapeHtml(meta.fullTitle)}</title>

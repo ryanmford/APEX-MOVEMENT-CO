@@ -78,29 +78,32 @@ export default function RootLayout() {
     const pathname = location.pathname;
     let throttled = false;
     let pendingTrailing = false;
+    let lastScrollY = typeof window !== 'undefined' ? window.scrollY : 0;
     let timerId: number | null = null;
 
-    const persistScroll = () => {
+    const persistScroll = (y: number) => {
       try {
-        window.sessionStorage.setItem(`hq-scroll-${pathname}`, String(window.scrollY));
+        window.sessionStorage.setItem(`hq-scroll-${pathname}`, String(Math.round(y)));
       } catch {
         // Ignore storage quota or restricted context errors
       }
     };
 
     const handleScroll = () => {
+      lastScrollY = window.scrollY;
       if (throttled) {
         pendingTrailing = true;
         return;
       }
-      persistScroll();
+      persistScroll(lastScrollY);
       throttled = true;
+      pendingTrailing = false;
       timerId = window.setTimeout(() => {
         throttled = false;
         timerId = null;
         if (pendingTrailing) {
           pendingTrailing = false;
-          persistScroll();
+          persistScroll(lastScrollY);
         }
       }, 200);
     };
@@ -108,8 +111,13 @@ export default function RootLayout() {
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => {
       window.removeEventListener('scroll', handleScroll);
-      if (timerId !== null) window.clearTimeout(timerId);
-      persistScroll();
+      if (timerId !== null) {
+        window.clearTimeout(timerId);
+        timerId = null;
+      }
+      if (pendingTrailing) {
+        persistScroll(lastScrollY);
+      }
     };
   }, [location.pathname]);
 

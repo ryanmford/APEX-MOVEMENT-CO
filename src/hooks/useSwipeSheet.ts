@@ -70,6 +70,15 @@ export function useSwipeSheet({
   }, [backdropRef, panelRef]);
 
   useEffect(() => {
+    if (!enabled) {
+      dragRef.current = null;
+      if (dismissTimerRef.current !== null) {
+        window.clearTimeout(dismissTimerRef.current);
+        dismissTimerRef.current = null;
+      }
+      clearSnapBackTimer();
+      clearInlineStyles();
+    }
     return () => {
       if (dismissTimerRef.current !== null) {
         window.clearTimeout(dismissTimerRef.current);
@@ -79,16 +88,17 @@ export function useSwipeSheet({
       dragRef.current = null;
       clearInlineStyles();
     };
-  }, [clearInlineStyles, clearSnapBackTimer]);
+  }, [clearInlineStyles, clearSnapBackTimer, enabled]);
 
   const onPointerDown = useCallback(
     (e: React.PointerEvent<HTMLElement>) => {
       if (!enabled || e.button > 0 || dismissTimerRef.current !== null) return;
+      if (e.pointerType === 'mouse' || !e.isPrimary) return;
       if (typeof window !== 'undefined' && window.innerWidth >= maxWidthPx) return;
       const target = e.target as HTMLElement | null;
-      if (target?.closest('button, a, input, textarea, select')) return;
-
       const startedOnHandle = Boolean(target?.closest('[data-swipe-handle="true"]'));
+      if (!startedOnHandle && target?.closest('button, a, input, textarea, select')) return;
+
       const scrollEl = scrollRef ? scrollRef.current : null;
       if (!startedOnHandle && scrollEl && scrollEl.scrollTop > 2) return;
 

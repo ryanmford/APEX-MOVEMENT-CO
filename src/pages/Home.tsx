@@ -814,18 +814,14 @@ export default function Home() {
             <div className="lg:col-span-7 flex flex-col justify-between">
               <div>
                 {/* Tri-Discipline Architectural Signal Bar */}
-                <div className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] sm:text-xs font-mono text-zinc-500 dark:text-zinc-400 mb-2.5 sm:mb-4 tabular-nums">
-                  <span className="inline-flex items-center gap-1 shrink-0" aria-hidden="true">
-                    <span className="w-3 sm:w-3.5 h-[2px] rounded-full bg-[#fe732c]" />
-                    <span className="w-3 sm:w-3.5 h-[2px] rounded-full bg-[#a855f7]" />
-                    <span className="w-3 sm:w-3.5 h-[2px] rounded-full bg-[#3b82f6]" />
+                <div className="inline-flex max-w-full items-center gap-1.5 sm:gap-2 text-[10px] sm:text-xs tracking-tight sm:tracking-normal font-mono text-zinc-500 dark:text-zinc-400 mb-2.5 sm:mb-4 tabular-nums">
+                  <span className="inline-flex items-center gap-[3px] sm:gap-1 shrink-0" aria-hidden="true">
+                    <span className="w-2 sm:w-3.5 h-[2px] rounded-full bg-[#fe732c]" />
+                    <span className="w-2 sm:w-3.5 h-[2px] rounded-full bg-[#a855f7]" />
+                    <span className="w-2 sm:w-3.5 h-[2px] rounded-full bg-[#3b82f6]" />
                   </span>
-                  <span className="whitespace-nowrap">
-                    Denver, CO · Est. 2009
-                    <span className="hidden sm:inline">
-                      {' '}
-                      · {maxActiveCountries} countries · {maxActiveCities} cities
-                    </span>
+                  <span className="min-w-0 truncate whitespace-nowrap">
+                    Denver, CO · Est. 2009 · {maxActiveCountries} countries · {maxActiveCities} cities
                   </span>
                 </div>
 

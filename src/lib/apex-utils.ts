@@ -353,10 +353,37 @@ export function buildSisterAppUrl(
   return `${url}${hashFragment}`;
 }
 
+const SISTER_WEB_APP_ROOTS = [
+  ECOSYSTEM_URLS.hq,
+  ECOSYSTEM_URLS.apw,
+  ECOSYSTEM_URLS.speedRun,
+  ECOSYSTEM_URLS.skillRun,
+] as const;
+
+export function isSisterWebAppUrl(rawUrl: string): boolean {
+  if (!rawUrl) return false;
+  try {
+    const target = new URL(rawUrl);
+    const targetHost = target.hostname.toLowerCase().replace(/^www\./, '');
+    const targetPath = target.pathname.replace(/\/+$/, '');
+    return SISTER_WEB_APP_ROOTS.some((root) => {
+      const base = new URL(root);
+      const baseHost = base.hostname.toLowerCase().replace(/^www\./, '');
+      const basePath = base.pathname.replace(/\/+$/, '');
+      if (targetHost !== baseHost) return false;
+      if (!basePath) return true;
+      return targetPath === basePath || targetPath.startsWith(`${basePath}/`);
+    });
+  } catch {
+    return false;
+  }
+}
+
 /**
- * Preserves full-funnel UTM attribution from sister apps (e.g. Speed Run / Skill Run / APW)
- * onto outbound conversions (Calendly, Skool, Shop, Substack) or stamps clean HQ placement
- * parameters when visitors enter directly. Leaves `mailto:` and `tel:` links untouched.
+ * Preserves full-funnel external UTM attribution across sister apps and outbound conversions
+ * (Calendly, Skool, Shop, Substack, Apex Denver). Direct visits navigating to one of the 4
+ * sister web apps pass only `?theme=` without polluting the destination address bar with
+ * synthetic self-referral UTMs unless `stampDefaultUtms: true` is explicitly requested.
  */
 export function buildTrackedUrl(
   baseUrl: string,
@@ -366,6 +393,7 @@ export function buildTrackedUrl(
     placement?: string;
     campaign?: string;
     sessionUtms?: UtmParams;
+    stampDefaultUtms?: boolean;
   },
 ): string {
   if (!baseUrl || /^(mailto:|tel:|javascript:)/i.test(baseUrl)) {
@@ -378,8 +406,12 @@ export function buildTrackedUrl(
       : baseUrl;
 
   const sessionUtms = options?.sessionUtms;
-  const hasUpstreamUtm = Boolean(sessionUtms && Object.keys(sessionUtms).length > 0);
-  if (!options?.placement && !hasUpstreamUtm) {
+  const hasUpstreamSource = Boolean(sessionUtms?.utm_source);
+  const shouldStampDefaults = Boolean(
+    options?.placement && (options.stampDefaultUtms ?? !isSisterWebAppUrl(stepped)),
+  );
+
+  if (!hasUpstreamSource && !shouldStampDefaults) {
     return stepped;
   }
 
@@ -397,7 +429,7 @@ export function buildTrackedUrl(
       setIfMissing('utm_campaign', sessionUtms.utm_campaign || options?.campaign);
       setIfMissing('utm_term', sessionUtms.utm_term);
       setIfMissing('utm_content', options?.placement || sessionUtms.utm_content);
-    } else if (options?.placement) {
+    } else if (options?.placement && shouldStampDefaults) {
       setIfMissing('utm_source', 'apexmovement_hq');
       setIfMissing('utm_medium', 'website');
       setIfMissing('utm_campaign', options.campaign || 'hq_hub');

@@ -55,12 +55,15 @@ export function useModalBehavior(
   isOpen: boolean,
   onClose: () => void,
   containerRef?: React.RefObject<HTMLElement | null>,
+  options?: { preventDismiss?: boolean },
 ) {
   const id = useId();
   const onCloseRef = useRef(onClose);
+  const preventDismissRef = useRef(Boolean(options?.preventDismiss));
   useEffect(() => {
     onCloseRef.current = onClose;
-  }, [onClose]);
+    preventDismissRef.current = Boolean(options?.preventDismiss);
+  }, [onClose, options?.preventDismiss]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -88,7 +91,7 @@ export function useModalBehavior(
     const handleKeyDown = (e: KeyboardEvent) => {
       if (!isTopModal(id)) return;
       if (e.key === 'Escape') {
-        if (e.defaultPrevented) return;
+        if (e.defaultPrevented || preventDismissRef.current) return;
         e.preventDefault();
         onCloseRef.current();
         return;

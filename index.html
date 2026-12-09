@@ -8,7 +8,36 @@
       (function () {
         try {
           var KEY = "apex_hq_theme_v1";
+          var UTM_KEY = "apex_hq_utm_v1";
           var params = new URLSearchParams(window.location.search);
+          var utmKeys = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"];
+          var incomingUtm = null;
+          for (var i = 0; i < utmKeys.length; i++) {
+            var k = utmKeys[i];
+            var rawVal = params.get(k);
+            if (rawVal) {
+              var trimmed = rawVal.trim();
+              if (trimmed && trimmed.length <= 128) {
+                if (!incomingUtm) incomingUtm = {};
+                incomingUtm[k] = trimmed;
+              }
+            }
+          }
+          if (incomingUtm) {
+            try {
+              var mergedUtm = incomingUtm;
+              if (!incomingUtm.utm_source) {
+                var prevRaw = window.sessionStorage.getItem(UTM_KEY);
+                if (prevRaw) {
+                  var prevParsed = JSON.parse(prevRaw);
+                  if (prevParsed && typeof prevParsed === "object") {
+                    mergedUtm = Object.assign({}, prevParsed, incomingUtm);
+                  }
+                }
+              }
+              window.sessionStorage.setItem(UTM_KEY, JSON.stringify(mergedUtm));
+            } catch (e) {}
+          }
           var qTheme = params.get("theme");
           var resolved = null;
           if (qTheme === "dark" || qTheme === "light") {
@@ -23,7 +52,7 @@
                 window.location.pathname +
                 (nextSearch ? "?" + nextSearch : "") +
                 window.location.hash;
-              window.history.replaceState(null, "", nextUrl);
+              window.history.replaceState(window.history.state, "", nextUrl);
             } catch (e) {}
           }
           if (!resolved) {
