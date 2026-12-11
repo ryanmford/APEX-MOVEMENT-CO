@@ -31,7 +31,7 @@ import { StaticRouter } from 'react-router-dom';
 import { shouldPreloadCoachOnBoot } from '../route-preload';
 import { AppShell } from '../../App';
 import Coach from '../../pages/Coach';
-import { renderHqOgPng, OG_WIDTH, OG_HEIGHT } from '../hq-og';
+import { buildHqOgSvg, renderHqOgPng, OG_WIDTH, OG_HEIGHT } from '../hq-og';
 import {
   CONFIG,
   createCohortConfig,
@@ -346,6 +346,11 @@ describe('ROUTES_SEO, redirect stubs, structured data & deterministic OG cards',
     expect(homePng.readUInt32BE(20)).toBe(OG_HEIGHT);
     expect(coachPng.readUInt32BE(16)).toBe(OG_WIDTH);
     expect(coachPng.readUInt32BE(20)).toBe(OG_HEIGHT);
+
+    const homeSvg = buildHqOgSvg('home', ECOSYSTEM_STATS, CONFIG.cohort.nextCohort);
+    expect(homeSvg).toContain('fill="#fe732c"');
+    expect(homeSvg).toContain('fill="#3b82f6"');
+    expect(homeSvg).toContain('fill="#a855f7"');
   });
 
   it('builds valid Organization, WebSite, ItemList, Course, and FAQPage JSON-LD', () => {
@@ -414,10 +419,13 @@ describe('CONFIG, Ecosystem parity & APW-009 terminology discipline', () => {
     expect(CONFIG.brand).toBe('Apex Movement CO');
     expect(CONFIG.links).toEqual(ECOSYSTEM_URLS);
     expect(ECOSYSTEM_APPS[0].name).toBe('APEX MOVEMENT CO');
+    expect(ECOSYSTEM_APPS.find((a) => a.id === 'hq')?.accent).toBe('neutral');
+    expect(ECOSYSTEM_APPS.find((a) => a.id === 'apw')?.accent).toBe('neutral');
     expect(ECOSYSTEM_APPS.find((a) => a.id === 'speed')?.accent).toBe('orange');
-    expect(ECOSYSTEM_APPS.find((a) => a.id === 'skill')?.accent).toBe('violet');
+    expect(ECOSYSTEM_APPS.find((a) => a.id === 'skill')?.accent).toBe('blue');
+    expect(PORTFOLIO_APPS.find((a) => a.id === 'apw')?.accent).toBe('neutral');
     expect(PORTFOLIO_APPS.find((a) => a.id === 'speed')?.accent).toBe('orange');
-    expect(PORTFOLIO_APPS.find((a) => a.id === 'skill')?.accent).toBe('violet');
+    expect(PORTFOLIO_APPS.find((a) => a.id === 'skill')?.accent).toBe('blue');
     expect(ECOSYSTEM_APPS.filter((a) => a.isCurrent)).toHaveLength(1);
     expect(PORTFOLIO_APPS).toHaveLength(3);
     expect(PORTFOLIO_CORE).toHaveLength(3);
@@ -431,12 +439,13 @@ describe('CONFIG, Ecosystem parity & APW-009 terminology discipline', () => {
       expect(ch.external).toBe(false);
     }
 
-    // Step 02 must link directly to both Speed Run and Skill Run
+    // Step 02 must link directly to both Speed Run (orange) and Skill Run (blue)
     const competeStep = ECOSYSTEM_PATHWAY.find((s) => s.step === '02');
     expect(competeStep?.links?.map((l) => l.href)).toEqual([
       CONFIG.links.speedRun,
       CONFIG.links.skillRun,
     ]);
+    expect(competeStep?.links?.map((l) => l.accent)).toEqual(['orange', 'blue']);
 
     expect(MISSION_TARGETS).toEqual({
       countries: 100,
@@ -470,7 +479,13 @@ describe('CONFIG, Ecosystem parity & APW-009 terminology discipline', () => {
     expect(dataSource).not.toContain('Speed, Skill, and Style');
     expect(dataSource).not.toContain('Speed, Skill, Style');
     expect(constitution).toContain('Speed/Skill/Free');
-    expect(constitution).toContain('Free / Free Run');
+    expect(constitution).toContain('Free / Apex Free Run');
+    expect(constitution).toContain(
+      '**Skill / Apex Skill Run:** Electric Blue (`#3b82f6`; dark highlight `#60a5fa`, light-mode accessible text/CTA `#1d4ed8`)',
+    );
+    expect(constitution).toContain(
+      '**Free / Apex Free Run:** Electric Violet (`#a855f7`; dark highlight `#c084fc`, light-mode accessible text/CTA `#7e22ce`)',
+    );
     expect(constitution).toContain('"search..."');
     expect(constitution).toContain('**`TEAMS`**');
     expect(constitution).toContain('APEX APPS');
@@ -481,6 +496,7 @@ describe('CONFIG, Ecosystem parity & APW-009 terminology discipline', () => {
     expect(constitution).toContain('Apex Movement CO');
     expect(constitution).toContain('#fe732c');
     expect(constitution).toContain('#3b82f6');
+    expect(constitution).toContain('#a855f7');
     expect(constitution).toContain('Personal Profiles Are Strictly Free-Only');
     expect(constitution).toContain('utm_source=');
   });

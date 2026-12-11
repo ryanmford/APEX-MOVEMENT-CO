@@ -237,7 +237,7 @@ export const ECOSYSTEM_APPS: EcosystemApp[] = [
     id: 'skill',
     name: 'APEX SKILL RUN',
     url: CONFIG.links.skillRun,
-    accent: 'violet',
+    accent: 'blue',
     supportsThemeParam: true,
   },
 ];
@@ -295,7 +295,7 @@ export const PORTFOLIO_APPS: PortfolioProject[] = [
     statsLine: `${fmt(ECOSYSTEM_STATS.skill.challenges)} challenges · ${fmt(ECOSYSTEM_STATS.skill.sends)} sends · ${fmt(ECOSYSTEM_STATS.skill.countries)} countries`,
     ctaLabel: 'Play Skill Run',
     href: CONFIG.links.skillRun,
-    accent: 'violet',
+    accent: 'blue',
     supportsThemeParam: true,
     deepLinks: [
       { label: 'Challenges', path: '/challenges' },
@@ -333,7 +333,7 @@ export const ECOSYSTEM_PATHWAY: EcosystemPathwayStep[] = [
       {
         label: 'Skill Run',
         href: CONFIG.links.skillRun,
-        accent: 'violet',
+        accent: 'blue',
         supportsThemeParam: true,
       },
     ],

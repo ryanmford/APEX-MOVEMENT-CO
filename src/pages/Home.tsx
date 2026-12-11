@@ -34,16 +34,16 @@ const ACCENT_LINE: Record<EcosystemAccent, string> = {
 const ACCENT_TEXT: Record<EcosystemAccent, string> = {
   neutral: 'text-zinc-600 dark:text-zinc-400',
   orange: 'text-[#cf4108] dark:text-[#ff9840]',
-  blue: 'text-blue-600 dark:text-blue-400',
-  violet: 'text-purple-600 dark:text-purple-400',
+  blue: 'text-[#1d4ed8] dark:text-[#60a5fa]',
+  violet: 'text-[#7e22ce] dark:text-[#c084fc]',
   amber: 'text-amber-700 dark:text-amber-400',
 };
 
 const ACCENT_HOVER_BORDER: Record<EcosystemAccent, string> = {
   neutral: 'hover:border-zinc-400 dark:hover:border-white/25',
   orange: 'hover:border-[#fe732c]/50 dark:hover:border-[#ff9840]/50',
-  blue: 'hover:border-blue-500/50 dark:hover:border-blue-400/50',
-  violet: 'hover:border-purple-500/50 dark:hover:border-purple-400/50',
+  blue: 'hover:border-[#3b82f6]/50 dark:hover:border-[#60a5fa]/50',
+  violet: 'hover:border-[#a855f7]/50 dark:hover:border-[#c084fc]/50',
   amber: 'hover:border-amber-500/50 dark:hover:border-amber-400/50',
 };
 
@@ -280,7 +280,7 @@ const MISSION_METRICS = [
     target: MISSION_TARGETS.countries,
     targetLabel: '100',
     path: '/map',
-    barClass: 'bg-[#3b82f6]',
+    barClass: 'bg-[#a855f7]',
   },
   {
     label: 'Players',
@@ -304,7 +304,7 @@ const MISSION_METRICS = [
     target: MISSION_TARGETS.clips,
     targetLabel: '10K',
     path: '/hof',
-    barClass: 'bg-[#a855f7]',
+    barClass: 'bg-[#3b82f6]',
   },
 ];
 
@@ -817,8 +817,8 @@ export default function Home() {
                 <div className="inline-flex max-w-full items-center gap-1.5 sm:gap-2 text-[10px] sm:text-xs tracking-tight sm:tracking-normal font-mono text-zinc-500 dark:text-zinc-400 mb-2.5 sm:mb-4 tabular-nums">
                   <span className="inline-flex items-center gap-[3px] sm:gap-1 shrink-0" aria-hidden="true">
                     <span className="w-2 sm:w-3.5 h-[2px] rounded-full bg-[#fe732c]" />
-                    <span className="w-2 sm:w-3.5 h-[2px] rounded-full bg-[#a855f7]" />
                     <span className="w-2 sm:w-3.5 h-[2px] rounded-full bg-[#3b82f6]" />
+                    <span className="w-2 sm:w-3.5 h-[2px] rounded-full bg-[#a855f7]" />
                   </span>
                   <span className="min-w-0 truncate whitespace-nowrap">
                     Denver, CO · Est. 2009 · {maxActiveCountries} countries · {maxActiveCities} cities
@@ -899,7 +899,7 @@ export default function Home() {
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1.5 sm:gap-2 min-h-[44px] hover:text-zinc-950 dark:hover:text-white transition-colors whitespace-nowrap"
                   >
-                    <span className="w-2 sm:w-2.5 h-[2px] bg-[#a855f7] shrink-0" aria-hidden="true" />
+                    <span className="w-2 sm:w-2.5 h-[2px] bg-[#3b82f6] shrink-0" aria-hidden="true" />
                     <span className="sm:hidden">Skill Run</span>
                     <span className="hidden sm:inline">Apex Skill Run</span>
                     <ArrowUpRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 opacity-60 shrink-0" aria-hidden="true" />

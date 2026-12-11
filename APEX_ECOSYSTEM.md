@@ -21,8 +21,8 @@ Canonical cross-app standards for the 4 Apex web apps. App-specific rules live i
 ## 3. Shared Visual & Accent System
 * **Tri-App Accent Mapping (`SPEED-039`):**
   * **Speed / Apex Speed Run:** Fire Orange (`#fe732c`; dark highlight `#ff9840`, light-mode accessible text/CTA `#cf4108`)
-  * **Skill / Apex Skill Run:** Electric Violet (`#a855f7`)
-  * **Free / Free Run:** Electric Blue (`#3b82f6`)
+  * **Skill / Apex Skill Run:** Electric Blue (`#3b82f6`; dark highlight `#60a5fa`, light-mode accessible text/CTA `#1d4ed8`)
+  * **Free / Apex Free Run:** Electric Violet (`#a855f7`; dark highlight `#c084fc`, light-mode accessible text/CTA `#7e22ce`)
   * **APW / HQ Primary Chrome:** Monochrome Obsidian/Platinum (`#030303` / `#09090b` dark, `#FAFAFA` / `#FFFFFF` light; HQ Mentorship `/coach` secondary conversion accent: Warm Amber `#f59e0b` / `#fbbf24`)
 * **Dual-Theme Discipline:** Support both Dark and Light modes cleanly via Tailwind v4 `@custom-variant dark (&:where(.dark, .dark *));`, persisted `localStorage` (+ cross-tab `storage` sync), pre-paint `<script>` in `index.html`, and synced `<meta name="theme-color">`. No hardcoded dark-only surfaces outside full-bleed media overlays.
 * **Hairline Surface Unification (`SPEED-028`–`SPEED-030`, `SPEED-042`):** Standardize cards, modals, and dividers on crisp `rounded-2xl` surfaces with `border-zinc-200 dark:border-white/[0.08]` (or `border-black/[0.08]`), a single sized segmented-control primitive (`InspectorSegmentedControl`, retiring multi-toggle drift), zero negative-margin focus-ring bleeds, and targeted `transition-colors` / `transition-opacity` instead of broad `transition-all`.
