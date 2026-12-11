@@ -379,11 +379,41 @@ export function isSisterWebAppUrl(rawUrl: string): boolean {
   }
 }
 
+export const UTM_FORWARD_HOSTS: ReadonlySet<string> = new Set([
+  'apexmovement.co',
+  'apexmovement.com',
+  'shop.apexmovement.com',
+  'apexmovement.substack.com',
+  'apexdenver.com',
+  'apexspeedrun.com',
+  'apexskillrun.com',
+  'apexparkourworld.com',
+  'ryanmford.github.io',
+  'skool.com',
+  'calendly.com',
+]);
+
+export function isUtmForwardHost(rawUrl: string): boolean {
+  if (!rawUrl || !/^https?:\/\//i.test(rawUrl)) return false;
+  try {
+    const parsed = new URL(rawUrl);
+    const host = parsed.hostname.toLowerCase().replace(/^www\./, '');
+    if (host === 'ryanmford.github.io') {
+      const cleanPath = parsed.pathname.replace(/\/+$/, '');
+      return cleanPath === '/apexparkourworld' || cleanPath.startsWith('/apexparkourworld/');
+    }
+    return UTM_FORWARD_HOSTS.has(host);
+  } catch {
+    return false;
+  }
+}
+
 /**
- * Preserves full-funnel external UTM attribution across sister apps and outbound conversions
- * (Calendly, Skool, Shop, Substack, Apex Denver). Direct visits navigating to one of the 4
- * sister web apps pass only `?theme=` without polluting the destination address bar with
- * synthetic self-referral UTMs unless `stampDefaultUtms: true` is explicitly requested.
+ * Preserves full-funnel external UTM attribution across sister apps and allowlisted outbound
+ * conversions (Calendly, Skool, Shop, Substack, Apex Denver) while leaving third-party social
+ * links (Instagram, YouTube, X) untouched. Direct visits navigating to one of the 4 sister web
+ * apps pass only `?theme=` without polluting the destination address bar with synthetic
+ * self-referral UTMs unless `stampDefaultUtms: true` is explicitly requested.
  */
 export function buildTrackedUrl(
   baseUrl: string,
@@ -404,6 +434,10 @@ export function buildTrackedUrl(
     options?.path || options?.theme
       ? buildSisterAppUrl(baseUrl, { path: options.path, theme: options.theme })
       : baseUrl;
+
+  if (!isUtmForwardHost(stepped)) {
+    return stepped;
+  }
 
   const sessionUtms = options?.sessionUtms;
   const hasUpstreamSource = Boolean(sessionUtms?.utm_source);

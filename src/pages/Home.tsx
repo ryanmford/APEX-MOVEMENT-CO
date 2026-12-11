@@ -25,7 +25,7 @@ import type { EcosystemAccent, PortfolioProject } from '../types';
 
 const ACCENT_LINE: Record<EcosystemAccent, string> = {
   neutral: 'bg-zinc-950 dark:bg-white',
-  orange: 'bg-[#fe732c]',
+  orange: 'bg-[#f4792f]',
   blue: 'bg-[#3b82f6]',
   violet: 'bg-[#a855f7]',
   amber: 'bg-amber-500',
@@ -33,7 +33,7 @@ const ACCENT_LINE: Record<EcosystemAccent, string> = {
 
 const ACCENT_TEXT: Record<EcosystemAccent, string> = {
   neutral: 'text-zinc-600 dark:text-zinc-400',
-  orange: 'text-[#cf4108] dark:text-[#ff9840]',
+  orange: 'text-[#d65317] dark:text-[#f99b52]',
   blue: 'text-[#1d4ed8] dark:text-[#60a5fa]',
   violet: 'text-[#7e22ce] dark:text-[#c084fc]',
   amber: 'text-amber-700 dark:text-amber-400',
@@ -41,7 +41,7 @@ const ACCENT_TEXT: Record<EcosystemAccent, string> = {
 
 const ACCENT_HOVER_BORDER: Record<EcosystemAccent, string> = {
   neutral: 'hover:border-zinc-400 dark:hover:border-white/25',
-  orange: 'hover:border-[#fe732c]/50 dark:hover:border-[#ff9840]/50',
+  orange: 'hover:border-[#f4792f]/50 dark:hover:border-[#f99b52]/50',
   blue: 'hover:border-[#3b82f6]/50 dark:hover:border-[#60a5fa]/50',
   violet: 'hover:border-[#a855f7]/50 dark:hover:border-[#c084fc]/50',
   amber: 'hover:border-amber-500/50 dark:hover:border-amber-400/50',
@@ -132,7 +132,7 @@ function EcosystemAppCard({
                 })}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 min-h-[44px] sm:min-h-[38px] px-3 rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-zinc-50/90 dark:bg-white/[0.03] text-xs font-medium text-zinc-700 dark:text-zinc-200 hover:border-zinc-400 dark:hover:border-white/25 hover:text-zinc-950 dark:hover:text-white transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
+                className="inline-flex items-center gap-1 min-h-[44px] px-3 rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-zinc-50/90 dark:bg-white/[0.03] text-xs font-medium text-zinc-700 dark:text-zinc-200 hover:border-zinc-400 dark:hover:border-white/25 hover:text-zinc-950 dark:hover:text-white transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
               >
                 <span>{deep.label}</span>
                 <ArrowUpRight className="w-3 h-3 opacity-60 shrink-0" aria-hidden="true" />
@@ -296,7 +296,7 @@ const MISSION_METRICS = [
     target: MISSION_TARGETS.spots,
     targetLabel: '1K',
     path: '/map',
-    barClass: 'bg-[#fe732c]',
+    barClass: 'bg-[#f4792f]',
   },
   {
     label: 'Verified Clips',
@@ -816,7 +816,7 @@ export default function Home() {
                 {/* Tri-Discipline Architectural Signal Bar */}
                 <div className="inline-flex max-w-full items-center gap-1.5 sm:gap-2 text-[10px] sm:text-xs tracking-tight sm:tracking-normal font-mono text-zinc-500 dark:text-zinc-400 mb-2.5 sm:mb-4 tabular-nums">
                   <span className="inline-flex items-center gap-[3px] sm:gap-1 shrink-0" aria-hidden="true">
-                    <span className="w-2 sm:w-3.5 h-[2px] rounded-full bg-[#fe732c]" />
+                    <span className="w-2 sm:w-3.5 h-[2px] rounded-full bg-[#f4792f]" />
                     <span className="w-2 sm:w-3.5 h-[2px] rounded-full bg-[#3b82f6]" />
                     <span className="w-2 sm:w-3.5 h-[2px] rounded-full bg-[#a855f7]" />
                   </span>
@@ -885,7 +885,7 @@ export default function Home() {
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1.5 sm:gap-2 min-h-[44px] hover:text-zinc-950 dark:hover:text-white transition-colors whitespace-nowrap"
                   >
-                    <span className="w-2 sm:w-2.5 h-[2px] bg-[#fe732c] shrink-0" aria-hidden="true" />
+                    <span className="w-2 sm:w-2.5 h-[2px] bg-[#f4792f] shrink-0" aria-hidden="true" />
                     <span className="sm:hidden">Speed Run</span>
                     <span className="hidden sm:inline">Apex Speed Run</span>
                     <ArrowUpRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 opacity-60 shrink-0" aria-hidden="true" />
@@ -1064,7 +1064,7 @@ export default function Home() {
                     <div className="mt-6 pt-3 border-t border-zinc-200/70 dark:border-white/[0.06] flex flex-wrap items-center gap-x-4 gap-y-1">
                       {item.links.map((sub) => {
                         const subClasses =
-                          'group/sub inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[36px] text-xs font-display font-bold uppercase tracking-wider text-zinc-950 dark:text-white hover:opacity-80 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white rounded-md';
+                          'group/sub inline-flex items-center gap-1.5 min-h-[44px] text-xs font-display font-bold uppercase tracking-wider text-zinc-950 dark:text-white hover:opacity-80 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white rounded-md';
                         const subInner = (
                           <>
                             <span

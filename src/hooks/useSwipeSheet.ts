@@ -26,6 +26,32 @@ interface DragState {
 }
 
 const SLOP_PX = 6;
+const INTERACTIVE_SELECTOR =
+  "a, button, input, select, textarea, summary, pre, [data-no-swipe], [role='button'], [role='link'], [contenteditable='true']";
+
+function isInsideNestedActiveScroller(
+  target: HTMLElement | null,
+  scrollEl: HTMLElement | null,
+  panelEl: HTMLElement | null,
+): boolean {
+  if (typeof window === 'undefined' || !target) return false;
+  let node: HTMLElement | null = target;
+  while (node && node !== scrollEl && node !== panelEl) {
+    const hasXRoom = node.scrollWidth > node.clientWidth + 1;
+    const hasScrolledY = node.scrollHeight > node.clientHeight + 1 && node.scrollTop > 2;
+    if (hasXRoom || hasScrolledY) {
+      const style = window.getComputedStyle(node);
+      if (hasXRoom && (style.overflowX === 'auto' || style.overflowX === 'scroll')) {
+        return true;
+      }
+      if (hasScrolledY && (style.overflowY === 'auto' || style.overflowY === 'scroll')) {
+        return true;
+      }
+    }
+    node = node.parentElement;
+  }
+  return false;
+}
 
 /**
  * Zero-re-render Pointer-Events swipe-down dismissal for mobile bottom sheets.
@@ -97,10 +123,13 @@ export function useSwipeSheet({
       if (typeof window !== 'undefined' && window.innerWidth >= maxWidthPx) return;
       const target = e.target as HTMLElement | null;
       const startedOnHandle = Boolean(target?.closest('[data-swipe-handle="true"]'));
-      if (!startedOnHandle && target?.closest('button, a, input, textarea, select')) return;
+      if (!startedOnHandle && target?.closest(INTERACTIVE_SELECTOR)) return;
 
       const scrollEl = scrollRef ? scrollRef.current : null;
       if (!startedOnHandle && scrollEl && scrollEl.scrollTop > 2) return;
+      if (!startedOnHandle && isInsideNestedActiveScroller(target, scrollEl, panelRef.current)) {
+        return;
+      }
 
       clearSnapBackTimer();
 
@@ -117,7 +146,7 @@ export function useSwipeSheet({
         startedOnHandle,
       };
     },
-    [clearSnapBackTimer, enabled, maxWidthPx, scrollRef],
+    [clearSnapBackTimer, enabled, maxWidthPx, panelRef, scrollRef],
   );
 
   const onPointerMove = useCallback(

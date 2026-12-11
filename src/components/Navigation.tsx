@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { useAppContext } from '../contexts/AppContext';
 import { useScroll } from '../hooks/useScroll';
-import { useModalBehavior } from '../hooks/useModalBehavior';
+import { buildOverlayHistoryState, useModalBehavior } from '../hooks/useModalBehavior';
 import { CONFIG, ECOSYSTEM_APPS } from '../data';
 import { cn, scrollToTopSafe } from '../lib/apex-utils';
 import { preloadCoachRoute } from '../lib/route-preload';
@@ -25,7 +25,7 @@ interface NavigationProps {
 
 const ACCENT_BAR_CLASS: Record<EcosystemAccent, string> = {
   neutral: 'bg-zinc-950 dark:bg-white',
-  orange: 'bg-[#fe732c]',
+  orange: 'bg-[#f4792f]',
   blue: 'bg-[#3b82f6]',
   violet: 'bg-[#a855f7]',
   amber: 'bg-amber-500',
@@ -110,10 +110,11 @@ export const Navigation = React.memo(function Navigation({
   useEffect(() => {
     if (!isMenuOpen || typeof window === 'undefined') return;
 
-    const prevState =
-      window.history.state && typeof window.history.state === 'object' ? window.history.state : {};
     try {
-      window.history.pushState({ ...prevState, hqMobileDrawer: drawerHistoryId }, '');
+      window.history.pushState(
+        buildOverlayHistoryState(window.history.state, { hqMobileDrawer: drawerHistoryId }),
+        '',
+      );
       pushedDrawerHistoryRef.current = true;
     } catch {
       pushedDrawerHistoryRef.current = false;
@@ -128,14 +129,14 @@ export const Navigation = React.memo(function Navigation({
     window.addEventListener('popstate', handlePopState);
     return () => {
       window.removeEventListener('popstate', handlePopState);
-      if (
-        pushedDrawerHistoryRef.current &&
-        window.history.state?.hqMobileDrawer === drawerHistoryId
-      ) {
-        pushedDrawerHistoryRef.current = false;
-        window.history.back();
-      } else {
-        pushedDrawerHistoryRef.current = false;
+      const shouldPop = pushedDrawerHistoryRef.current;
+      pushedDrawerHistoryRef.current = false;
+      if (shouldPop) {
+        queueMicrotask(() => {
+          if (window.history.state?.hqMobileDrawer === drawerHistoryId) {
+            window.history.back();
+          }
+        });
       }
     };
   }, [dismissDrawerWithoutNav, drawerHistoryId, isMenuOpen]);

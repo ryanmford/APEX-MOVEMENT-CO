@@ -279,7 +279,7 @@ export const PORTFOLIO_APPS: PortfolioProject[] = [
     supportsThemeParam: true,
     deepLinks: [
       { label: 'Course Map', path: '/courses' },
-      { label: 'Rankings', path: '/rankings' },
+      { label: 'Stats', path: '/rankings' },
       { label: 'Setters', path: '/setters' },
       { label: 'Hall of Fame', path: '/rankings?mode=hof' },
     ],
@@ -299,7 +299,8 @@ export const PORTFOLIO_APPS: PortfolioProject[] = [
     supportsThemeParam: true,
     deepLinks: [
       { label: 'Challenges', path: '/challenges' },
-      { label: 'Rankings', path: '/rankings' },
+      { label: 'Stats', path: '/rankings' },
+      { label: 'Setters', path: '/setters' },
       { label: 'Hall of Fame', path: '/hof' },
     ],
   },

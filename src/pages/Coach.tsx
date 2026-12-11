@@ -118,7 +118,7 @@ export default function Coach() {
         target="_blank"
         rel="noopener noreferrer"
         aria-label={CONFIG.cohort.bannerAria}
-        className="group w-full min-h-[40px] flex items-center justify-center gap-2 px-4 py-1.5 text-center font-mono text-[11px] sm:text-xs font-semibold uppercase tracking-wider bg-zinc-950 dark:bg-[#09090b] hover:bg-zinc-900 dark:hover:bg-white/[0.04] border-b border-zinc-800 dark:border-white/[0.08] transition-colors text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-amber-400"
+        className="group w-full min-h-[44px] flex items-center justify-center gap-2 px-4 py-1.5 text-center font-mono text-[11px] sm:text-xs font-semibold uppercase tracking-wider bg-zinc-950 dark:bg-[#09090b] hover:bg-zinc-900 dark:hover:bg-white/[0.04] border-b border-zinc-800 dark:border-white/[0.08] transition-colors text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-amber-400"
       >
         <span className="w-3 h-[2px] bg-amber-400 shrink-0" aria-hidden="true" />
         <span className="hidden min-[480px]:inline truncate">{CONFIG.cohort.bannerFull}</span>

@@ -16,6 +16,7 @@ import {
   isSaveDataEnabled,
   isSisterWebAppUrl,
   isSlowConnection,
+  isUtmForwardHost,
   mergeEcosystemStats,
   formatSyncDate,
   ECOSYSTEM_URLS,
@@ -24,11 +25,13 @@ import {
   STATIC_REDIRECT_ROUTES,
   SITE_ORIGIN,
   CANONICAL_SAME_AS,
+  UTM_FORWARD_HOSTS,
 } from '../apex-utils';
 import React from 'react';
 import { renderToString } from 'react-dom/server';
 import { StaticRouter } from 'react-router-dom';
-import { shouldPreloadCoachOnBoot } from '../route-preload';
+import { preloadCoachRoute, shouldPreloadCoachOnBoot } from '../route-preload';
+import { buildOverlayHistoryState } from '../../hooks/useModalBehavior';
 import { AppShell } from '../../App';
 import Coach from '../../pages/Coach';
 import { buildHqOgSvg, renderHqOgPng, OG_WIDTH, OG_HEIGHT } from '../hq-og';
@@ -160,9 +163,39 @@ describe('buildSisterAppUrl, UTM attribution & share helpers', () => {
     expect(directExternal).toContain('utm_campaign=hq_hub');
     expect(directExternal).toContain('utm_content=hero_skool');
 
-    // mailto: links must remain untouched
+    // mailto: links and non-allowlisted 3rd-party social profiles must remain untouched (SKILL-053)
     const mailto = 'mailto:apexmovement@gmail.com?subject=Test';
     expect(buildTrackedUrl(mailto, { placement: 'inquiry', sessionUtms: incoming })).toBe(mailto);
+
+    expect(UTM_FORWARD_HOSTS.has('calendly.com')).toBe(true);
+    expect(UTM_FORWARD_HOSTS.has('skool.com')).toBe(true);
+    expect(isUtmForwardHost('https://calendly.com/apexmovement/coach')).toBe(true);
+    expect(isUtmForwardHost('https://www.skool.com/apexmovement/about')).toBe(true);
+    expect(isUtmForwardHost('https://shop.apexmovement.com/')).toBe(true);
+    expect(isUtmForwardHost('https://apexmovement.substack.com/')).toBe(true);
+    expect(isUtmForwardHost('https://apexdenver.com')).toBe(true);
+    expect(isUtmForwardHost('https://ryanmford.github.io/apexparkourworld/coaches')).toBe(true);
+    expect(isUtmForwardHost('https://ryanmford.github.io/unrelated-repo')).toBe(false);
+    expect(isUtmForwardHost('https://www.instagram.com/tlynncarpenter')).toBe(false);
+    expect(isUtmForwardHost('https://youtube.com/apexmovement')).toBe(false);
+    expect(isUtmForwardHost('https://x.com/apexmvmnt')).toBe(false);
+
+    const igStaff = 'https://www.instagram.com/tlynncarpenter';
+    expect(
+      buildTrackedUrl(igStaff, {
+        placement: 'staff_taylor_carpenter',
+        campaign: 'coach_mentorship',
+        sessionUtms: incoming,
+      }),
+    ).toBe(igStaff);
+
+    const ytResource = 'https://youtube.com/apexmovement';
+    expect(
+      buildTrackedUrl(ytResource, {
+        placement: 'resource_youtube',
+        sessionUtms: incoming,
+      }),
+    ).toBe(ytResource);
   });
 
   it('distinguishes native share vs clipboard copy and handles AbortError cleanly', async () => {
@@ -200,7 +233,7 @@ describe('buildSisterAppUrl, UTM attribution & share helpers', () => {
     expect(aborted).toBeNull();
   });
 
-  it('validates modal query params, boot route preloading, Save-Data, and sync dates cleanly', () => {
+  it('validates modal query params, overlay history key stripping, Save-Data speculative preload gating, and sync dates cleanly', async () => {
     expect(isGlobalModalType('inquiries')).toBe(true);
     expect(isGlobalModalType('privacy')).toBe(true);
     expect(isGlobalModalType('terms')).toBe(true);
@@ -209,6 +242,18 @@ describe('buildSisterAppUrl, UTM attribution & share helpers', () => {
     expect(isGlobalModalType(null)).toBe(false);
     expect(formatSyncDate('2026-11-29T20:38:00.000Z')).toContain('2026');
     expect(formatSyncDate('not-a-date')).toBe('');
+
+    // Strip React Router location key on temporary overlay pushState slots
+    const nextOverlayState = buildOverlayHistoryState(
+      { key: 'router-key-123', idx: 2, usr: { from: '/' } },
+      { hqMobileDrawer: 'drawer-1' },
+    );
+    expect(nextOverlayState).toEqual({
+      idx: 2,
+      usr: { from: '/' },
+      hqMobileDrawer: 'drawer-1',
+    });
+    expect('key' in nextOverlayState).toBe(false);
 
     expect(shouldPreloadCoachOnBoot('/coach')).toBe(true);
     expect(shouldPreloadCoachOnBoot('/coach/')).toBe(true);
@@ -222,6 +267,14 @@ describe('buildSisterAppUrl, UTM attribution & share helpers', () => {
     vi.stubGlobal('navigator', { connection: { saveData: true } });
     expect(isSaveDataEnabled()).toBe(true);
     expect(isSlowConnection()).toBe(true);
+    // Speculative hover/focus/idle preload aborts under Save-Data / slow connection
+    expect(await preloadCoachRoute()).toBeNull();
+    expect(
+      await preloadCoachRoute({ nativeEvent: new Event('pointerenter') } as unknown as React.SyntheticEvent),
+    ).toBeNull();
+    // Essential cold-boot preload bypasses Save-Data so direct /coach hydration never flashes
+    expect(await preloadCoachRoute({ essential: true })).toBe(Coach);
+
     vi.stubGlobal('navigator', { connection: { saveData: false, effectiveType: '2g' } });
     expect(isSaveDataEnabled()).toBe(false);
     expect(isSlowConnection()).toBe(true);
@@ -348,9 +401,10 @@ describe('ROUTES_SEO, redirect stubs, structured data & deterministic OG cards',
     expect(coachPng.readUInt32BE(20)).toBe(OG_HEIGHT);
 
     const homeSvg = buildHqOgSvg('home', ECOSYSTEM_STATS, CONFIG.cohort.nextCohort);
-    expect(homeSvg).toContain('fill="#fe732c"');
+    expect(homeSvg).toContain('fill="#f4792f"');
     expect(homeSvg).toContain('fill="#3b82f6"');
     expect(homeSvg).toContain('fill="#a855f7"');
+    expect(homeSvg).not.toContain('#fe732c');
   });
 
   it('builds valid Organization, WebSite, ItemList, Course, and FAQPage JSON-LD', () => {
@@ -455,20 +509,28 @@ describe('CONFIG, Ecosystem parity & APW-009 terminology discipline', () => {
     });
 
     for (const app of PORTFOLIO_APPS) {
-      expect(app.deepLinks && app.deepLinks.length).toBeGreaterThanOrEqual(3);
+      expect(app.deepLinks).toHaveLength(4);
       expect(app.statsLine).toBeTruthy();
     }
 
     const speedPortfolio = PORTFOLIO_APPS.find((a) => a.id === 'speed');
     expect(speedPortfolio?.deepLinks).toEqual([
       { label: 'Course Map', path: '/courses' },
-      { label: 'Rankings', path: '/rankings' },
+      { label: 'Stats', path: '/rankings' },
       { label: 'Setters', path: '/setters' },
       { label: 'Hall of Fame', path: '/rankings?mode=hof' },
     ]);
+
+    const skillPortfolio = PORTFOLIO_APPS.find((a) => a.id === 'skill');
+    expect(skillPortfolio?.deepLinks).toEqual([
+      { label: 'Challenges', path: '/challenges' },
+      { label: 'Stats', path: '/rankings' },
+      { label: 'Setters', path: '/setters' },
+      { label: 'Hall of Fame', path: '/hof' },
+    ]);
   });
 
-  it('enforces APW-009 Level-Up System, APW-023 Free Run rename, SPEED-032 promo policy, and SPEED-050 shared vocabulary', () => {
+  it('enforces APW-009 Level-Up System, APW-023 Free Run rename, SPEED-032/SKILL-053 promo policy, and SPEED-051/052 Flame Orange + Nav parity', () => {
     const constitution = fs.readFileSync(path.resolve(process.cwd(), 'APEX_ECOSYSTEM.md'), 'utf-8');
     const dataSource = fs.readFileSync(path.resolve(process.cwd(), 'src/data/index.tsx'), 'utf-8');
     expect(constitution).not.toMatch(/\bbelts?\b/i);
@@ -476,10 +538,15 @@ describe('CONFIG, Ecosystem parity & APW-009 terminology discipline', () => {
     expect(constitution).not.toContain('Speed/Skill/Style');
     expect(constitution).not.toContain('**Style:**');
     expect(constitution).not.toContain('lowercase search placeholder rule');
+    expect(constitution).not.toContain('<LayoutGrid>');
+    expect(constitution).not.toContain('#fe732c');
     expect(dataSource).not.toContain('Speed, Skill, and Style');
     expect(dataSource).not.toContain('Speed, Skill, Style');
     expect(constitution).toContain('Speed/Skill/Free');
     expect(constitution).toContain('Free / Apex Free Run');
+    expect(constitution).toContain(
+      '**Speed / Apex Speed Run:** Flame Orange (`#f4792f`; dark highlight `#f99b52`, light-mode accessible text/CTA `#d65317`)',
+    );
     expect(constitution).toContain(
       '**Skill / Apex Skill Run:** Electric Blue (`#3b82f6`; dark highlight `#60a5fa`, light-mode accessible text/CTA `#1d4ed8`)',
     );
@@ -487,6 +554,9 @@ describe('CONFIG, Ecosystem parity & APW-009 terminology discipline', () => {
       '**Free / Apex Free Run:** Electric Violet (`#a855f7`; dark highlight `#c084fc`, light-mode accessible text/CTA `#7e22ce`)',
     );
     expect(constitution).toContain('"search..."');
+    expect(constitution).toContain('HOME | MAP | STATS');
+    expect(constitution).toContain('UTM_FORWARD_HOSTS');
+    expect(constitution).toContain('font-synthesis-weight: none');
     expect(constitution).toContain('**`TEAMS`**');
     expect(constitution).toContain('APEX APPS');
     expect(dataSource).toContain('Speed, Skill, and Free');
@@ -494,7 +564,7 @@ describe('CONFIG, Ecosystem parity & APW-009 terminology discipline', () => {
     expect(constitution).toContain('Level-Up System');
     expect(dataSource).toContain('Level-Up System');
     expect(constitution).toContain('Apex Movement CO');
-    expect(constitution).toContain('#fe732c');
+    expect(constitution).toContain('#f4792f');
     expect(constitution).toContain('#3b82f6');
     expect(constitution).toContain('#a855f7');
     expect(constitution).toContain('Personal Profiles Are Strictly Free-Only');
@@ -562,6 +632,9 @@ describe('Coach static data, self-hosted WOFF2 fonts & repo asset hygiene', () =
     expect(indexCss).toContain('/fonts/inter-latin-ext.woff2');
     expect(indexCss).toContain('/fonts/space-grotesk-latin-ext.woff2');
     expect(indexCss).toContain('/fonts/jetbrains-mono-latin-ext.woff2');
+    expect(indexCss).toContain('font-synthesis-weight: none;');
+    expect(indexCss).toContain('--font-display: "Space Grotesk", "Inter", ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji"');
+    expect(indexCss).toContain('font-size: 1rem;');
 
     // Dedicated square favicon, touch icon, and Organization logo
     const expectedSquareIcons: Array<[string, number]> = [
@@ -620,9 +693,9 @@ describe('Coach static data, self-hosted WOFF2 fonts & repo asset hygiene', () =
       path.join(rootDir, 'src/hooks/useModalBehavior.ts'),
       'utf-8',
     );
-    expect(modalHookSource).toContain(
-      'if (e.defaultPrevented || preventDismissRef.current) return;',
-    );
+    expect(modalHookSource).toContain('if (preventDismissRef.current)');
+    expect(modalHookSource).toContain('onPreventedDismissRef.current?.()');
+    expect(modalHookSource).toContain('delete next.key;');
     expect(modalHookSource).toContain('getClientRects()');
 
     const swipeSheetSource = fs.readFileSync(
@@ -631,6 +704,8 @@ describe('Coach static data, self-hosted WOFF2 fonts & repo asset hygiene', () =
     );
     expect(swipeSheetSource).toContain("e.pointerType === 'mouse' || !e.isPrimary");
     expect(swipeSheetSource).toContain('if (!enabled)');
+    expect(swipeSheetSource).toContain('isInsideNestedActiveScroller');
+    expect(swipeSheetSource).toContain('[data-no-swipe]');
 
     const rootLayoutSource = fs.readFileSync(
       path.join(rootDir, 'src/layouts/RootLayout.tsx'),
@@ -642,9 +717,18 @@ describe('Coach static data, self-hosted WOFF2 fonts & repo asset hygiene', () =
     const navSource = fs.readFileSync(path.join(rootDir, 'src/components/Navigation.tsx'), 'utf-8');
     expect(navSource).not.toMatch(/(?<![:-])backdrop-blur-/);
     expect(navSource).not.toContain("window.setTimeout(() => openModal('inquiries')");
+    expect(navSource).not.toContain('#fe732c');
+    expect(navSource).toContain('buildOverlayHistoryState');
+    expect(navSource).toContain('queueMicrotask');
+
+    const homeSource = fs.readFileSync(path.join(rootDir, 'src/pages/Home.tsx'), 'utf-8');
+    expect(homeSource).not.toContain('#fe732c');
+    expect(homeSource).not.toContain('sm:min-h-[38px]');
+    expect(homeSource).not.toContain('sm:min-h-[36px]');
 
     const coachSource = fs.readFileSync(path.join(rootDir, 'src/pages/Coach.tsx'), 'utf-8');
     expect(coachSource).not.toMatch(/(?<![:-])backdrop-blur-/);
+    expect(coachSource).not.toContain('min-h-[40px]');
 
     const modalShellSource = fs.readFileSync(
       path.join(rootDir, 'src/components/ModalShell.tsx'),
@@ -653,6 +737,10 @@ describe('Coach static data, self-hosted WOFF2 fonts & repo asset hygiene', () =
     expect(modalShellSource).not.toMatch(/(?<![:-])backdrop-blur-/);
     expect(modalShellSource).toContain('aria-labelledby={titleId}');
     expect(modalShellSource).toContain('preventDismiss');
+    expect(modalShellSource).toContain('onPreventedDismiss');
+
+    const viteConfigSource = fs.readFileSync(path.join(rootDir, 'vite.config.ts'), 'utf-8');
+    expect(viteConfigSource).toContain('allowedHosts: true');
 
     const pkgJson = JSON.parse(fs.readFileSync(path.join(rootDir, 'package.json'), 'utf-8'));
     expect(pkgJson.dependencies['react-helmet-async']).toBeUndefined();
@@ -665,10 +753,9 @@ describe('Coach static data, self-hosted WOFF2 fonts & repo asset hygiene', () =
     expect(gitignore).toContain('public/assets/aistudio/');
     expect(gitignore).toContain('bun.lock');
     expect(gitignore).toContain('bun.lockb');
-    if (process.env.CI) {
-      expect(fs.existsSync(path.join(rootDir, 'bun.lock'))).toBe(false);
-      expect(fs.existsSync(path.join(publicDir, 'assets', 'aistudio'))).toBe(false);
-    }
+    expect(fs.existsSync(path.join(rootDir, 'bun.lock'))).toBe(false);
+    expect(fs.existsSync(path.join(rootDir, 'bun.lockb'))).toBe(false);
+    expect(fs.existsSync(path.join(publicDir, 'assets', 'aistudio'))).toBe(false);
 
     const assertCspPrecedesScripts = (html: string) => {
       const cspIdx = html.indexOf('http-equiv="Content-Security-Policy"');

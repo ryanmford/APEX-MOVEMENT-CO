@@ -149,13 +149,13 @@ export const Footer = React.memo(function Footer() {
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs font-medium">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium">
               <Link
                 to="/coach"
                 onPointerEnter={preloadCoachRoute}
                 onFocus={preloadCoachRoute}
                 onTouchStart={preloadCoachRoute}
-                className="inline-flex items-center min-h-[44px] rounded-md hover:text-zinc-950 dark:hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
+                className="inline-flex items-center justify-center min-w-[44px] min-h-[44px] px-2 rounded-md hover:text-zinc-950 dark:hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
               >
                 Coach
               </Link>
@@ -163,7 +163,7 @@ export const Footer = React.memo(function Footer() {
                 href={trackUrl(CONFIG.blogLink, { placement: 'footer_blog', campaign: 'substack' })}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center min-h-[44px] rounded-md hover:text-zinc-950 dark:hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
+                className="inline-flex items-center justify-center min-w-[44px] min-h-[44px] px-2 rounded-md hover:text-zinc-950 dark:hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
               >
                 Blog
               </a>
@@ -171,35 +171,35 @@ export const Footer = React.memo(function Footer() {
                 href={trackUrl(CONFIG.merchLink, { placement: 'footer_merch', campaign: 'merch' })}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center min-h-[44px] rounded-md hover:text-zinc-950 dark:hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
+                className="inline-flex items-center justify-center min-w-[44px] min-h-[44px] px-2 rounded-md hover:text-zinc-950 dark:hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
               >
                 Merch
               </a>
               <button
                 type="button"
                 onClick={() => openModal('inquiries')}
-                className="min-h-[44px] rounded-md hover:text-zinc-950 dark:hover:text-white transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
+                className="inline-flex items-center justify-center min-w-[44px] min-h-[44px] px-2 rounded-md hover:text-zinc-950 dark:hover:text-white transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
               >
                 Inquiries
               </button>
               <button
                 type="button"
                 onClick={() => openModal('about')}
-                className="min-h-[44px] rounded-md hover:text-zinc-950 dark:hover:text-white transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
+                className="inline-flex items-center justify-center min-w-[44px] min-h-[44px] px-2 rounded-md hover:text-zinc-950 dark:hover:text-white transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
               >
                 About
               </button>
               <button
                 type="button"
                 onClick={() => openModal('privacy')}
-                className="min-h-[44px] rounded-md hover:text-zinc-950 dark:hover:text-white transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
+                className="inline-flex items-center justify-center min-w-[44px] min-h-[44px] px-2 rounded-md hover:text-zinc-950 dark:hover:text-white transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
               >
                 Privacy
               </button>
               <button
                 type="button"
                 onClick={() => openModal('terms')}
-                className="min-h-[44px] rounded-md hover:text-zinc-950 dark:hover:text-white transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
+                className="inline-flex items-center justify-center min-w-[44px] min-h-[44px] px-2 rounded-md hover:text-zinc-950 dark:hover:text-white transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
               >
                 Terms &amp; Risk
               </button>

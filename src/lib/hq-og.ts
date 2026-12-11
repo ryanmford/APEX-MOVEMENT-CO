@@ -51,12 +51,12 @@ export function buildHqOgSvg(
     ? [
         { value: '350+', label: 'CERTIFIED ALUMNI', accent: '#f59e0b' },
         { value: 'L1 / L2', label: 'USPK ACCREDITED', accent: '#fafafa' },
-        { value: '3 MO', label: 'LIVE MENTORSHIP', accent: '#fe732c' },
+        { value: '3 MO', label: 'LIVE MENTORSHIP', accent: '#f4792f' },
         { value: '25+', label: 'CHAMPIONS COACHED', accent: '#3b82f6' },
       ]
     : [
         { value: formatNum(stats.apw.spots), label: 'MAPPED SPOTS', accent: '#fafafa' },
-        { value: formatNum(stats.speed.courses), label: 'SPEED COURSES', accent: '#fe732c' },
+        { value: formatNum(stats.speed.courses), label: 'SPEED COURSES', accent: '#f4792f' },
         { value: formatNum(stats.skill.challenges), label: 'SKILL CHALLENGES', accent: '#3b82f6' },
         { value: `${maxCountries}+`, label: 'COUNTRIES ACTIVE', accent: '#a855f7' },
       ];
@@ -89,7 +89,7 @@ export function buildHqOgSvg(
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${OG_WIDTH}" height="${OG_HEIGHT}" viewBox="0 0 ${OG_WIDTH} ${OG_HEIGHT}">
   <defs>
     <radialGradient id="glow" cx="25%" cy="22%" r="70%">
-      <stop offset="0%" stop-color="${isCoach ? '#f59e0b' : '#fe732c'}" stop-opacity="0.16" />
+      <stop offset="0%" stop-color="${isCoach ? '#f59e0b' : '#f4792f'}" stop-opacity="0.16" />
       <stop offset="55%" stop-color="#3b82f6" stop-opacity="0.06" />
       <stop offset="100%" stop-color="#030303" stop-opacity="0" />
     </radialGradient>
@@ -104,7 +104,7 @@ export function buildHqOgSvg(
 
   <!-- Top bar: Brand + Tri-app discipline bars -->
   <g transform="translate(80, 82)">
-    <rect x="0" y="-12" width="18" height="3" rx="1.5" fill="#fe732c" />
+    <rect x="0" y="-12" width="18" height="3" rx="1.5" fill="#f4792f" />
     <rect x="24" y="-12" width="18" height="3" rx="1.5" fill="#3b82f6" />
     <rect x="48" y="-12" width="18" height="3" rx="1.5" fill="#a855f7" />
     <text x="82" y="-5" fill="#fafafa" font-family="'Space Grotesk', sans-serif" font-size="19" font-weight="700" letter-spacing="2.0">APEX MOVEMENT</text>

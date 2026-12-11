@@ -24,7 +24,7 @@ async function boot() {
     });
 
     if (shouldPreloadCoachOnBoot(window.location.pathname, import.meta.env.BASE_URL)) {
-      const CoachComponent = await preloadCoachRoute();
+      const CoachComponent = await preloadCoachRoute({ essential: true });
       if (CoachComponent) {
         preloadedCoachElement = React.createElement(CoachComponent);
       }

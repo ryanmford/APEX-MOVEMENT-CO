@@ -51,19 +51,32 @@ function isElementVisible(el: HTMLElement): boolean {
   return true;
 }
 
+export function buildOverlayHistoryState(
+  rawState: unknown,
+  patch: Record<string, unknown>,
+): Record<string, unknown> {
+  const next =
+    rawState && typeof rawState === 'object' ? { ...(rawState as Record<string, unknown>) } : {};
+  // Strip React Router's location key so temporary overlay history slots never impersonate a router entry
+  delete next.key;
+  return { ...next, ...patch };
+}
+
 export function useModalBehavior(
   isOpen: boolean,
   onClose: () => void,
   containerRef?: React.RefObject<HTMLElement | null>,
-  options?: { preventDismiss?: boolean },
+  options?: { preventDismiss?: boolean; onPreventedDismiss?: () => void },
 ) {
   const id = useId();
   const onCloseRef = useRef(onClose);
   const preventDismissRef = useRef(Boolean(options?.preventDismiss));
+  const onPreventedDismissRef = useRef(options?.onPreventedDismiss);
   useEffect(() => {
     onCloseRef.current = onClose;
     preventDismissRef.current = Boolean(options?.preventDismiss);
-  }, [onClose, options?.preventDismiss]);
+    onPreventedDismissRef.current = options?.onPreventedDismiss;
+  }, [onClose, options?.onPreventedDismiss, options?.preventDismiss]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -91,7 +104,12 @@ export function useModalBehavior(
     const handleKeyDown = (e: KeyboardEvent) => {
       if (!isTopModal(id)) return;
       if (e.key === 'Escape') {
-        if (e.defaultPrevented || preventDismissRef.current) return;
+        if (e.defaultPrevented) return;
+        if (preventDismissRef.current) {
+          e.preventDefault();
+          onPreventedDismissRef.current?.();
+          return;
+        }
         e.preventDefault();
         onCloseRef.current();
         return;

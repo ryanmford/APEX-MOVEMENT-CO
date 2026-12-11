@@ -12,6 +12,7 @@ interface ModalShellProps {
   maxWidthClass?: string;
   shareUrl?: string;
   preventDismiss?: boolean;
+  onPreventedDismiss?: () => void;
 }
 
 export function ModalShell({
@@ -22,6 +23,7 @@ export function ModalShell({
   maxWidthClass = 'max-w-lg',
   shareUrl,
   preventDismiss = false,
+  onPreventedDismiss,
 }: ModalShellProps) {
   const panelRef = useRef<HTMLDivElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
@@ -29,7 +31,7 @@ export function ModalShell({
   const titleId = useId();
   const [shareFeedback, setShareFeedback] = useState<'shared' | 'copied' | null>(null);
 
-  useModalBehavior(isOpen, onClose, panelRef, { preventDismiss });
+  useModalBehavior(isOpen, onClose, panelRef, { preventDismiss, onPreventedDismiss });
 
   const swipeHandlers = useSwipeSheet({
     enabled: isOpen && !preventDismiss,
@@ -67,7 +69,7 @@ export function ModalShell({
       <div
         ref={backdropRef}
         className="absolute inset-0 bg-black/65 sm:backdrop-blur-xs cursor-pointer touch-none"
-        onClick={preventDismiss ? undefined : onClose}
+        onClick={preventDismiss ? onPreventedDismiss : onClose}
         aria-hidden="true"
       />
       <div

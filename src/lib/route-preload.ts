@@ -1,4 +1,5 @@
 import type React from 'react';
+import { isSlowConnection } from './apex-utils';
 
 let coachChunkPromise: Promise<React.ComponentType | null> | null = null;
 
@@ -19,10 +20,23 @@ export function shouldPreloadCoachOnBoot(pathname: string, baseUrl = '/'): boole
 }
 
 /**
- * Idempotent chunk preloader for `/coach` so cold-boot hydration, hover/touch/focus, or idle
- * warm-up resolves `<Coach />` without Suspense fallback flashes or hydration mismatches.
+ * Idempotent chunk preloader for `/coach` so cold-boot hydration (`{ essential: true }`),
+ * hover/touch/focus, or idle warm-up resolves `<Coach />` without Suspense fallback flashes
+ * while respecting `Save-Data` and constrained cellular connections on speculative triggers.
  */
-export function preloadCoachRoute(): Promise<React.ComponentType | null> {
+export function preloadCoachRoute(
+  options?: { essential?: boolean } | React.SyntheticEvent,
+): Promise<React.ComponentType | null> {
+  const isEssential = Boolean(
+    options &&
+      typeof options === 'object' &&
+      !('nativeEvent' in options) &&
+      'essential' in options &&
+      options.essential === true,
+  );
+  if (!isEssential && !coachChunkPromise && isSlowConnection()) {
+    return Promise.resolve(null);
+  }
   if (!coachChunkPromise) {
     coachChunkPromise = import('../pages/Coach')
       .then((mod) => mod.default)
