@@ -886,7 +886,7 @@ export default function Home() {
                     className="inline-flex items-center gap-1.5 sm:gap-2 min-h-[44px] hover:text-zinc-950 dark:hover:text-white transition-colors whitespace-nowrap"
                   >
                     <span className="w-2 sm:w-2.5 h-[2px] bg-[#f4792f] shrink-0" aria-hidden="true" />
-                    <span className="sm:hidden">Speed Run</span>
+                    <span className="sm:hidden">Speed</span>
                     <span className="hidden sm:inline">Apex Speed Run</span>
                     <ArrowUpRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 opacity-60 shrink-0" aria-hidden="true" />
                   </a>
@@ -900,7 +900,7 @@ export default function Home() {
                     className="inline-flex items-center gap-1.5 sm:gap-2 min-h-[44px] hover:text-zinc-950 dark:hover:text-white transition-colors whitespace-nowrap"
                   >
                     <span className="w-2 sm:w-2.5 h-[2px] bg-[#3b82f6] shrink-0" aria-hidden="true" />
-                    <span className="sm:hidden">Skill Run</span>
+                    <span className="sm:hidden">Skill</span>
                     <span className="hidden sm:inline">Apex Skill Run</span>
                     <ArrowUpRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 opacity-60 shrink-0" aria-hidden="true" />
                   </a>
