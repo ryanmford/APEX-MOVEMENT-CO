@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Check, Link2, X } from 'lucide-react';
 import { useModalBehavior } from '../hooks/useModalBehavior';
 import { useSwipeSheet } from '../hooks/useSwipeSheet';
@@ -59,9 +60,9 @@ export function ModalShell({
 
   const feedbackLabel = shareFeedback === 'shared' ? 'Shared' : 'Copied';
 
-  return (
+  const modalNode = (
     <div
-      className="fixed inset-0 z-[500] flex items-end sm:items-center justify-center p-0 sm:p-6"
+      className="fixed inset-0 z-[500] flex items-end sm:items-center justify-center p-0 sm:p-6 text-zinc-950 dark:text-white"
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
@@ -150,4 +151,6 @@ export function ModalShell({
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalNode, document.body) : modalNode;
 }

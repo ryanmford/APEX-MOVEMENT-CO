@@ -19,6 +19,23 @@ export default defineConfig(({command}) => {
         '@': path.resolve(import.meta.dirname, '.'),
       },
     },
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            const normalized = id.replace(/\\/g, '/');
+            if (
+              /\/node_modules\/(react|react-dom|scheduler|react-router|react-router-dom)\//.test(
+                normalized,
+              )
+            ) {
+              return 'react-vendor';
+            }
+            return undefined;
+          },
+        },
+      },
+    },
     test: {
       isolate: false,
     },

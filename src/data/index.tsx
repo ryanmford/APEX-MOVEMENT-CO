@@ -271,7 +271,7 @@ export const PORTFOLIO_APPS: PortfolioProject[] = [
     title: 'Apex Speed Run',
     summary:
       'Finding the fastest humans in real environments. Standardized outdoor time trials, Locomotive Quotient rankings, and an interactive world course map.',
-    meta: 'Timed Courses · LQ Math · World Map',
+    meta: 'Timed Courses · LQ Math · Video Lab',
     statsLine: `${fmt(ECOSYSTEM_STATS.speed.courses)} courses · ${fmt(ECOSYSTEM_STATS.speed.runs)} runs · ${fmt(ECOSYSTEM_STATS.speed.countries)} countries`,
     ctaLabel: 'Play Speed Run',
     href: CONFIG.links.speedRun,
@@ -281,7 +281,7 @@ export const PORTFOLIO_APPS: PortfolioProject[] = [
       { label: 'Course Map', path: '/courses' },
       { label: 'Stats', path: '/rankings' },
       { label: 'Setters', path: '/setters' },
-      { label: 'Hall of Fame', path: '/rankings?mode=hof' },
+      { label: 'Video Lab', path: '/lab' },
     ],
   },
   {
@@ -301,7 +301,7 @@ export const PORTFOLIO_APPS: PortfolioProject[] = [
       { label: 'Challenges', path: '/challenges' },
       { label: 'Stats', path: '/rankings' },
       { label: 'Setters', path: '/setters' },
-      { label: 'Hall of Fame', path: '/hof' },
+      { label: 'Hall of Fame', path: '/rankings?mode=hof' },
     ],
   },
 ];

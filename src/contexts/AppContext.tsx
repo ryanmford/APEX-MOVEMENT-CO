@@ -102,8 +102,27 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
         setThemeState(e.newValue);
       }
     };
+    const mql =
+      typeof window.matchMedia === 'function'
+        ? window.matchMedia('(prefers-color-scheme: light)')
+        : null;
+    const handleOsThemeChange = (e: MediaQueryListEvent) => {
+      try {
+        const saved = localStorage.getItem(THEME_STORAGE_KEY);
+        if (saved === 'light' || saved === 'dark') return;
+      } catch {
+        // Ignore restricted storage errors
+      }
+      const next: ThemeMode = e.matches ? 'light' : 'dark';
+      syncThemeDom(next);
+      setThemeState(next);
+    };
     window.addEventListener('storage', handleStorage);
-    return () => window.removeEventListener('storage', handleStorage);
+    mql?.addEventListener('change', handleOsThemeChange);
+    return () => {
+      window.removeEventListener('storage', handleStorage);
+      mql?.removeEventListener('change', handleOsThemeChange);
+    };
   }, []);
 
   const setTheme = useCallback((next: ThemeMode) => {

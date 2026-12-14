@@ -85,7 +85,7 @@ function injectRouteMeta(
   ssrBodyHtml = '',
 ): string {
   let html = baseHtml;
-  const canonicalUrl = withResolvedOrigin(meta.canonicalUrl);
+  const canonicalUrl = meta.canonicalUrl ? withResolvedOrigin(meta.canonicalUrl) : null;
   const imageUrl = withResolvedOrigin(meta.image);
   const ogTitle = meta.ogTitle || meta.fullTitle;
   const ogDescription = meta.ogDescription || meta.description;
@@ -103,14 +103,26 @@ function injectRouteMeta(
     /<meta\s+name="description"\s+content="[^"]*"\s*\/?>/i,
     `<meta name="description" content="${escapeHtml(meta.description)}" />`,
   );
-  replaceTag(
-    /<link\s+rel="canonical"\s+href="[^"]*"\s*\/?>/i,
-    `<link rel="canonical" href="${escapeHtml(canonicalUrl)}" />`,
-  );
-  replaceTag(
-    /<meta\s+property="og:url"\s+content="[^"]*"\s*\/?>/i,
-    `<meta property="og:url" content="${escapeHtml(canonicalUrl)}" />`,
-  );
+
+  if (canonicalUrl) {
+    replaceTag(
+      /<link\s+rel="canonical"\s+href="[^"]*"\s*\/?>/i,
+      `<link rel="canonical" href="${escapeHtml(canonicalUrl)}" />`,
+    );
+    replaceTag(
+      /<meta\s+property="og:url"\s+content="[^"]*"\s*\/?>/i,
+      `<meta property="og:url" content="${escapeHtml(canonicalUrl)}" />`,
+    );
+    replaceTag(
+      /<meta\s+name="twitter:url"\s+content="[^"]*"\s*\/?>/i,
+      `<meta name="twitter:url" content="${escapeHtml(canonicalUrl)}" />`,
+    );
+  } else {
+    html = html.replace(/\s*<link\s+rel="canonical"\s+href="[^"]*"\s*\/?>/gi, '');
+    html = html.replace(/\s*<meta\s+property="og:url"\s+content="[^"]*"\s*\/?>/gi, '');
+    html = html.replace(/\s*<meta\s+name="twitter:url"\s+content="[^"]*"\s*\/?>/gi, '');
+  }
+
   replaceTag(
     /<meta\s+property="og:title"\s+content="[^"]*"\s*\/?>/i,
     `<meta property="og:title" content="${escapeHtml(ogTitle)}" />`,
@@ -134,10 +146,6 @@ function injectRouteMeta(
   replaceTag(
     /<meta\s+property="og:image:alt"\s+content="[^"]*"\s*\/?>/i,
     `<meta property="og:image:alt" content="${escapeHtml(meta.imageAlt)}" />`,
-  );
-  replaceTag(
-    /<meta\s+name="twitter:url"\s+content="[^"]*"\s*\/?>/i,
-    `<meta name="twitter:url" content="${escapeHtml(canonicalUrl)}" />`,
   );
   replaceTag(
     /<meta\s+name="twitter:title"\s+content="[^"]*"\s*\/?>/i,
@@ -165,9 +173,18 @@ function injectRouteMeta(
     );
   }
 
+  // Place high-priority preloads ahead of the inline pre-paint <script> so the
+  // browser preload scanner discovers the LCP poster without waiting on script parsing.
   if (extraHeadTags.length > 0) {
     const extraBlock = extraHeadTags.map((tag) => `    ${tag}`).join('\n');
-    html = html.replace('</head>', () => `${extraBlock}\n  </head>`);
+    if (/<meta\s+name="theme-color"\s+content="[^"]*"\s*\/?>/i.test(html)) {
+      html = html.replace(
+        /<meta\s+name="theme-color"\s+content="[^"]*"\s*\/?>/i,
+        (match) => `${match}\n${extraBlock}`,
+      );
+    } else {
+      html = html.replace('</head>', () => `${extraBlock}\n  </head>`);
+    }
   }
 
   html = html.replace(/<script\s+type="application\/ld\+json">[\s\S]*?<\/script>\s*/gi, '');
@@ -193,8 +210,10 @@ function injectRouteMeta(
 
 function buildRedirectStubHtml(alias: StaticRedirectAlias): string {
   const meta = ROUTES_SEO[alias.seoKey];
-  const canonicalUrl = withResolvedOrigin(meta.canonicalUrl);
+  const canonicalUrl = withResolvedOrigin(meta.canonicalUrl ?? SITE_ORIGIN);
   const imageUrl = withResolvedOrigin(meta.image);
+  const ogTitle = meta.ogTitle || meta.fullTitle;
+  const ogDescription = meta.ogDescription || meta.description;
   const redirectBodyScript = `(function(){try{var d=${JSON.stringify(alias.to)};var u=new URL(d,window.location.origin);var p=new URLSearchParams(window.location.search);p.forEach(function(v,k){if(!u.searchParams.has(k))u.searchParams.set(k,v);});var h=window.location.hash||u.hash;window.location.replace(u.pathname+u.search+h);}catch(e){window.location.replace(${JSON.stringify(alias.to)});}})();`;
   const scriptSha = crypto.createHash('sha256').update(redirectBodyScript, 'utf8').digest('base64');
   const csp = `default-src 'self'; script-src 'self' 'sha256-${scriptSha}'; style-src 'unsafe-inline'; object-src 'none'; base-uri 'self'`;
@@ -213,8 +232,8 @@ function buildRedirectStubHtml(alias: StaticRedirectAlias): string {
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Apex Movement" />
     <meta property="og:url" content="${escapeHtml(canonicalUrl)}" />
-    <meta property="og:title" content="${escapeHtml(meta.fullTitle)}" />
-    <meta property="og:description" content="${escapeHtml(meta.description)}" />
+    <meta property="og:title" content="${escapeHtml(ogTitle)}" />
+    <meta property="og:description" content="${escapeHtml(ogDescription)}" />
     <meta property="og:image" content="${escapeHtml(imageUrl)}" />
     <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="${meta.imageWidth}" />
@@ -222,8 +241,8 @@ function buildRedirectStubHtml(alias: StaticRedirectAlias): string {
     <meta property="og:image:alt" content="${escapeHtml(meta.imageAlt)}" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:url" content="${escapeHtml(canonicalUrl)}" />
-    <meta name="twitter:title" content="${escapeHtml(meta.fullTitle)}" />
-    <meta name="twitter:description" content="${escapeHtml(meta.description)}" />
+    <meta name="twitter:title" content="${escapeHtml(ogTitle)}" />
+    <meta name="twitter:description" content="${escapeHtml(ogDescription)}" />
     <meta name="twitter:image" content="${escapeHtml(imageUrl)}" />
     <meta name="twitter:image:alt" content="${escapeHtml(meta.imageAlt)}" />
     <style>html,body{margin:0;background:#030303;color:#a1a1aa;font-family:system-ui,sans-serif}</style>
@@ -237,6 +256,7 @@ function buildRedirectStubHtml(alias: StaticRedirectAlias): string {
 function buildSitemapXml(routes: RouteSeoMeta[]): string {
   const lastmod = new Date().toISOString().slice(0, 10);
   const urls = routes
+    .filter((r): r is RouteSeoMeta & { canonicalUrl: string } => Boolean(r.canonicalUrl))
     .map(
       (r) =>
         `  <url>\n    <loc>${escapeHtml(withResolvedOrigin(r.canonicalUrl))}</loc>\n    <lastmod>${lastmod}</lastmod>\n  </url>`,
@@ -288,7 +308,7 @@ async function run() {
       orgSchema,
       buildCourseJsonLd(
         ROUTES_SEO.coach.description,
-        withResolvedOrigin(ROUTES_SEO.coach.canonicalUrl),
+        withResolvedOrigin(ROUTES_SEO.coach.canonicalUrl ?? `${SITE_ORIGIN}/coach`),
         RESOLVED_ORIGIN,
       ),
       buildFaqPageJsonLd(COACH_FAQS),
@@ -307,7 +327,7 @@ async function run() {
     }),
   );
 
-  // SPA fallback 404.html (empty #root for client-only routing, with noindex + neutral brand OG fallback)
+  // SPA fallback 404.html (empty #root for client-only routing, with noindex + stripped canonical/og:url/twitter:url)
   const notFoundHtml = injectRouteMeta(baseHtml, ROUTES_SEO.notFound, [orgSchema]);
   const sitemapXml = buildSitemapXml([ROUTES_SEO.home, ROUTES_SEO.coach]);
   const robotsTxt = buildRobotsTxt();

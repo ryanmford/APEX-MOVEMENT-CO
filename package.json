@@ -8,6 +8,7 @@
     "sync:stats": "tsx scripts/sync-ecosystem-stats.ts",
     "build": "npm run clean && npm run typecheck && npm run sync:stats && NODE_ENV=production vite build && tsx scripts/prerender.ts",
     "prerender": "tsx scripts/prerender.ts",
+    "pretest": "rm -rf bun.lock bun.lockb public/assets/aistudio",
     "test": "vitest run",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",

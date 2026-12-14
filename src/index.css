@@ -71,6 +71,7 @@
     scroll-behavior: smooth;
     scroll-padding-top: calc(5rem + var(--safe-top));
     overscroll-behavior-x: none;
+    color-scheme: light;
     background-color: #fafafa;
     color: #09090b;
     -webkit-font-smoothing: antialiased;
@@ -80,6 +81,7 @@
   }
 
   html.dark {
+    color-scheme: dark;
     background-color: #030303;
     color: #fafafa;
   }

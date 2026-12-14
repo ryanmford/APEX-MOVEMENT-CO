@@ -11,8 +11,9 @@ export type ThemeMode = 'light' | 'dark';
 export const THEME_STORAGE_KEY = 'apex_hq_theme_v1';
 export const UTM_STORAGE_KEY = 'apex_hq_utm_v1';
 export const SITE_ORIGIN = 'https://apexmovement.co';
-export const DEFAULT_OG_IMAGE = `${SITE_ORIGIN}/og-home.png`;
-export const COACH_OG_IMAGE = `${SITE_ORIGIN}/og-coach.png`;
+export const OG_IMAGE_CACHE_BUST = 'v2';
+export const DEFAULT_OG_IMAGE = `${SITE_ORIGIN}/og-home.png?v=${OG_IMAGE_CACHE_BUST}`;
+export const COACH_OG_IMAGE = `${SITE_ORIGIN}/og-coach.png?v=${OG_IMAGE_CACHE_BUST}`;
 
 export const UTM_KEYS: readonly UtmKey[] = [
   'utm_source',
@@ -244,6 +245,7 @@ export function mergeEcosystemStats(
 export function syncThemeDom(theme: ThemeMode): void {
   if (typeof document === 'undefined') return;
   document.documentElement.classList.toggle('dark', theme === 'dark');
+  document.documentElement.style.colorScheme = theme;
   const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
   if (meta) {
     meta.content = theme === 'dark' ? '#030303' : '#fafafa';
@@ -256,7 +258,7 @@ export function getInitialTheme(): ThemeMode {
     const param = new URLSearchParams(window.location.search).get('theme');
     if (param === 'light' || param === 'dark') {
       try {
-        localStorage.setItem(THEME_STORAGE_KEY, param);
+        window.localStorage.setItem(THEME_STORAGE_KEY, param);
       } catch {
         // Ignore storage access errors in restricted contexts
       }
@@ -266,12 +268,18 @@ export function getInitialTheme(): ThemeMode {
     // Ignore URL parsing errors
   }
   try {
-    const saved = localStorage.getItem(THEME_STORAGE_KEY);
+    const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
     if (saved === 'light' || saved === 'dark') {
       return saved;
     }
   } catch {
     // Ignore storage access errors in restricted contexts
+  }
+  if (
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-color-scheme: light)').matches
+  ) {
+    return 'light';
   }
   return 'dark';
 }
@@ -300,10 +308,17 @@ export function captureSessionUtms(): UtmParams {
     const raw = window.sessionStorage.getItem(UTM_STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as Record<string, unknown>;
-      for (const key of UTM_KEYS) {
-        const val = parsed?.[key];
-        if (typeof val === 'string' && val.trim().length > 0 && val.length <= 128) {
-          stored[key] = val.trim();
+      if (
+        parsed &&
+        typeof parsed === 'object' &&
+        typeof parsed.utm_source === 'string' &&
+        parsed.utm_source.trim().length > 0
+      ) {
+        for (const key of UTM_KEYS) {
+          const val = parsed[key];
+          if (typeof val === 'string' && val.trim().length > 0 && val.length <= 128) {
+            stored[key] = val.trim();
+          }
         }
       }
     }
@@ -313,13 +328,21 @@ export function captureSessionUtms(): UtmParams {
 
   const incoming = extractUtmParams(window.location.search);
   if (Object.keys(incoming).length > 0) {
-    const merged: UtmParams = incoming.utm_source ? { ...incoming } : { ...stored, ...incoming };
-    try {
-      window.sessionStorage.setItem(UTM_STORAGE_KEY, JSON.stringify(merged));
-    } catch {
-      // Ignore storage access errors
+    let merged: UtmParams | null = null;
+    if (incoming.utm_source) {
+      merged =
+        stored.utm_source === incoming.utm_source ? { ...stored, ...incoming } : { ...incoming };
+    } else if (stored.utm_source) {
+      merged = { ...stored, ...incoming };
     }
-    return merged;
+    if (merged && merged.utm_source) {
+      try {
+        window.sessionStorage.setItem(UTM_STORAGE_KEY, JSON.stringify(merged));
+      } catch {
+        // Ignore storage access errors
+      }
+      return merged;
+    }
   }
 
   return stored;
@@ -538,7 +561,7 @@ export interface RouteSeoMeta {
   description: string;
   ogTitle?: string;
   ogDescription?: string;
-  canonicalUrl: string;
+  canonicalUrl: string | null;
   image: string;
   imageWidth: number;
   imageHeight: number;
@@ -565,6 +588,7 @@ export const ROUTES_SEO: Record<'home' | 'coach' | 'notFound', RouteSeoMeta> = {
     route: '/coach',
     title: 'Apex Method Coach Mentorship',
     fullTitle: 'Apex Method Coach Mentorship | Apex Movement',
+    ogTitle: 'Apex Method Coach Mentorship',
     description:
       'Turn parkour craft into scalable coaching systems and income. Apply for the 3-month USPK-accredited Apex Method Mentorship cohort.',
     canonicalUrl: `${SITE_ORIGIN}/coach`,
@@ -580,7 +604,7 @@ export const ROUTES_SEO: Record<'home' | 'coach' | 'notFound', RouteSeoMeta> = {
     description: 'The requested Apex Movement page could not be found.',
     ogTitle: 'Apex Movement — Parkour Coaching & Global Ecosystem',
     ogDescription: HOME_DESCRIPTION,
-    canonicalUrl: `${SITE_ORIGIN}/`,
+    canonicalUrl: null,
     image: DEFAULT_OG_IMAGE,
     imageWidth: 1200,
     imageHeight: 630,

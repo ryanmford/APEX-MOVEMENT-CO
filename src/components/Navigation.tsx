@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback, useId, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
 import {
   Menu,
@@ -525,16 +526,18 @@ export const Navigation = React.memo(function Navigation({
         </div>
       </header>
 
-      {/* Mobile Navigation Drawer */}
-      {isMenuOpen && (
-        <div
-          ref={drawerRef}
-          role="dialog"
-          aria-modal="true"
-          aria-label="Mobile Navigation"
-          tabIndex={-1}
-          className="hq-drawer-in fixed inset-0 z-[400] bg-white dark:bg-[#030303] text-zinc-950 dark:text-white flex flex-col pt-[calc(0.75rem+var(--safe-top))] pb-[calc(1rem+var(--safe-bottom))] px-5 overflow-y-auto focus:outline-none"
-        >
+      {/* Mobile Navigation Drawer — portaled to document.body so fixed overlay escapes ancestor stacking contexts */}
+      {isMenuOpen &&
+        (typeof document !== 'undefined'
+          ? createPortal(
+              <div
+                ref={drawerRef}
+                role="dialog"
+                aria-modal="true"
+                aria-label="Mobile Navigation"
+                tabIndex={-1}
+                className="hq-drawer-in fixed inset-0 z-[400] bg-white dark:bg-[#030303] text-zinc-950 dark:text-white flex flex-col pt-[calc(0.75rem+var(--safe-top))] pb-[calc(1rem+var(--safe-bottom))] px-5 overflow-y-auto focus:outline-none"
+              >
           <div className="flex items-center justify-between pb-3.5 border-b border-zinc-200 dark:border-white/[0.08] shrink-0">
             <Link
               to="/"
@@ -720,8 +723,10 @@ export const Navigation = React.memo(function Navigation({
               ))}
             </div>
           </div>
-        </div>
-      )}
+              </div>,
+              document.body,
+            )
+          : null)}
     </>
   );
 });

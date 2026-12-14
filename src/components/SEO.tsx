@@ -29,6 +29,10 @@ function upsertCanonical(href: string): void {
   el.setAttribute('href', href);
 }
 
+function removeHeadTag(selector: string): void {
+  document.head.querySelector(selector)?.remove();
+}
+
 /**
  * Zero-dependency in-place head synchronizer for client-side route transitions.
  * Updates existing prerendered tags in place without duplicating meta/JSON-LD nodes.
@@ -49,7 +53,7 @@ export function SEO({
   const resolvedDescription = description || defaults.description;
   const resolvedOgTitle = title ? resolvedTitle : defaults.ogTitle || resolvedTitle;
   const resolvedOgDescription = description || defaults.ogDescription || resolvedDescription;
-  const resolvedUrl = url || defaults.canonicalUrl;
+  const resolvedUrl = url !== undefined ? url : defaults.canonicalUrl;
   const resolvedImage = image || defaults.image;
   const robots = defaults.robots;
   const imageAlt = defaults.imageAlt;
@@ -59,15 +63,22 @@ export function SEO({
 
     document.title = resolvedTitle;
     upsertMeta('name', 'description', resolvedDescription);
-    upsertCanonical(resolvedUrl);
 
-    upsertMeta('property', 'og:url', resolvedUrl);
+    if (resolvedUrl) {
+      upsertCanonical(resolvedUrl);
+      upsertMeta('property', 'og:url', resolvedUrl);
+      upsertMeta('name', 'twitter:url', resolvedUrl);
+    } else {
+      removeHeadTag('link[rel="canonical"]');
+      removeHeadTag('meta[property="og:url"]');
+      removeHeadTag('meta[name="twitter:url"]');
+    }
+
     upsertMeta('property', 'og:title', resolvedOgTitle);
     upsertMeta('property', 'og:description', resolvedOgDescription);
     upsertMeta('property', 'og:image', resolvedImage);
     upsertMeta('property', 'og:image:alt', imageAlt);
 
-    upsertMeta('name', 'twitter:url', resolvedUrl);
     upsertMeta('name', 'twitter:title', resolvedOgTitle);
     upsertMeta('name', 'twitter:description', resolvedOgDescription);
     upsertMeta('name', 'twitter:image', resolvedImage);

@@ -27,7 +27,7 @@ interface DragState {
 
 const SLOP_PX = 6;
 const INTERACTIVE_SELECTOR =
-  "a, button, input, select, textarea, summary, pre, [data-no-swipe], [role='button'], [role='link'], [contenteditable='true']";
+  "a, button, input, select, textarea, summary, pre, code, [data-no-swipe], [role='button'], [role='link'], [contenteditable='true']";
 
 function isInsideNestedActiveScroller(
   target: HTMLElement | null,

@@ -866,7 +866,7 @@ export default function Home() {
                     href={trackUrl(CONFIG.links.apw, { includeTheme: true, placement: 'hero_strip_apw' })}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 sm:gap-2 min-h-[44px] hover:text-zinc-950 dark:hover:text-white transition-colors whitespace-nowrap"
+                    className="inline-flex items-center gap-1.5 sm:gap-2 min-h-[44px] hover:text-zinc-950 dark:hover:text-white transition-colors whitespace-nowrap rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
                   >
                     <span
                       className="w-2 sm:w-2.5 h-[2px] bg-zinc-950 dark:bg-white shrink-0"
@@ -883,7 +883,7 @@ export default function Home() {
                     href={trackUrl(CONFIG.links.speedRun, { includeTheme: true, placement: 'hero_strip_speed' })}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 sm:gap-2 min-h-[44px] hover:text-zinc-950 dark:hover:text-white transition-colors whitespace-nowrap"
+                    className="inline-flex items-center gap-1.5 sm:gap-2 min-h-[44px] hover:text-zinc-950 dark:hover:text-white transition-colors whitespace-nowrap rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
                   >
                     <span className="w-2 sm:w-2.5 h-[2px] bg-[#f4792f] shrink-0" aria-hidden="true" />
                     <span className="sm:hidden">Speed</span>
@@ -897,7 +897,7 @@ export default function Home() {
                     href={trackUrl(CONFIG.links.skillRun, { includeTheme: true, placement: 'hero_strip_skill' })}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 sm:gap-2 min-h-[44px] hover:text-zinc-950 dark:hover:text-white transition-colors whitespace-nowrap"
+                    className="inline-flex items-center gap-1.5 sm:gap-2 min-h-[44px] hover:text-zinc-950 dark:hover:text-white transition-colors whitespace-nowrap rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
                   >
                     <span className="w-2 sm:w-2.5 h-[2px] bg-[#3b82f6] shrink-0" aria-hidden="true" />
                     <span className="sm:hidden">Skill</span>

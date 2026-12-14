@@ -5,6 +5,11 @@ import type { EcosystemStatsSnapshot } from '../types';
 
 export const OG_WIDTH = 1200;
 export const OG_HEIGHT = 630;
+/**
+ * Maximum y-coordinate for foreground text, dividers, and metrics so bottom
+ * link-preview overlays in iOS iMessage (LPLinkView) and Instagram DM never clip content.
+ */
+export const OG_SAFE_ZONE_MAX_Y = 474;
 
 const BUNDLED_FONT_FILES = [
   path.resolve(process.cwd(), 'assets/fonts/SpaceGrotesk-Bold.ttf'),
@@ -73,14 +78,15 @@ export function buildHqOgSvg(
     );
   }
 
+  // Metric group sits at y=398; label baseline is y=460 (<= OG_SAFE_ZONE_MAX_Y = 474)
   const metricNodes = footerCells
     .map((cell, idx) => {
       const x = 80 + idx * 265;
       return `
-        <g transform="translate(${x}, 472)">
+        <g transform="translate(${x}, 398)">
           <rect x="0" y="0" width="24" height="3" rx="1.5" fill="${cell.accent}" />
-          <text x="0" y="42" fill="#fafafa" font-family="'JetBrains Mono', monospace" font-size="30" font-weight="700">${escapeXml(cell.value)}</text>
-          <text x="0" y="68" fill="#a1a1aa" font-family="'JetBrains Mono', monospace" font-size="13" font-weight="600" letter-spacing="1.6">${escapeXml(cell.label)}</text>
+          <text x="0" y="38" fill="#fafafa" font-family="'JetBrains Mono', monospace" font-size="30" font-weight="700">${escapeXml(cell.value)}</text>
+          <text x="0" y="62" fill="#a1a1aa" font-family="'JetBrains Mono', monospace" font-size="13" font-weight="600" letter-spacing="1.6">${escapeXml(cell.label)}</text>
         </g>
       `;
     })
@@ -88,7 +94,7 @@ export function buildHqOgSvg(
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${OG_WIDTH}" height="${OG_HEIGHT}" viewBox="0 0 ${OG_WIDTH} ${OG_HEIGHT}">
   <defs>
-    <radialGradient id="glow" cx="25%" cy="22%" r="70%">
+    <radialGradient id="glow" cx="25%" cy="20%" r="70%">
       <stop offset="0%" stop-color="${isCoach ? '#f59e0b' : '#f4792f'}" stop-opacity="0.16" />
       <stop offset="55%" stop-color="#3b82f6" stop-opacity="0.06" />
       <stop offset="100%" stop-color="#030303" stop-opacity="0" />
@@ -100,10 +106,10 @@ export function buildHqOgSvg(
   ${gridLines.join('\n  ')}
 
   <!-- Outer architectural border -->
-  <rect x="28" y="28" width="${OG_WIDTH - 56}" height="${OG_HEIGHT - 56}" rx="20" fill="none" stroke="#ffffff" stroke-opacity="0.12" stroke-width="1.5" />
+  <rect x="28" y="28" width="${OG_WIDTH - 56}" height="${OG_HEIGHT - 56}" rx="20" fill="none" stroke="#ffffff" stroke-opacity="0.10" stroke-width="1.5" />
 
   <!-- Top bar: Brand + Tri-app discipline bars -->
-  <g transform="translate(80, 82)">
+  <g transform="translate(80, 70)">
     <rect x="0" y="-12" width="18" height="3" rx="1.5" fill="#f4792f" />
     <rect x="24" y="-12" width="18" height="3" rx="1.5" fill="#3b82f6" />
     <rect x="48" y="-12" width="18" height="3" rx="1.5" fill="#a855f7" />
@@ -111,20 +117,20 @@ export function buildHqOgSvg(
     <text x="1040" y="-5" text-anchor="end" fill="#71717a" font-family="'JetBrains Mono', monospace" font-size="15" font-weight="600">${isCoach ? 'apexmovement.co/coach' : 'apexmovement.co'}</text>
   </g>
 
-  <line x1="80" y1="112" x2="1120" y2="112" stroke="#ffffff" stroke-opacity="0.1" stroke-width="1" />
+  <line x1="80" y1="96" x2="1120" y2="96" stroke="#ffffff" stroke-opacity="0.1" stroke-width="1" />
 
   <!-- Kicker -->
-  <text x="80" y="168" fill="${isCoach ? '#fbbf24' : '#a1a1aa'}" font-family="'JetBrains Mono', monospace" font-size="14" font-weight="700" letter-spacing="2.2">${escapeXml(kicker)}</text>
+  <text x="80" y="142" fill="${isCoach ? '#fbbf24' : '#a1a1aa'}" font-family="'JetBrains Mono', monospace" font-size="14" font-weight="700" letter-spacing="2.2">${escapeXml(kicker)}</text>
 
   <!-- Main Display Headline -->
-  <text x="80" y="254" fill="#fafafa" font-family="'Space Grotesk', sans-serif" font-size="68" font-weight="700" letter-spacing="-2.0">${escapeXml(line1)}</text>
-  <text x="80" y="330" fill="${isCoach ? '#fbbf24' : '#fafafa'}" font-family="'Space Grotesk', sans-serif" font-size="68" font-weight="700" letter-spacing="-2.0">${escapeXml(line2)}</text>
+  <text x="80" y="218" fill="#fafafa" font-family="'Space Grotesk', sans-serif" font-size="66" font-weight="700" letter-spacing="-2.0">${escapeXml(line1)}</text>
+  <text x="80" y="290" fill="${isCoach ? '#fbbf24' : '#fafafa'}" font-family="'Space Grotesk', sans-serif" font-size="66" font-weight="700" letter-spacing="-2.0">${escapeXml(line2)}</text>
 
   <!-- Subtitle -->
-  <text x="80" y="390" fill="#d4d4d8" font-family="'JetBrains Mono', monospace" font-size="19" font-weight="600" letter-spacing="-0.2">${escapeXml(subtitle)}</text>
+  <text x="80" y="342" fill="#d4d4d8" font-family="'JetBrains Mono', monospace" font-size="19" font-weight="600" letter-spacing="-0.2">${escapeXml(subtitle)}</text>
 
-  <!-- Footer hairline + metrics -->
-  <line x1="80" y1="438" x2="1120" y2="438" stroke="#ffffff" stroke-opacity="0.1" stroke-width="1" />
+  <!-- Footer hairline + metrics (all foreground elements <= y=474 safe zone) -->
+  <line x1="80" y1="378" x2="1120" y2="378" stroke="#ffffff" stroke-opacity="0.1" stroke-width="1" />
   ${metricNodes}
 </svg>`;
 }

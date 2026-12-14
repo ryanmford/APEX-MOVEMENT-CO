@@ -4,8 +4,11 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import {
   buildSisterAppUrl,
   buildTrackedUrl,
+  captureSessionUtms,
   extractUtmParams,
+  getInitialTheme,
   shareOrCopyUrl,
+  syncThemeDom,
   buildOrganizationJsonLd,
   buildWebSiteJsonLd,
   buildEcosystemItemListJsonLd,
@@ -21,9 +24,11 @@ import {
   formatSyncDate,
   ECOSYSTEM_URLS,
   MISSION_TARGETS,
+  OG_IMAGE_CACHE_BUST,
   ROUTES_SEO,
   STATIC_REDIRECT_ROUTES,
   SITE_ORIGIN,
+  THEME_STORAGE_KEY,
   CANONICAL_SAME_AS,
   UTM_FORWARD_HOSTS,
 } from '../apex-utils';
@@ -34,7 +39,13 @@ import { preloadCoachRoute, shouldPreloadCoachOnBoot } from '../route-preload';
 import { buildOverlayHistoryState } from '../../hooks/useModalBehavior';
 import { AppShell } from '../../App';
 import Coach from '../../pages/Coach';
-import { buildHqOgSvg, renderHqOgPng, OG_WIDTH, OG_HEIGHT } from '../hq-og';
+import {
+  buildHqOgSvg,
+  renderHqOgPng,
+  OG_WIDTH,
+  OG_HEIGHT,
+  OG_SAFE_ZONE_MAX_Y,
+} from '../hq-og';
 import {
   CONFIG,
   createCohortConfig,
@@ -60,7 +71,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('buildSisterAppUrl, UTM attribution & share helpers', () => {
+describe('buildSisterAppUrl, UTM attribution, OS theme fallback & share helpers', () => {
   it('appends theme query param cleanly to bare URLs', () => {
     expect(buildSisterAppUrl('https://apexspeedrun.com/', { theme: 'dark' })).toBe(
       'https://apexspeedrun.com?theme=dark',
@@ -114,8 +125,8 @@ describe('buildSisterAppUrl, UTM attribution & share helpers', () => {
     expect(forwarded).toContain('utm_content=coach_hero');
 
     // Direct visits to sister web apps stay clean (?theme= only, no synthetic self-referral UTMs)
-    expect(isSisterWebAppUrl('https://apexspeedrun.com/rankings?mode=hof')).toBe(true);
-    expect(isSisterWebAppUrl('https://www.apexskillrun.com/challenges')).toBe(true);
+    expect(isSisterWebAppUrl('https://apexspeedrun.com/lab')).toBe(true);
+    expect(isSisterWebAppUrl('https://www.apexskillrun.com/rankings?mode=hof')).toBe(true);
     expect(isSisterWebAppUrl('https://ryanmford.github.io/apexparkourworld/coaches')).toBe(true);
     expect(isSisterWebAppUrl('https://ryanmford.github.io/unrelated-repo')).toBe(false);
     expect(isSisterWebAppUrl('https://apexdenver.com')).toBe(false);
@@ -131,13 +142,13 @@ describe('buildSisterAppUrl, UTM attribution & share helpers', () => {
     expect(directSister).toBe('https://ryanmford.github.io/apexparkourworld/coaches?theme=dark');
     expect(directSister).not.toContain('utm_source=');
 
-    const directSpeedHof = buildTrackedUrl(ECOSYSTEM_URLS.speedRun, {
-      path: '/rankings?mode=hof',
+    const directSpeedLab = buildTrackedUrl(ECOSYSTEM_URLS.speedRun, {
+      path: '/lab',
       theme: 'light',
-      placement: 'portfolio_chip_speed_hall_of_fame',
+      placement: 'portfolio_chip_speed_video_lab',
       sessionUtms: {},
     });
-    expect(directSpeedHof).toBe('https://apexspeedrun.com/rankings?mode=hof&theme=light');
+    expect(directSpeedLab).toBe('https://apexspeedrun.com/lab?theme=light');
 
     // Upstream external UTMs ARE forwarded across sister web apps
     const forwardedSister = buildTrackedUrl(ECOSYSTEM_URLS.speedRun, {
@@ -196,6 +207,136 @@ describe('buildSisterAppUrl, UTM attribution & share helpers', () => {
         sessionUtms: incoming,
       }),
     ).toBe(ytResource);
+  });
+
+  it('enforces utm_source-anchored non-clobbering sessionStorage UTM merges and rejects orphan partial UTMs', () => {
+    const store = new Map<string, string>();
+    const mockSessionStorage = {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => {
+        store.set(k, v);
+      },
+    };
+    let currentSearch = '?utm_content=orphan_banner';
+
+    vi.stubGlobal('window', {
+      get location() {
+        return { search: currentSearch };
+      },
+      sessionStorage: mockSessionStorage,
+    });
+
+    // 1. Orphan partial UTM without utm_source must be rejected on cold session
+    expect(captureSessionUtms()).toEqual({});
+    expect(store.size).toBe(0);
+
+    // 2. Full inbound campaign with utm_source is stored cleanly
+    currentSearch = '?utm_source=apexspeedrun&utm_medium=promo_footer&utm_campaign=mentorship';
+    expect(captureSessionUtms()).toEqual({
+      utm_source: 'apexspeedrun',
+      utm_medium: 'promo_footer',
+      utm_campaign: 'mentorship',
+    });
+
+    // 3. Same-source follow-up navigation merges non-destructively without erasing utm_medium/utm_campaign
+    currentSearch = '?utm_source=apexspeedrun&utm_content=hero_cta';
+    expect(captureSessionUtms()).toEqual({
+      utm_source: 'apexspeedrun',
+      utm_medium: 'promo_footer',
+      utm_campaign: 'mentorship',
+      utm_content: 'hero_cta',
+    });
+
+    // 4. Orphan partial UTM when an active utm_source exists merges non-destructively
+    currentSearch = '?utm_term=denver';
+    expect(captureSessionUtms()).toEqual({
+      utm_source: 'apexspeedrun',
+      utm_medium: 'promo_footer',
+      utm_campaign: 'mentorship',
+      utm_content: 'hero_cta',
+      utm_term: 'denver',
+    });
+
+    // 5. Distinct new utm_source replaces previous campaign atomically without stale keys leaking across sources
+    currentSearch = '?utm_source=youtube&utm_medium=video';
+    expect(captureSessionUtms()).toEqual({
+      utm_source: 'youtube',
+      utm_medium: 'video',
+    });
+  });
+
+  it('resolves theme in priority order (?theme= -> localStorage -> OS prefers-color-scheme -> dark) and syncs colorScheme', () => {
+    const local = new Map<string, string>();
+    let currentSearch = '';
+    let osPrefersLight = true;
+
+    const classListSet = new Set<string>(['dark']);
+    const docStyle: Record<string, string> = {};
+    let metaThemeColor = '#030303';
+
+    vi.stubGlobal('window', {
+      get location() {
+        return { search: currentSearch };
+      },
+      localStorage: {
+        getItem: (k: string) => local.get(k) ?? null,
+        setItem: (k: string, v: string) => {
+          local.set(k, v);
+        },
+      },
+      matchMedia: (query: string) => ({
+        matches: query === '(prefers-color-scheme: light)' ? osPrefersLight : false,
+      }),
+    });
+
+    vi.stubGlobal('document', {
+      documentElement: {
+        classList: {
+          toggle: (cls: string, force?: boolean) => {
+            const shouldAdd = force ?? !classListSet.has(cls);
+            if (shouldAdd) classListSet.add(cls);
+            else classListSet.delete(cls);
+          },
+          contains: (cls: string) => classListSet.has(cls),
+        },
+        style: docStyle,
+      },
+      querySelector: (sel: string) =>
+        sel === 'meta[name="theme-color"]'
+          ? {
+              get content() {
+                return metaThemeColor;
+              },
+              set content(val: string) {
+                metaThemeColor = val;
+              },
+            }
+          : null,
+    });
+
+    // Cold visit with OS light mode falls back to 'light'
+    expect(getInitialTheme()).toBe('light');
+    syncThemeDom('light');
+    expect(classListSet.has('dark')).toBe(false);
+    expect(docStyle.colorScheme).toBe('light');
+    expect(metaThemeColor.toLowerCase()).toBe('#fafafa');
+
+    // Cold visit with OS dark mode falls back to 'dark'
+    osPrefersLight = false;
+    expect(getInitialTheme()).toBe('dark');
+    syncThemeDom('dark');
+    expect(classListSet.has('dark')).toBe(true);
+    expect(docStyle.colorScheme).toBe('dark');
+    expect(metaThemeColor).toBe('#030303');
+
+    // Saved localStorage overrides OS preference
+    osPrefersLight = true;
+    local.set(THEME_STORAGE_KEY, 'dark');
+    expect(getInitialTheme()).toBe('dark');
+
+    // Explicit ?theme=light overrides saved localStorage
+    currentSearch = '?theme=light';
+    expect(getInitialTheme()).toBe('light');
   });
 
   it('distinguishes native share vs clipboard copy and handles AbortError cleanly', async () => {
@@ -347,18 +488,22 @@ describe('Ecosystem stats degradation guard & Skill Run fallback keys', () => {
   });
 });
 
-describe('ROUTES_SEO, redirect stubs, structured data & deterministic OG cards', () => {
-  it('defines distinct 1200x630 OG metadata per route, neutral 404 OG fallback, and static redirect aliases', () => {
+describe('ROUTES_SEO, redirect stubs, structured data & deterministic Safe-Zone OG cards', () => {
+  it('defines versioned 1200x630 OG metadata per route, stripped 404 canonicalUrl, pure Coach ogTitle, and static redirect aliases', () => {
+    expect(OG_IMAGE_CACHE_BUST).toBe('v2');
     expect(ROUTES_SEO.home.canonicalUrl).toBe(`${SITE_ORIGIN}/`);
     expect(ROUTES_SEO.coach.canonicalUrl).toBe(`${SITE_ORIGIN}/coach`);
+    expect(ROUTES_SEO.notFound.canonicalUrl).toBeNull();
     expect(ROUTES_SEO.home.fullTitle).not.toBe(ROUTES_SEO.coach.fullTitle);
+    expect(ROUTES_SEO.coach.ogTitle).toBe('Apex Method Coach Mentorship');
     expect(ROUTES_SEO.home.description).not.toBe(ROUTES_SEO.coach.description);
     expect(ROUTES_SEO.home.imageWidth).toBe(OG_WIDTH);
     expect(ROUTES_SEO.home.imageHeight).toBe(OG_HEIGHT);
     expect(ROUTES_SEO.coach.imageWidth).toBe(OG_WIDTH);
     expect(ROUTES_SEO.coach.imageHeight).toBe(OG_HEIGHT);
-    expect(ROUTES_SEO.home.image).toBe(`${SITE_ORIGIN}/og-home.png`);
-    expect(ROUTES_SEO.coach.image).toBe(`${SITE_ORIGIN}/og-coach.png`);
+    expect(ROUTES_SEO.home.image).toBe(`${SITE_ORIGIN}/og-home.png?v=${OG_IMAGE_CACHE_BUST}`);
+    expect(ROUTES_SEO.coach.image).toBe(`${SITE_ORIGIN}/og-coach.png?v=${OG_IMAGE_CACHE_BUST}`);
+    expect(ROUTES_SEO.notFound.image).toBe(`${SITE_ORIGIN}/og-home.png?v=${OG_IMAGE_CACHE_BUST}`);
     expect(ROUTES_SEO.notFound.robots).toBe('noindex, nofollow');
     expect(ROUTES_SEO.notFound.fullTitle).toContain('Page Not Found');
     expect(ROUTES_SEO.notFound.ogTitle).toBe(ROUTES_SEO.home.fullTitle);
@@ -380,7 +525,8 @@ describe('ROUTES_SEO, redirect stubs, structured data & deterministic OG cards',
     expect(ROUTES_SEO.home.description).toBe(metadataJson.description);
   });
 
-  it('bundles deterministic Space Grotesk & JetBrains Mono TTFs and renders valid 1200x630 PNGs', () => {
+  it('bundles deterministic Space Grotesk & JetBrains Mono TTFs, keeps all OG foreground elements <= y=474px safe zone, and renders valid 1200x630 PNGs', () => {
+    expect(OG_SAFE_ZONE_MAX_Y).toBe(474);
     const fontsDir = path.resolve(process.cwd(), 'assets/fonts');
     expect(fs.existsSync(path.join(fontsDir, 'SpaceGrotesk-Bold.ttf'))).toBe(true);
     expect(fs.existsSync(path.join(fontsDir, 'JetBrainsMono-Bold.ttf'))).toBe(true);
@@ -400,18 +546,44 @@ describe('ROUTES_SEO, redirect stubs, structured data & deterministic OG cards',
     expect(coachPng.readUInt32BE(16)).toBe(OG_WIDTH);
     expect(coachPng.readUInt32BE(20)).toBe(OG_HEIGHT);
 
-    const homeSvg = buildHqOgSvg('home', ECOSYSTEM_STATS, CONFIG.cohort.nextCohort);
-    expect(homeSvg).toContain('fill="#f4792f"');
-    expect(homeSvg).toContain('fill="#3b82f6"');
-    expect(homeSvg).toContain('fill="#a855f7"');
-    expect(homeSvg).not.toContain('#fe732c');
+    for (const route of ['home', 'coach'] as const) {
+      const svg = buildHqOgSvg(route, ECOSYSTEM_STATS, CONFIG.cohort.nextCohort);
+      expect(svg).toContain('fill="#f4792f"');
+      expect(svg).toContain('fill="#3b82f6"');
+      expect(svg).toContain('fill="#a855f7"');
+      expect(svg).not.toContain('#fe732c');
+
+      // Every translated group + nested text y coordinate must sit within OG_SAFE_ZONE_MAX_Y (474px)
+      const groupRegex = /<g\s+transform="translate\(\s*[\d.]+\s*,\s*([\d.]+)\s*\)">([\s\S]*?)<\/g>/g;
+      let groupMatch: RegExpExecArray | null;
+      while ((groupMatch = groupRegex.exec(svg)) !== null) {
+        const groupY = Number(groupMatch[1]);
+        expect(groupY).toBeLessThanOrEqual(OG_SAFE_ZONE_MAX_Y);
+        const innerTextRegex = /<text[^>]*\by="(-?[\d.]+)"/g;
+        let textMatch: RegExpExecArray | null;
+        while ((textMatch = innerTextRegex.exec(groupMatch[2])) !== null) {
+          expect(groupY + Number(textMatch[1])).toBeLessThanOrEqual(OG_SAFE_ZONE_MAX_Y);
+        }
+      }
+
+      // Every top-level <text y="..."> coordinate must also sit within OG_SAFE_ZONE_MAX_Y (474px)
+      const strippedGroups = svg.replace(groupRegex, '');
+      const topTextRegex = /<text[^>]*\by="([\d.]+)"/g;
+      let topTextMatch: RegExpExecArray | null;
+      while ((topTextMatch = topTextRegex.exec(strippedGroups)) !== null) {
+        expect(Number(topTextMatch[1])).toBeLessThanOrEqual(OG_SAFE_ZONE_MAX_Y);
+      }
+    }
   });
 
   it('builds valid Organization, WebSite, ItemList, Course, and FAQPage JSON-LD', () => {
     const org = buildOrganizationJsonLd(CANONICAL_SAME_AS);
     const site = buildWebSiteJsonLd();
     const list = buildEcosystemItemListJsonLd();
-    const course = buildCourseJsonLd(ROUTES_SEO.coach.description, ROUTES_SEO.coach.canonicalUrl);
+    const course = buildCourseJsonLd(
+      ROUTES_SEO.coach.description,
+      ROUTES_SEO.coach.canonicalUrl ?? `${SITE_ORIGIN}/coach`,
+    );
     const faq = buildFaqPageJsonLd(COACH_FAQS);
 
     expect(org['@type']).toBe('Organization');
@@ -467,7 +639,7 @@ describe('CONFIG, Ecosystem parity & APW-009 terminology discipline', () => {
     expect(openCohort.finalCtaBody).not.toContain('priority enrollment');
   });
 
-  it('includes all 4 Apex Ecosystem apps symmetrically, SPEED-039 Fire Orange triad, dual Step 02 links, and direct B2B mailto channels', () => {
+  it('includes all 4 Apex Ecosystem apps symmetrically, Flame Orange triad, Video Lab chip, canonical Skill Run HOF chip, dual Step 02 links, and direct B2B mailto channels', () => {
     const ids = ECOSYSTEM_APPS.map((a) => a.id);
     expect(ids).toEqual(['hq', 'apw', 'speed', 'skill']);
     expect(CONFIG.brand).toBe('Apex Movement CO');
@@ -513,12 +685,20 @@ describe('CONFIG, Ecosystem parity & APW-009 terminology discipline', () => {
       expect(app.statsLine).toBeTruthy();
     }
 
+    const apwPortfolio = PORTFOLIO_APPS.find((a) => a.id === 'apw');
+    expect(apwPortfolio?.deepLinks).toEqual([
+      { label: 'Players', path: '/players' },
+      { label: 'Spot Map', path: '/map' },
+      { label: 'Coach Certs', path: '/coaches' },
+      { label: 'Hall of Fame', path: '/hof' },
+    ]);
+
     const speedPortfolio = PORTFOLIO_APPS.find((a) => a.id === 'speed');
     expect(speedPortfolio?.deepLinks).toEqual([
       { label: 'Course Map', path: '/courses' },
       { label: 'Stats', path: '/rankings' },
       { label: 'Setters', path: '/setters' },
-      { label: 'Hall of Fame', path: '/rankings?mode=hof' },
+      { label: 'Video Lab', path: '/lab' },
     ]);
 
     const skillPortfolio = PORTFOLIO_APPS.find((a) => a.id === 'skill');
@@ -526,11 +706,11 @@ describe('CONFIG, Ecosystem parity & APW-009 terminology discipline', () => {
       { label: 'Challenges', path: '/challenges' },
       { label: 'Stats', path: '/rankings' },
       { label: 'Setters', path: '/setters' },
-      { label: 'Hall of Fame', path: '/hof' },
+      { label: 'Hall of Fame', path: '/rankings?mode=hof' },
     ]);
   });
 
-  it('enforces APW-009 Level-Up System, APW-023 Free Run rename, SPEED-032/SKILL-053 promo policy, and SPEED-051/052 Flame Orange + Nav parity', () => {
+  it('enforces APW-009 Level-Up System, APW-023 Free Run rename, SPEED-032/SKILL-053/060 promo & UTM policy, and HQ-017 Safe-Zone / OS theme / security standards', () => {
     const constitution = fs.readFileSync(path.resolve(process.cwd(), 'APEX_ECOSYSTEM.md'), 'utf-8');
     const dataSource = fs.readFileSync(path.resolve(process.cwd(), 'src/data/index.tsx'), 'utf-8');
     expect(constitution).not.toMatch(/\bbelts?\b/i);
@@ -559,6 +739,12 @@ describe('CONFIG, Ecosystem parity & APW-009 terminology discipline', () => {
     expect(constitution).toContain('font-synthesis-weight: none');
     expect(constitution).toContain('**`TEAMS`**');
     expect(constitution).toContain('APEX APPS');
+    expect(constitution).toContain('y <= 474px');
+    expect(constitution).toContain('canonicalUrl: null');
+    expect(constitution).toContain('prefers-color-scheme: light');
+    expect(constitution).toContain('color-scheme: light');
+    expect(constitution).toContain('react-vendor');
+    expect(constitution).toContain('resolveTrustedRequestOrigin');
     expect(dataSource).toContain('Speed, Skill, and Free');
     expect(dataSource).toContain('Speed, Skill, Free, and Setting');
     expect(constitution).toContain('Level-Up System');
@@ -606,7 +792,7 @@ describe('Coach static data, self-hosted WOFF2 fonts & repo asset hygiene', () =
     }
   });
 
-  it('enforces clean assets, self-hosted WOFF2 fonts, prerender CSP/stubs, and mobile GPU blur diet', () => {
+  it('enforces clean assets, self-hosted WOFF2 fonts, prerender CSP/stubs, body portals, color-scheme, and mobile GPU blur diet', () => {
     expect(PROGRAM_MODULES.filter((m) => m.track === 'coaching')).toHaveLength(3);
     expect(PROGRAM_MODULES.filter((m) => m.track === 'business')).toHaveLength(3);
     expect(COACH_FAQS.length).toBeGreaterThanOrEqual(10);
@@ -633,8 +819,12 @@ describe('Coach static data, self-hosted WOFF2 fonts & repo asset hygiene', () =
     expect(indexCss).toContain('/fonts/space-grotesk-latin-ext.woff2');
     expect(indexCss).toContain('/fonts/jetbrains-mono-latin-ext.woff2');
     expect(indexCss).toContain('font-synthesis-weight: none;');
-    expect(indexCss).toContain('--font-display: "Space Grotesk", "Inter", ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji"');
+    expect(indexCss).toContain(
+      '--font-display: "Space Grotesk", "Inter", ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji"',
+    );
     expect(indexCss).toContain('font-size: 1rem;');
+    expect(indexCss).toContain('color-scheme: light;');
+    expect(indexCss).toContain('color-scheme: dark;');
 
     // Dedicated square favicon, touch icon, and Organization logo
     const expectedSquareIcons: Array<[string, number]> = [
@@ -687,6 +877,9 @@ describe('Coach static data, self-hosted WOFF2 fonts & repo asset hygiene', () =
     expect(indexHtml).toContain('window.history.replaceState(window.history.state,');
     expect(indexHtml).not.toContain('window.history.replaceState(null,');
     expect(indexHtml).toContain('apex_hq_utm_v1');
+    expect(indexHtml).toContain('prefers-color-scheme: light');
+    expect(indexHtml).toContain('document.documentElement.style.colorScheme');
+    expect(indexHtml).toContain(`og-home.png?v=${OG_IMAGE_CACHE_BUST}`);
     expect(indexHtml).toContain('"JetBrains Mono"');
 
     const modalHookSource = fs.readFileSync(
@@ -705,7 +898,7 @@ describe('Coach static data, self-hosted WOFF2 fonts & repo asset hygiene', () =
     expect(swipeSheetSource).toContain("e.pointerType === 'mouse' || !e.isPrimary");
     expect(swipeSheetSource).toContain('if (!enabled)');
     expect(swipeSheetSource).toContain('isInsideNestedActiveScroller');
-    expect(swipeSheetSource).toContain('[data-no-swipe]');
+    expect(swipeSheetSource).toContain('pre, code, [data-no-swipe]');
 
     const rootLayoutSource = fs.readFileSync(
       path.join(rootDir, 'src/layouts/RootLayout.tsx'),
@@ -720,6 +913,7 @@ describe('Coach static data, self-hosted WOFF2 fonts & repo asset hygiene', () =
     expect(navSource).not.toContain('#fe732c');
     expect(navSource).toContain('buildOverlayHistoryState');
     expect(navSource).toContain('queueMicrotask');
+    expect(navSource).toContain('createPortal(');
 
     const homeSource = fs.readFileSync(path.join(rootDir, 'src/pages/Home.tsx'), 'utf-8');
     expect(homeSource).not.toContain('#fe732c');
@@ -738,9 +932,12 @@ describe('Coach static data, self-hosted WOFF2 fonts & repo asset hygiene', () =
     expect(modalShellSource).toContain('aria-labelledby={titleId}');
     expect(modalShellSource).toContain('preventDismiss');
     expect(modalShellSource).toContain('onPreventedDismiss');
+    expect(modalShellSource).toContain('createPortal(modalNode, document.body)');
 
     const viteConfigSource = fs.readFileSync(path.join(rootDir, 'vite.config.ts'), 'utf-8');
     expect(viteConfigSource).toContain('allowedHosts: true');
+    expect(viteConfigSource).toContain('manualChunks(id)');
+    expect(viteConfigSource).toContain("return 'react-vendor'");
 
     const pkgJson = JSON.parse(fs.readFileSync(path.join(rootDir, 'package.json'), 'utf-8'));
     expect(pkgJson.dependencies['react-helmet-async']).toBeUndefined();
@@ -748,6 +945,7 @@ describe('Coach static data, self-hosted WOFF2 fonts & repo asset hygiene', () =
     expect(pkgJson.dependencies['@vitejs/plugin-react']).toBeUndefined();
     expect(pkgJson.engines?.node).toBe('>=22.18.0');
     expect(pkgJson.scripts?.build).toContain('npm run typecheck');
+    expect(pkgJson.scripts?.pretest).toContain('public/assets/aistudio');
 
     const gitignore = fs.readFileSync(path.join(rootDir, '.gitignore'), 'utf-8');
     expect(gitignore).toContain('public/assets/aistudio/');
@@ -769,12 +967,19 @@ describe('Coach static data, self-hosted WOFF2 fonts & repo asset hygiene', () =
       expect(fs.existsSync(path.join(distDir, 'assets', 'aistudio'))).toBe(false);
       const distIndex = fs.readFileSync(path.join(distDir, 'index.html'), 'utf-8');
       assertCspPrecedesScripts(distIndex);
+      const lcpPreloadIdx = distIndex.indexOf('href="/media/apex-hero-1.webp"');
+      const firstScriptIdx = distIndex.indexOf('<script');
+      expect(lcpPreloadIdx).toBeGreaterThan(0);
+      expect(lcpPreloadIdx).toBeLessThan(firstScriptIdx);
       expect(distIndex).toContain("script-src 'self' 'sha256-");
+      expect(distIndex).toContain(`og-home.png?v=${OG_IMAGE_CACHE_BUST}`);
       expect(distIndex).toContain('Move better in the real world.');
       expect(distIndex).toContain('Open parkour platforms');
 
       const distCoach = fs.readFileSync(path.join(distDir, 'coach', 'index.html'), 'utf-8');
       assertCspPrecedesScripts(distCoach);
+      expect(distCoach).toContain('property="og:title" content="Apex Method Coach Mentorship"');
+      expect(distCoach).toContain(`og-coach.png?v=${OG_IMAGE_CACHE_BUST}`);
       expect(distCoach).toContain('Turn your parkour skills into scalable coaching');
       expect(distCoach).toContain('Inside the 3-month program');
       expect(distCoach).not.toContain('aria-label="Loading page"');
@@ -783,6 +988,9 @@ describe('Coach static data, self-hosted WOFF2 fonts & repo asset hygiene', () =
       assertCspPrecedesScripts(dist404);
       expect(dist404).toContain('<title>Page Not Found | Apex Movement</title>');
       expect(dist404).toContain('<div id="root"></div>');
+      expect(dist404).not.toContain('rel="canonical"');
+      expect(dist404).not.toContain('property="og:url"');
+      expect(dist404).not.toContain('name="twitter:url"');
       expect(dist404).toContain(
         `property="og:title" content="${ROUTES_SEO.home.fullTitle.replace(/&/g, '&amp;')}"`,
       );
