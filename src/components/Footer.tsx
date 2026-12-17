@@ -25,7 +25,7 @@ const MODAL_CONTENT: Record<GlobalModalType, { title: string; body: React.ReactN
     ),
   },
   inquiries: {
-    title: 'Projects, Media & Inquiries',
+    title: 'Projects, Media, & Inquiries',
     body: <InquiriesList />,
   },
   privacy: {

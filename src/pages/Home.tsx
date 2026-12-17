@@ -1272,7 +1272,7 @@ export default function Home() {
               <div className="space-y-1">
                 <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
                   <h3 className="font-display text-lg font-bold tracking-tight text-zinc-950 dark:text-white">
-                    Projects, Media &amp; Partnerships
+                    Projects, Media, &amp; Partnerships
                   </h3>
                   <span className="font-mono text-xs text-zinc-500 dark:text-zinc-400">
                     Stunts · Events · Sponsorships · Press

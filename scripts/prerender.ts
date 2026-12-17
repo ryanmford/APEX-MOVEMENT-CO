@@ -327,8 +327,8 @@ async function run() {
     }),
   );
 
-  // SPA fallback 404.html (empty #root for client-only routing, with noindex + stripped canonical/og:url/twitter:url)
-  const notFoundHtml = injectRouteMeta(baseHtml, ROUTES_SEO.notFound, [orgSchema]);
+  // SPA fallback 404.html (empty #root for client-only routing, with noindex + stripped canonical/og:url/twitter:url/JSON-LD)
+  const notFoundHtml = injectRouteMeta(baseHtml, ROUTES_SEO.notFound, []);
   const sitemapXml = buildSitemapXml([ROUTES_SEO.home, ROUTES_SEO.coach]);
   const robotsTxt = buildRobotsTxt();
 

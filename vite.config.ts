@@ -1,12 +1,36 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
-import path from 'path';
-import {defineConfig} from 'vitest/config';
+import fs from 'node:fs';
+import path from 'node:path';
+import type { Plugin } from 'vite';
+import { defineConfig } from 'vitest/config';
 
-export default defineConfig(({command}) => {
+function stripPlatformArtifactsPlugin(): Plugin {
+  const cleanScratch = () => {
+    for (const rel of ['public/assets/aistudio', 'dist/assets/aistudio', 'bun.lock', 'bun.lockb']) {
+      try {
+        fs.rmSync(path.resolve(import.meta.dirname, rel), { recursive: true, force: true });
+      } catch {
+        // Ignore cleanup errors on restricted filesystems
+      }
+    }
+  };
+
+  return {
+    name: 'hq-strip-platform-artifacts',
+    buildStart() {
+      cleanScratch();
+    },
+    closeBundle() {
+      cleanScratch();
+    },
+  };
+}
+
+export default defineConfig(({ command }) => {
   return {
     base: '/',
-    plugins: [react(), tailwindcss()],
+    plugins: [stripPlatformArtifactsPlugin(), react(), tailwindcss()],
     define:
       command === 'build'
         ? {

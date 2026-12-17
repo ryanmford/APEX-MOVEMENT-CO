@@ -11,7 +11,7 @@ export type ThemeMode = 'light' | 'dark';
 export const THEME_STORAGE_KEY = 'apex_hq_theme_v1';
 export const UTM_STORAGE_KEY = 'apex_hq_utm_v1';
 export const SITE_ORIGIN = 'https://apexmovement.co';
-export const OG_IMAGE_CACHE_BUST = 'v2';
+export const OG_IMAGE_CACHE_BUST = 'v3';
 export const DEFAULT_OG_IMAGE = `${SITE_ORIGIN}/og-home.png?v=${OG_IMAGE_CACHE_BUST}`;
 export const COACH_OG_IMAGE = `${SITE_ORIGIN}/og-coach.png?v=${OG_IMAGE_CACHE_BUST}`;
 
@@ -688,7 +688,7 @@ export function buildEcosystemItemListJsonLd(origin = SITE_ORIGIN) {
           applicationCategory: 'SportsApplication',
           operatingSystem: 'All',
           description:
-            'Global speed parkour league featuring standardized outdoor time trials, Locomotive Quotient rankings, and an interactive world course map.',
+            'Global speed parkour league featuring standardized LVL 1–100 outdoor time trials, Locomotive Quotient rankings, ASR Video Lab, and an interactive world course map.',
         },
       },
       {

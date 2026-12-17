@@ -271,7 +271,7 @@ export const PORTFOLIO_APPS: PortfolioProject[] = [
     title: 'Apex Speed Run',
     summary:
       'Finding the fastest humans in real environments. Standardized outdoor time trials, Locomotive Quotient rankings, and an interactive world course map.',
-    meta: 'Timed Courses · LQ Math · Video Lab',
+    meta: 'LVL 1–100 · Timed Courses · LQ Math · Video Lab',
     statsLine: `${fmt(ECOSYSTEM_STATS.speed.courses)} courses · ${fmt(ECOSYSTEM_STATS.speed.runs)} runs · ${fmt(ECOSYSTEM_STATS.speed.countries)} countries`,
     ctaLabel: 'Play Speed Run',
     href: CONFIG.links.speedRun,
@@ -436,7 +436,7 @@ export const INQUIRY_CHANNELS = [
     external: true,
   },
   {
-    title: 'Facility, Classes & Private Events',
+    title: 'Facility, Classes, & Private Events',
     detail: 'In-person classes, camps, and facility bookings at Apex Denver.',
     ctaLabel: 'Visit Apex Denver',
     href: CONFIG.links.denver,
@@ -458,7 +458,7 @@ export const INQUIRY_CHANNELS = [
     external: false,
   },
   {
-    title: 'Commercial, Stunt, Media & Partnerships',
+    title: 'Commercial, Stunt, Media, & Partnerships',
     detail:
       'Production briefs, stunt casting, coordination, brand campaigns, and press requests—routed directly to the Apex production desk.',
     ctaLabel: 'Email Production Desk',

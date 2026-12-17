@@ -78,15 +78,21 @@ export function buildHqOgSvg(
     );
   }
 
-  // Metric group sits at y=398; label baseline is y=460 (<= OG_SAFE_ZONE_MAX_Y = 474)
+  // Unified segmented KPI strip sits at y=380..470 (<= OG_SAFE_ZONE_MAX_Y = 474);
+  // label baseline sits at 396 + 60 = 456 with crisp pure #ffffff text for mobile-thumb legibility (SPEED-109)
   const metricNodes = footerCells
     .map((cell, idx) => {
-      const x = 80 + idx * 265;
+      const x = 104 + idx * 260;
+      const divider =
+        idx > 0
+          ? `<line x1="${80 + idx * 260}" y1="394" x2="${80 + idx * 260}" y2="456" stroke="#ffffff" stroke-opacity="0.10" stroke-width="1" />`
+          : '';
       return `
-        <g transform="translate(${x}, 398)">
-          <rect x="0" y="0" width="24" height="3" rx="1.5" fill="${cell.accent}" />
-          <text x="0" y="38" fill="#fafafa" font-family="'JetBrains Mono', monospace" font-size="30" font-weight="700">${escapeXml(cell.value)}</text>
-          <text x="0" y="62" fill="#a1a1aa" font-family="'JetBrains Mono', monospace" font-size="13" font-weight="600" letter-spacing="1.6">${escapeXml(cell.label)}</text>
+        ${divider}
+        <g transform="translate(${x}, 396)">
+          <rect x="0" y="0" width="26" height="3" rx="1.5" fill="${cell.accent}" />
+          <text x="0" y="36" fill="#ffffff" font-family="'JetBrains Mono', monospace" font-size="30" font-weight="700">${escapeXml(cell.value)}</text>
+          <text x="0" y="60" fill="#ffffff" font-family="'JetBrains Mono', monospace" font-size="15" font-weight="700" letter-spacing="1.0">${escapeXml(cell.label)}</text>
         </g>
       `;
     })
@@ -113,24 +119,24 @@ export function buildHqOgSvg(
     <rect x="0" y="-12" width="18" height="3" rx="1.5" fill="#f4792f" />
     <rect x="24" y="-12" width="18" height="3" rx="1.5" fill="#3b82f6" />
     <rect x="48" y="-12" width="18" height="3" rx="1.5" fill="#a855f7" />
-    <text x="82" y="-5" fill="#fafafa" font-family="'Space Grotesk', sans-serif" font-size="19" font-weight="700" letter-spacing="2.0">APEX MOVEMENT</text>
-    <text x="1040" y="-5" text-anchor="end" fill="#71717a" font-family="'JetBrains Mono', monospace" font-size="15" font-weight="600">${isCoach ? 'apexmovement.co/coach' : 'apexmovement.co'}</text>
+    <text x="82" y="-5" fill="#ffffff" font-family="'Space Grotesk', sans-serif" font-size="19" font-weight="700" letter-spacing="2.0">APEX MOVEMENT</text>
+    <text x="1040" y="-5" text-anchor="end" fill="#d4d4d8" font-family="'JetBrains Mono', monospace" font-size="16" font-weight="600">${isCoach ? 'apexmovement.co/coach' : 'apexmovement.co'}</text>
   </g>
 
   <line x1="80" y1="96" x2="1120" y2="96" stroke="#ffffff" stroke-opacity="0.1" stroke-width="1" />
 
   <!-- Kicker -->
-  <text x="80" y="142" fill="${isCoach ? '#fbbf24' : '#a1a1aa'}" font-family="'JetBrains Mono', monospace" font-size="14" font-weight="700" letter-spacing="2.2">${escapeXml(kicker)}</text>
+  <text x="80" y="142" fill="${isCoach ? '#fbbf24' : '#ffffff'}" font-family="'JetBrains Mono', monospace" font-size="15" font-weight="700" letter-spacing="2.0">${escapeXml(kicker)}</text>
 
   <!-- Main Display Headline -->
-  <text x="80" y="218" fill="#fafafa" font-family="'Space Grotesk', sans-serif" font-size="66" font-weight="700" letter-spacing="-2.0">${escapeXml(line1)}</text>
-  <text x="80" y="290" fill="${isCoach ? '#fbbf24' : '#fafafa'}" font-family="'Space Grotesk', sans-serif" font-size="66" font-weight="700" letter-spacing="-2.0">${escapeXml(line2)}</text>
+  <text x="80" y="218" fill="#ffffff" font-family="'Space Grotesk', sans-serif" font-size="66" font-weight="700" letter-spacing="-2.0">${escapeXml(line1)}</text>
+  <text x="80" y="290" fill="${isCoach ? '#fbbf24' : '#ffffff'}" font-family="'Space Grotesk', sans-serif" font-size="66" font-weight="700" letter-spacing="-2.0">${escapeXml(line2)}</text>
 
   <!-- Subtitle -->
-  <text x="80" y="342" fill="#d4d4d8" font-family="'JetBrains Mono', monospace" font-size="19" font-weight="600" letter-spacing="-0.2">${escapeXml(subtitle)}</text>
+  <text x="80" y="342" fill="#e4e4e7" font-family="'JetBrains Mono', monospace" font-size="19" font-weight="600" letter-spacing="-0.2">${escapeXml(subtitle)}</text>
 
-  <!-- Footer hairline + metrics (all foreground elements <= y=474 safe zone) -->
-  <line x1="80" y1="378" x2="1120" y2="378" stroke="#ffffff" stroke-opacity="0.1" stroke-width="1" />
+  <!-- Unified Segmented KPI Strip (all foreground elements <= y=474 safe zone) -->
+  <rect x="80" y="380" width="1040" height="90" rx="14" fill="#ffffff" fill-opacity="0.04" stroke="#ffffff" stroke-opacity="0.12" stroke-width="1" />
   ${metricNodes}
 </svg>`;
 }

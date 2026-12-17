@@ -490,7 +490,7 @@ describe('Ecosystem stats degradation guard & Skill Run fallback keys', () => {
 
 describe('ROUTES_SEO, redirect stubs, structured data & deterministic Safe-Zone OG cards', () => {
   it('defines versioned 1200x630 OG metadata per route, stripped 404 canonicalUrl, pure Coach ogTitle, and static redirect aliases', () => {
-    expect(OG_IMAGE_CACHE_BUST).toBe('v2');
+    expect(OG_IMAGE_CACHE_BUST).toBe('v3');
     expect(ROUTES_SEO.home.canonicalUrl).toBe(`${SITE_ORIGIN}/`);
     expect(ROUTES_SEO.coach.canonicalUrl).toBe(`${SITE_ORIGIN}/coach`);
     expect(ROUTES_SEO.notFound.canonicalUrl).toBeNull();
@@ -552,6 +552,10 @@ describe('ROUTES_SEO, redirect stubs, structured data & deterministic Safe-Zone 
       expect(svg).toContain('fill="#3b82f6"');
       expect(svg).toContain('fill="#a855f7"');
       expect(svg).not.toContain('#fe732c');
+      expect(svg).toContain('<rect x="80" y="380" width="1040" height="90"');
+      expect(svg).toContain(
+        'y="60" fill="#ffffff" font-family="\'JetBrains Mono\', monospace" font-size="15" font-weight="700"',
+      );
 
       // Every translated group + nested text y coordinate must sit within OG_SAFE_ZONE_MAX_Y (474px)
       const groupRegex = /<g\s+transform="translate\(\s*[\d.]+\s*,\s*([\d.]+)\s*\)">([\s\S]*?)<\/g>/g;
@@ -745,8 +749,18 @@ describe('CONFIG, Ecosystem parity & APW-009 terminology discipline', () => {
     expect(constitution).toContain('color-scheme: light');
     expect(constitution).toContain('react-vendor');
     expect(constitution).toContain('resolveTrustedRequestOrigin');
+    expect(constitution).toContain('1–19 ENTRY');
+    expect(constitution).toContain(', &');
+    expect(constitution).toContain('shouldIncludeFrameAncestorsForHost');
+    expect(constitution).toContain('stripPlatformArtifactsPlugin');
+    expect(constitution).toContain('StatHintPopout');
+    expect(constitution).toContain('boxSizing: "border-box"');
+    expect(constitution).toContain('stripped `application/ld+json`');
     expect(dataSource).toContain('Speed, Skill, and Free');
     expect(dataSource).toContain('Speed, Skill, Free, and Setting');
+    expect(dataSource).toContain('Facility, Classes, & Private Events');
+    expect(dataSource).toContain('Commercial, Stunt, Media, & Partnerships');
+    expect(dataSource).toContain('LVL 1–100 · Timed Courses · LQ Math · Video Lab');
     expect(constitution).toContain('Level-Up System');
     expect(dataSource).toContain('Level-Up System');
     expect(constitution).toContain('Apex Movement CO');
@@ -919,6 +933,10 @@ describe('Coach static data, self-hosted WOFF2 fonts & repo asset hygiene', () =
     expect(homeSource).not.toContain('#fe732c');
     expect(homeSource).not.toContain('sm:min-h-[38px]');
     expect(homeSource).not.toContain('sm:min-h-[36px]');
+    expect(homeSource).toContain('Projects, Media, &amp; Partnerships');
+
+    const footerSource = fs.readFileSync(path.join(rootDir, 'src/components/Footer.tsx'), 'utf-8');
+    expect(footerSource).toContain('Projects, Media, & Inquiries');
 
     const coachSource = fs.readFileSync(path.join(rootDir, 'src/pages/Coach.tsx'), 'utf-8');
     expect(coachSource).not.toMatch(/(?<![:-])backdrop-blur-/);
@@ -935,6 +953,7 @@ describe('Coach static data, self-hosted WOFF2 fonts & repo asset hygiene', () =
     expect(modalShellSource).toContain('createPortal(modalNode, document.body)');
 
     const viteConfigSource = fs.readFileSync(path.join(rootDir, 'vite.config.ts'), 'utf-8');
+    expect(viteConfigSource).toContain('stripPlatformArtifactsPlugin');
     expect(viteConfigSource).toContain('allowedHosts: true');
     expect(viteConfigSource).toContain('manualChunks(id)');
     expect(viteConfigSource).toContain("return 'react-vendor'");
@@ -991,6 +1010,7 @@ describe('Coach static data, self-hosted WOFF2 fonts & repo asset hygiene', () =
       expect(dist404).not.toContain('rel="canonical"');
       expect(dist404).not.toContain('property="og:url"');
       expect(dist404).not.toContain('name="twitter:url"');
+      expect(dist404).not.toContain('application/ld+json');
       expect(dist404).toContain(
         `property="og:title" content="${ROUTES_SEO.home.fullTitle.replace(/&/g, '&amp;')}"`,
       );
