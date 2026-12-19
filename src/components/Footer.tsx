@@ -143,7 +143,7 @@ export const Footer = React.memo(function Footer() {
                     className="inline-flex items-center gap-1 min-h-[44px] rounded-md hover:text-zinc-950 dark:hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
                   >
                     <span>{item.label}</span>
-                    <ArrowUpRight className="w-3 h-3 opacity-60" aria-hidden="true" />
+                    <ArrowUpRight className="w-3 h-3 opacity-60" strokeWidth={2.5} aria-hidden="true" />
                   </a>
                 ))}
               </div>

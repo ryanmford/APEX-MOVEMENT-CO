@@ -128,6 +128,7 @@ export default function Coach() {
         <span className="min-[350px]:hidden truncate">{CONFIG.cohort.bannerShort}</span>
         <ArrowUpRight
           className="w-3.5 h-3.5 text-amber-400 shrink-0 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform"
+          strokeWidth={2.5}
           aria-hidden="true"
         />
       </a>
@@ -223,7 +224,7 @@ export default function Coach() {
                   Verify {ECOSYSTEM_STATS.apw.coaches.toLocaleString('en-US')} certified coaches on
                   the public APW Coach Ledger
                 </span>
-                <ArrowUpRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <ArrowUpRight className="w-3.5 h-3.5 shrink-0" strokeWidth={2.5} aria-hidden="true" />
               </a>
             </div>
           </div>
@@ -269,6 +270,7 @@ export default function Coach() {
                     </div>
                     <ArrowUpRight
                       className="w-3.5 h-3.5 text-zinc-400 dark:text-zinc-600 group-hover:text-zinc-950 dark:group-hover:text-white shrink-0 mt-0.5 transition-colors"
+                      strokeWidth={2.5}
                       aria-hidden="true"
                     />
                   </div>
@@ -497,7 +499,7 @@ export default function Coach() {
               className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#09090b] text-xs font-display font-bold uppercase tracking-wider text-zinc-950 dark:text-white hover:border-zinc-400 dark:hover:border-white/25 transition-colors whitespace-nowrap shrink-0 self-start md:self-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
             >
               <span>View 4-Track Cert Ledger</span>
-              <ArrowUpRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <ArrowUpRight className="w-3.5 h-3.5 shrink-0" strokeWidth={2.5} aria-hidden="true" />
             </a>
           </div>
 
@@ -721,7 +723,7 @@ export default function Coach() {
             className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 rounded-xl bg-amber-400 hover:bg-amber-300 text-zinc-950 font-display font-bold uppercase tracking-wider text-xs transition-colors active:scale-[0.98] whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
           >
             <span>{CONFIG.cohort.primaryCtaLabel}</span>
-            <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
+            <ArrowUpRight className="w-3.5 h-3.5" strokeWidth={2.5} aria-hidden="true" />
           </a>
         </div>
       </div>

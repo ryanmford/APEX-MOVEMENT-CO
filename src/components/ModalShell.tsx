@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, Link2, X } from 'lucide-react';
+import { Check, Share, X } from 'lucide-react';
 import { useModalBehavior } from '../hooks/useModalBehavior';
 import { useSwipeSheet } from '../hooks/useSwipeSheet';
 import { cn, shareOrCopyUrl } from '../lib/apex-utils';
@@ -112,6 +112,7 @@ export function ModalShell({
                   <>
                     <Check
                       className="w-4 h-4 text-emerald-600 dark:text-emerald-400"
+                      strokeWidth={2.5}
                       aria-hidden="true"
                     />
                     <span className="font-mono text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
@@ -119,7 +120,7 @@ export function ModalShell({
                     </span>
                   </>
                 ) : (
-                  <Link2 className="w-4 h-4" aria-hidden="true" />
+                  <Share className="w-4 h-4" strokeWidth={2.5} aria-hidden="true" />
                 )}
               </button>
             )}
@@ -137,7 +138,7 @@ export function ModalShell({
               aria-label={`Close ${title}`}
               className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-white/10 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
             >
-              <X className="w-5 h-5" aria-hidden="true" />
+              <X className="w-5 h-5" strokeWidth={2.5} aria-hidden="true" />
             </button>
           </div>
         </div>

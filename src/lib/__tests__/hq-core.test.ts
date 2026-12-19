@@ -38,6 +38,7 @@ import { StaticRouter } from 'react-router-dom';
 import { preloadCoachRoute, shouldPreloadCoachOnBoot } from '../route-preload';
 import { buildOverlayHistoryState } from '../../hooks/useModalBehavior';
 import { AppShell } from '../../App';
+import { stripDocumentJsonLd } from '../../components/SEO';
 import Coach from '../../pages/Coach';
 import {
   buildHqOgSvg,
@@ -372,6 +373,56 @@ describe('buildSisterAppUrl, UTM attribution, OS theme fallback & share helpers'
       preferNativeShare: true,
     });
     expect(aborted).toBeNull();
+
+    // syncFirst executes synchronous execCommand('copy') before async navigator.clipboard.writeText
+    const writeTextSyncTest = vi.fn().mockResolvedValue(undefined);
+    const execCommandMock = vi.fn().mockReturnValue(true);
+    const fakeTextarea = {
+      value: '',
+      style: {} as Record<string, string>,
+      setAttribute: vi.fn(),
+      focus: vi.fn(),
+      select: vi.fn(),
+      setSelectionRange: vi.fn(),
+    };
+    const appendChildMock = vi.fn();
+    const removeChildMock = vi.fn();
+    vi.stubGlobal('navigator', {
+      clipboard: { writeText: writeTextSyncTest },
+    });
+    vi.stubGlobal('document', {
+      body: { appendChild: appendChildMock, removeChild: removeChildMock },
+      createElement: vi.fn().mockReturnValue(fakeTextarea),
+      execCommand: execCommandMock,
+    });
+
+    const syncCopied = await shareOrCopyUrl({
+      title: 'Apex Movement',
+      url: 'https://apexmovement.co/?modal=inquiries',
+      preferNativeShare: false,
+      syncFirst: true,
+    });
+    expect(syncCopied).toBe('copied');
+    expect(execCommandMock).toHaveBeenCalledWith('copy');
+    expect(writeTextSyncTest).not.toHaveBeenCalled();
+    expect(appendChildMock).toHaveBeenCalledWith(fakeTextarea);
+    expect(removeChildMock).toHaveBeenCalledWith(fakeTextarea);
+  });
+
+  it('strips all application/ld+json script nodes on client 404 transitions via stripDocumentJsonLd', () => {
+    const removeA = vi.fn();
+    const removeB = vi.fn();
+    const fakeDoc = {
+      head: {
+        querySelectorAll: vi.fn().mockReturnValue([{ remove: removeA }, { remove: removeB }]),
+      },
+    } as unknown as Pick<Document, 'head'>;
+
+    const removedCount = stripDocumentJsonLd(fakeDoc);
+    expect(removedCount).toBe(2);
+    expect(removeA).toHaveBeenCalledTimes(1);
+    expect(removeB).toHaveBeenCalledTimes(1);
+    expect(stripDocumentJsonLd(undefined)).toBe(0);
   });
 
   it('validates modal query params, overlay history key stripping, Save-Data speculative preload gating, and sync dates cleanly', async () => {
@@ -490,7 +541,7 @@ describe('Ecosystem stats degradation guard & Skill Run fallback keys', () => {
 
 describe('ROUTES_SEO, redirect stubs, structured data & deterministic Safe-Zone OG cards', () => {
   it('defines versioned 1200x630 OG metadata per route, stripped 404 canonicalUrl, pure Coach ogTitle, and static redirect aliases', () => {
-    expect(OG_IMAGE_CACHE_BUST).toBe('v3');
+    expect(OG_IMAGE_CACHE_BUST).toBe('v4');
     expect(ROUTES_SEO.home.canonicalUrl).toBe(`${SITE_ORIGIN}/`);
     expect(ROUTES_SEO.coach.canonicalUrl).toBe(`${SITE_ORIGIN}/coach`);
     expect(ROUTES_SEO.notFound.canonicalUrl).toBeNull();
@@ -756,6 +807,15 @@ describe('CONFIG, Ecosystem parity & APW-009 terminology discipline', () => {
     expect(constitution).toContain('StatHintPopout');
     expect(constitution).toContain('boxSizing: "border-box"');
     expect(constitution).toContain('stripped `application/ld+json`');
+    expect(constitution).toContain('AlertCircle');
+    expect(constitution).toContain('strokeWidth');
+    expect(constitution).toContain('resolveRegionalWorldView');
+    expect(constitution).toContain('ALLOWED_OG_QUERY_KEYS');
+    expect(constitution).toContain('cleanupOutdatedCaches: true');
+    expect(constitution).toContain('continue-on-error: true');
+    expect(constitution).toContain('ACTIVE_SEASON_YEAR');
+    expect(constitution).toContain('DivisionSegmentedControl');
+    expect(constitution).toContain('America/Denver');
     expect(dataSource).toContain('Speed, Skill, and Free');
     expect(dataSource).toContain('Speed, Skill, Free, and Setting');
     expect(dataSource).toContain('Facility, Classes, & Private Events');
@@ -920,6 +980,22 @@ describe('Coach static data, self-hosted WOFF2 fonts & repo asset hygiene', () =
     );
     expect(rootLayoutSource).toContain('lastScrollY = window.scrollY;');
     expect(rootLayoutSource).toContain('if (pendingTrailing)');
+    expect(rootLayoutSource).toContain('MutationObserver');
+
+    const seoSource = fs.readFileSync(path.join(rootDir, 'src/components/SEO.tsx'), 'utf-8');
+    expect(seoSource).toContain('stripDocumentJsonLd(document)');
+
+    const errorBoundarySource = fs.readFileSync(
+      path.join(rootDir, 'src/components/ErrorBoundary.tsx'),
+      'utf-8',
+    );
+    expect(errorBoundarySource).toContain('AlertCircle');
+    expect(errorBoundarySource).not.toContain('AlertTriangle');
+    expect(errorBoundarySource).toContain('strokeWidth={1.75}');
+    expect(errorBoundarySource).toContain('fullScreen');
+
+    const appSource = fs.readFileSync(path.join(rootDir, 'src/App.tsx'), 'utf-8');
+    expect(appSource).toContain('<ErrorBoundary fullScreen>');
 
     const navSource = fs.readFileSync(path.join(rootDir, 'src/components/Navigation.tsx'), 'utf-8');
     expect(navSource).not.toMatch(/(?<![:-])backdrop-blur-/);
@@ -951,6 +1027,24 @@ describe('Coach static data, self-hosted WOFF2 fonts & repo asset hygiene', () =
     expect(modalShellSource).toContain('preventDismiss');
     expect(modalShellSource).toContain('onPreventedDismiss');
     expect(modalShellSource).toContain('createPortal(modalNode, document.body)');
+    expect(modalShellSource).toContain('Share');
+    expect(modalShellSource).not.toContain('Link2');
+    expect(modalShellSource).toContain('strokeWidth={2.5}');
+
+    // Ensure retired Lucide icons (ExternalLink, Share2, ShieldAlert, Sparkles) never creep back into src/
+    const walkTsx = (dir: string): string[] =>
+      fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) return entry.name === '__tests__' ? [] : walkTsx(full);
+        return /\.(ts|tsx)$/.test(entry.name) ? [full] : [];
+      });
+    for (const file of walkTsx(path.join(rootDir, 'src'))) {
+      const content = fs.readFileSync(file, 'utf-8');
+      const lucideImport = content.match(/import\s*\{([^}]+)\}\s*from\s*['"]lucide-react['"]/);
+      if (lucideImport) {
+        expect(lucideImport[1]).not.toMatch(/\b(ExternalLink|Share2|ShieldAlert|Sparkles)\b/);
+      }
+    }
 
     const viteConfigSource = fs.readFileSync(path.join(rootDir, 'vite.config.ts'), 'utf-8');
     expect(viteConfigSource).toContain('stripPlatformArtifactsPlugin');

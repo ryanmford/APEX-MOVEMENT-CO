@@ -1,6 +1,7 @@
 import React, { Suspense, lazy } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AppProvider } from './contexts/AppContext';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import RootLayout from './layouts/RootLayout';
 import Home from './pages/Home';
 import { STATIC_REDIRECT_ROUTES } from './lib/apex-utils';
@@ -40,38 +41,40 @@ function RedirectAlias({ to }: { to: string }) {
 
 export function AppShell({ coachElement }: { coachElement?: React.ReactNode }) {
   return (
-    <AppProvider>
-      <Routes>
-        <Route path="/" element={<RootLayout />}>
-          <Route index element={<Home />} />
-          {STATIC_REDIRECT_ROUTES.map((alias) => (
+    <ErrorBoundary fullScreen>
+      <AppProvider>
+        <Routes>
+          <Route path="/" element={<RootLayout />}>
+            <Route index element={<Home />} />
+            {STATIC_REDIRECT_ROUTES.map((alias) => (
+              <Route
+                key={alias.fromPath}
+                path={alias.fromPath}
+                element={<RedirectAlias to={alias.to} />}
+              />
+            ))}
             <Route
-              key={alias.fromPath}
-              path={alias.fromPath}
-              element={<RedirectAlias to={alias.to} />}
+              path="coach"
+              element={
+                coachElement ?? (
+                  <Suspense fallback={<RouteLoadingFallback />}>
+                    <LazyCoach />
+                  </Suspense>
+                )
+              }
             />
-          ))}
-          <Route
-            path="coach"
-            element={
-              coachElement ?? (
+            <Route
+              path="*"
+              element={
                 <Suspense fallback={<RouteLoadingFallback />}>
-                  <LazyCoach />
+                  <NotFound />
                 </Suspense>
-              )
-            }
-          />
-          <Route
-            path="*"
-            element={
-              <Suspense fallback={<RouteLoadingFallback />}>
-                <NotFound />
-              </Suspense>
-            }
-          />
-        </Route>
-      </Routes>
-    </AppProvider>
+              }
+            />
+          </Route>
+        </Routes>
+      </AppProvider>
+    </ErrorBoundary>
   );
 }
 

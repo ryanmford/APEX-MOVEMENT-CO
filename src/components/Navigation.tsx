@@ -397,6 +397,7 @@ export const Navigation = React.memo(function Navigation({
                         </div>
                         <Check
                           className="w-4 h-4 text-zinc-900 dark:text-white shrink-0"
+                          strokeWidth={2.5}
                           aria-hidden="true"
                         />
                       </button>
@@ -424,6 +425,7 @@ export const Navigation = React.memo(function Navigation({
                       </div>
                       <ArrowUpRight
                         className="w-3.5 h-3.5 text-zinc-400 shrink-0"
+                        strokeWidth={2.5}
                         aria-hidden="true"
                       />
                     </a>
@@ -647,7 +649,7 @@ export const Navigation = React.memo(function Navigation({
                           {app.name}
                         </span>
                       </div>
-                      <Check className="w-4 h-4 shrink-0" aria-hidden="true" />
+                      <Check className="w-4 h-4 shrink-0" strokeWidth={2.5} aria-hidden="true" />
                     </button>
                   );
                 }
@@ -670,7 +672,11 @@ export const Navigation = React.memo(function Navigation({
                         {app.name}
                       </span>
                     </div>
-                    <ArrowUpRight className="w-3.5 h-3.5 opacity-50 shrink-0" aria-hidden="true" />
+                    <ArrowUpRight
+                      className="w-3.5 h-3.5 opacity-50 shrink-0"
+                      strokeWidth={2.5}
+                      aria-hidden="true"
+                    />
                   </a>
                 );
               })}

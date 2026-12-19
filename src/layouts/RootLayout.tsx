@@ -25,6 +25,8 @@ export default function RootLayout() {
     const { pathname, hash } = location;
     let rafId: number | null = null;
     let timerId: number | null = null;
+    let hashObserver: MutationObserver | null = null;
+    let hashTimeoutId: number | null = null;
 
     if (hash) {
       const targetId = hash.replace(/^#/, '');
@@ -33,6 +35,28 @@ export default function RootLayout() {
         scrollIntoViewSafe(el);
         prevPathnameRef.current = pathname;
         return;
+      }
+      if (targetId && typeof MutationObserver !== 'undefined') {
+        const container = document.getElementById('main-content') ?? document.body;
+        const stopObserving = () => {
+          hashObserver?.disconnect();
+          hashObserver = null;
+          if (hashTimeoutId !== null) {
+            window.clearTimeout(hashTimeoutId);
+            hashTimeoutId = null;
+          }
+        };
+        hashObserver = new MutationObserver(() => {
+          const deferredEl = document.getElementById(targetId);
+          if (deferredEl) {
+            scrollIntoViewSafe(deferredEl);
+            stopObserving();
+          }
+        });
+        hashObserver.observe(container, { childList: true, subtree: true });
+        hashTimeoutId = window.setTimeout(stopObserving, 3000);
+        prevPathnameRef.current = pathname;
+        return stopObserving;
       }
     }
 
@@ -71,6 +95,8 @@ export default function RootLayout() {
     return () => {
       if (rafId !== null) window.cancelAnimationFrame(rafId);
       if (timerId !== null) window.clearTimeout(timerId);
+      hashObserver?.disconnect();
+      if (hashTimeoutId !== null) window.clearTimeout(hashTimeoutId);
     };
   }, [location, navType]);
 

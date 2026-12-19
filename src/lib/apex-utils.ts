@@ -11,7 +11,7 @@ export type ThemeMode = 'light' | 'dark';
 export const THEME_STORAGE_KEY = 'apex_hq_theme_v1';
 export const UTM_STORAGE_KEY = 'apex_hq_utm_v1';
 export const SITE_ORIGIN = 'https://apexmovement.co';
-export const OG_IMAGE_CACHE_BUST = 'v3';
+export const OG_IMAGE_CACHE_BUST = 'v4';
 export const DEFAULT_OG_IMAGE = `${SITE_ORIGIN}/og-home.png?v=${OG_IMAGE_CACHE_BUST}`;
 export const COACH_OG_IMAGE = `${SITE_ORIGIN}/og-coach.png?v=${OG_IMAGE_CACHE_BUST}`;
 
@@ -499,19 +499,39 @@ export function buildTrackedUrl(
   }
 }
 
+function copyViaExecCommandSync(text: string): boolean {
+  if (typeof document === 'undefined' || !document.body) return false;
+  try {
+    const textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.setAttribute('readonly', '');
+    textarea.style.position = 'fixed';
+    textarea.style.opacity = '0';
+    document.body.appendChild(textarea);
+    textarea.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(textarea);
+    return Boolean(ok);
+  } catch {
+    return false;
+  }
+}
+
 export async function shareOrCopyUrl(options: {
   title: string;
   url: string;
   preferNativeShare?: boolean;
+  syncFirst?: boolean;
 }): Promise<'shared' | 'copied' | null> {
-  const { title, url } = options;
+  const { title, url, syncFirst = false } = options;
   if (!url) return null;
 
   const useNative =
-    options.preferNativeShare ??
-    (typeof window !== 'undefined' &&
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(pointer: coarse)').matches);
+    !syncFirst &&
+    (options.preferNativeShare ??
+      (typeof window !== 'undefined' &&
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(pointer: coarse)').matches));
 
   if (useNative && typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
     try {
@@ -525,6 +545,10 @@ export async function shareOrCopyUrl(options: {
     }
   }
 
+  if (syncFirst && copyViaExecCommandSync(url)) {
+    return 'copied';
+  }
+
   try {
     if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
       await navigator.clipboard.writeText(url);
@@ -534,21 +558,8 @@ export async function shareOrCopyUrl(options: {
     // Fall through to legacy textarea copy fallback
   }
 
-  if (typeof document !== 'undefined') {
-    try {
-      const textarea = document.createElement('textarea');
-      textarea.value = url;
-      textarea.setAttribute('readonly', '');
-      textarea.style.position = 'fixed';
-      textarea.style.opacity = '0';
-      document.body.appendChild(textarea);
-      textarea.select();
-      const ok = document.execCommand('copy');
-      document.body.removeChild(textarea);
-      if (ok) return 'copied';
-    } catch {
-      // Ignore clipboard permission errors
-    }
+  if (!syncFirst && copyViaExecCommandSync(url)) {
+    return 'copied';
   }
 
   return null;

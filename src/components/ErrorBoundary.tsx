@@ -1,9 +1,11 @@
 import React from 'react';
-import { AlertTriangle, Home, RotateCcw } from 'lucide-react';
+import { AlertCircle, Home, RotateCcw } from 'lucide-react';
+import { cn } from '../lib/apex-utils';
 
 interface ErrorBoundaryProps {
   children: React.ReactNode;
   resetKey?: string;
+  fullScreen?: boolean;
 }
 
 interface ErrorBoundaryState {
@@ -36,11 +38,19 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
   render() {
     if (this.state.hasError) {
       const isChunkError = this.isChunkLoadError();
+      const useReload = isChunkError || Boolean(this.props.fullScreen);
       return (
-        <div className="min-h-[60vh] flex flex-col items-center justify-center text-center py-20 px-6">
+        <div
+          className={cn(
+            'flex flex-col items-center justify-center text-center py-20 px-6',
+            this.props.fullScreen
+              ? 'min-h-[100dvh] bg-[#fafafa] dark:bg-[#030303] text-zinc-950 dark:text-white font-sans antialiased'
+              : 'min-h-[60vh]',
+          )}
+        >
           <div className="w-full max-w-sm p-8 rounded-2xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#09090b] flex flex-col items-center">
             <div className="w-12 h-12 rounded-xl bg-red-500/10 border border-red-500/20 text-red-600 dark:text-red-400 flex items-center justify-center mb-4">
-              <AlertTriangle className="w-5 h-5" aria-hidden="true" />
+              <AlertCircle className="w-6 h-6" strokeWidth={1.75} aria-hidden="true" />
             </div>
             <h2 className="font-display text-xl font-bold text-zinc-950 dark:text-white">
               {isChunkError ? 'Connection interrupted' : 'View failed to render'}
@@ -52,7 +62,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
               <button
                 type="button"
                 onClick={() => {
-                  if (isChunkError && typeof window !== 'undefined') {
+                  if (useReload && typeof window !== 'undefined') {
                     window.location.reload();
                   } else {
                     this.setState({ hasError: false, message: '' });
@@ -60,8 +70,8 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
                 }}
                 className="inline-flex items-center gap-2 min-h-[44px] px-5 py-2.5 rounded-xl text-xs font-display font-bold uppercase tracking-wider bg-zinc-950 text-white dark:bg-white dark:text-zinc-950 hover:opacity-90 transition-opacity cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
               >
-                <RotateCcw className="w-4 h-4" aria-hidden="true" />
-                <span>{isChunkError ? 'Reload' : 'Retry'}</span>
+                <RotateCcw className="w-4 h-4" strokeWidth={2} aria-hidden="true" />
+                <span>{useReload ? 'Reload' : 'Retry'}</span>
               </button>
               <button
                 type="button"
@@ -73,7 +83,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
                 }}
                 className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2.5 rounded-xl border border-zinc-300 dark:border-white/15 text-xs font-display font-bold uppercase tracking-wider text-zinc-900 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-white/[0.06] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
               >
-                <Home className="w-4 h-4" aria-hidden="true" />
+                <Home className="w-4 h-4" strokeWidth={2} aria-hidden="true" />
                 <span>Return Home</span>
               </button>
             </div>

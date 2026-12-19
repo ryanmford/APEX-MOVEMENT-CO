@@ -89,7 +89,7 @@ function EcosystemAppCard({
             className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[40px] px-3.5 rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-white/[0.04] group-hover:bg-zinc-950 group-hover:text-white group-hover:border-zinc-950 dark:group-hover:bg-white dark:group-hover:text-zinc-950 dark:group-hover:border-white font-display text-xs font-bold uppercase tracking-wider text-zinc-950 dark:text-white transition-colors whitespace-nowrap shrink-0"
           >
             <span>{project.ctaLabel}</span>
-            <ArrowUpRight className="w-3.5 h-3.5 shrink-0" />
+            <ArrowUpRight className="w-3.5 h-3.5 shrink-0" strokeWidth={2.5} />
           </span>
         </div>
 
@@ -135,7 +135,7 @@ function EcosystemAppCard({
                 className="inline-flex items-center gap-1 min-h-[44px] px-3 rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-zinc-50/90 dark:bg-white/[0.03] text-xs font-medium text-zinc-700 dark:text-zinc-200 hover:border-zinc-400 dark:hover:border-white/25 hover:text-zinc-950 dark:hover:text-white transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
               >
                 <span>{deep.label}</span>
-                <ArrowUpRight className="w-3 h-3 opacity-60 shrink-0" aria-hidden="true" />
+                <ArrowUpRight className="w-3 h-3 opacity-60 shrink-0" strokeWidth={2.5} aria-hidden="true" />
               </a>
             ))}
           </div>
@@ -874,7 +874,7 @@ export default function Home() {
                     />
                     <span className="sm:hidden">APW</span>
                     <span className="hidden sm:inline">Apex Parkour World</span>
-                    <ArrowUpRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 opacity-60 shrink-0" aria-hidden="true" />
+                    <ArrowUpRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 opacity-60 shrink-0" strokeWidth={2.5} aria-hidden="true" />
                   </a>
                   <span aria-hidden="true" className="hidden sm:inline text-zinc-300 dark:text-zinc-700">
                     ·
@@ -888,7 +888,7 @@ export default function Home() {
                     <span className="w-2 sm:w-2.5 h-[2px] bg-[#f4792f] shrink-0" aria-hidden="true" />
                     <span className="sm:hidden">Speed</span>
                     <span className="hidden sm:inline">Apex Speed Run</span>
-                    <ArrowUpRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 opacity-60 shrink-0" aria-hidden="true" />
+                    <ArrowUpRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 opacity-60 shrink-0" strokeWidth={2.5} aria-hidden="true" />
                   </a>
                   <span aria-hidden="true" className="hidden sm:inline text-zinc-300 dark:text-zinc-700">
                     ·
@@ -902,7 +902,7 @@ export default function Home() {
                     <span className="w-2 sm:w-2.5 h-[2px] bg-[#3b82f6] shrink-0" aria-hidden="true" />
                     <span className="sm:hidden">Skill</span>
                     <span className="hidden sm:inline">Apex Skill Run</span>
-                    <ArrowUpRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 opacity-60 shrink-0" aria-hidden="true" />
+                    <ArrowUpRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 opacity-60 shrink-0" strokeWidth={2.5} aria-hidden="true" />
                   </a>
                 </div>
               </div>
@@ -1075,11 +1075,13 @@ export default function Home() {
                             {sub.internal ? (
                               <ArrowRight
                                 className="w-3.5 h-3.5 text-zinc-400 group-hover/sub:text-zinc-950 dark:group-hover/sub:text-white transition-colors shrink-0"
+                                strokeWidth={2.5}
                                 aria-hidden="true"
                               />
                             ) : (
                               <ArrowUpRight
                                 className="w-3.5 h-3.5 text-zinc-400 group-hover/sub:text-zinc-950 dark:group-hover/sub:text-white transition-colors shrink-0"
+                                strokeWidth={2.5}
                                 aria-hidden="true"
                               />
                             )}
@@ -1149,11 +1151,13 @@ export default function Home() {
                     {item.internal ? (
                       <ArrowRight
                         className="w-3.5 h-3.5 text-zinc-400 group-hover:text-zinc-950 dark:group-hover:text-white transition-colors shrink-0"
+                        strokeWidth={2.5}
                         aria-hidden="true"
                       />
                     ) : (
                       <ArrowUpRight
                         className="w-3.5 h-3.5 text-zinc-400 group-hover:text-zinc-950 dark:group-hover:text-white transition-colors shrink-0"
+                        strokeWidth={2.5}
                         aria-hidden="true"
                       />
                     )}

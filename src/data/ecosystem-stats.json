@@ -1,13 +1,13 @@
 {
-  "syncedAt": "2026-12-17T22:44:20.533Z",
+  "syncedAt": "2026-12-19T06:10:13.812Z",
   "apw": {
-    "players": 300,
+    "players": 297,
     "coaches": 13,
-    "setters": 165,
-    "spots": 408,
-    "clips": 1650,
-    "countries": 24,
-    "cities": 136
+    "setters": 164,
+    "spots": 413,
+    "clips": 1663,
+    "countries": 25,
+    "cities": 135
   },
   "speed": {
     "players": 294,
@@ -18,9 +18,9 @@
   },
   "skill": {
     "players": 24,
-    "challenges": 147,
-    "sends": 162,
-    "countries": 8,
-    "cities": 40
+    "challenges": 161,
+    "sends": 178,
+    "countries": 10,
+    "cities": 44
   }
 }

@@ -33,6 +33,15 @@ function removeHeadTag(selector: string): void {
   document.head.querySelector(selector)?.remove();
 }
 
+export function stripDocumentJsonLd(doc: Pick<Document, 'head'> | undefined = typeof document !== 'undefined' ? document : undefined): number {
+  if (!doc?.head) return 0;
+  const nodes = Array.from(doc.head.querySelectorAll('script[type="application/ld+json"]'));
+  for (const node of nodes) {
+    node.remove();
+  }
+  return nodes.length;
+}
+
 /**
  * Zero-dependency in-place head synchronizer for client-side route transitions.
  * Updates existing prerendered tags in place without duplicating meta/JSON-LD nodes.
@@ -90,7 +99,12 @@ export function SEO({
     } else if (existingRobots) {
       existingRobots.remove();
     }
+
+    if (route === 'notFound' || (robots && /\bnoindex\b/i.test(robots))) {
+      stripDocumentJsonLd(document);
+    }
   }, [
+    route,
     resolvedTitle,
     resolvedDescription,
     resolvedOgTitle,

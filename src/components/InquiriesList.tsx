@@ -44,11 +44,13 @@ export function InquiriesList() {
                 {isMailto ? (
                   <Mail
                     className="w-3.5 h-3.5 text-zinc-400 group-hover:text-zinc-950 dark:group-hover:text-white transition-colors"
+                    strokeWidth={2.5}
                     aria-hidden="true"
                   />
                 ) : (
                   <ArrowUpRight
                     className="w-3.5 h-3.5 text-zinc-400 group-hover:text-zinc-950 dark:group-hover:text-white transition-colors"
+                    strokeWidth={2.5}
                     aria-hidden="true"
                   />
                 )}
