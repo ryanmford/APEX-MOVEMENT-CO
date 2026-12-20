@@ -10,7 +10,7 @@ export default function NotFound() {
   const { trackUrl } = useAppContext();
 
   return (
-    <section className="min-h-[70dvh] flex items-center justify-center px-4 sm:px-6 pt-[calc(7rem+var(--safe-top))] pb-20">
+    <section className="min-h-[70dvh] flex items-center justify-center px-4 sm:px-6 pt-16 pb-20">
       <SEO route="notFound" />
       <div className="max-w-lg w-full text-center space-y-6">
         <p className="font-mono text-xs uppercase tracking-[0.18em] text-zinc-500 dark:text-zinc-400">

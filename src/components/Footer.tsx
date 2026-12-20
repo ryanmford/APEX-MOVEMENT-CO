@@ -2,11 +2,12 @@ import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ArrowUpRight } from 'lucide-react';
 import { useAppContext } from '../contexts/AppContext';
-import { CONFIG } from '../data';
-import { SITE_ORIGIN } from '../lib/apex-utils';
+import { CONFIG, COPYRIGHT_YEAR } from '../data';
+import { SITE_ORIGIN } from '../lib/urls';
 import { preloadCoachRoute } from '../lib/route-preload';
 import { ModalShell } from './ModalShell';
 import { InquiriesList } from './InquiriesList';
+import { SocialIcon } from './BrandIcons';
 import type { GlobalModalType } from '../types';
 
 const MODAL_CONTENT: Record<GlobalModalType, { title: string; body: React.ReactNode }> = {
@@ -208,7 +209,7 @@ export const Footer = React.memo(function Footer() {
 
           <div className="pt-6 border-t border-zinc-200/80 dark:border-white/[0.06] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs">
             <span className="font-mono tabular-nums text-zinc-500 dark:text-zinc-400">
-              © {new Date().getFullYear()} APEX MOVEMENT CO
+              {`© ${COPYRIGHT_YEAR} APEX MOVEMENT CO`}
             </span>
             <div className="flex items-center gap-1">
               {CONFIG.socials.map((s) => (
@@ -220,7 +221,7 @@ export const Footer = React.memo(function Footer() {
                   aria-label={`Apex Movement on ${s.label}`}
                   className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-200/60 dark:hover:bg-white/[0.06] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
                 >
-                  {s.icon}
+                  <SocialIcon platform={s.key} />
                 </a>
               ))}
             </div>

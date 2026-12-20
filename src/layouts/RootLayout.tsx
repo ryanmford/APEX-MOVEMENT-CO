@@ -13,7 +13,7 @@ export default function RootLayout() {
   const currentOutlet = useOutlet();
   const prevPathnameRef = useRef<string | null>(null);
 
-  const routeKey = `${location.pathname}${location.hash}`;
+  const routeKey = `${location.pathname}${location.search}${location.hash}`;
   const [menuRouteKey, setMenuRouteKey] = useState<string | null>(null);
   const isMenuOpen = menuRouteKey === routeKey;
   const setIsMenuOpen = useCallback(
@@ -27,6 +27,7 @@ export default function RootLayout() {
     let timerId: number | null = null;
     let hashObserver: MutationObserver | null = null;
     let hashTimeoutId: number | null = null;
+    let removeCancelListeners: (() => void) | null = null;
 
     if (hash) {
       const targetId = hash.replace(/^#/, '');
@@ -60,7 +61,7 @@ export default function RootLayout() {
       }
     }
 
-    // Query-only transitions (such as opening/closing `?modal=inquiries` via `navigate(-1)`)
+    // Query-only transitions (such as opening/closing `?modal=inquiries`)
     // stay on the exact same pathname and must never snap or restore scroll.
     if (prevPathnameRef.current === pathname) {
       return;
@@ -76,11 +77,45 @@ export default function RootLayout() {
       if (savedScroll !== null) {
         const targetY = Number.parseInt(savedScroll, 10);
         if (Number.isFinite(targetY)) {
-          const restore = () => window.scrollTo({ top: targetY, left: 0, behavior: 'auto' });
+          let cancelled = false;
+          const cancelRestore = () => {
+            cancelled = true;
+            if (rafId !== null) {
+              window.cancelAnimationFrame(rafId);
+              rafId = null;
+            }
+            if (timerId !== null) {
+              window.clearTimeout(timerId);
+              timerId = null;
+            }
+            removeCancelListeners?.();
+            removeCancelListeners = null;
+          };
+
+          const detach = () => {
+            window.removeEventListener('wheel', cancelRestore);
+            window.removeEventListener('touchstart', cancelRestore);
+            window.removeEventListener('keydown', cancelRestore);
+          };
+          removeCancelListeners = detach;
+
+          window.addEventListener('wheel', cancelRestore, { passive: true, once: true });
+          window.addEventListener('touchstart', cancelRestore, { passive: true, once: true });
+          window.addEventListener('keydown', cancelRestore, { passive: true, once: true });
+
+          const restore = () => {
+            if (!cancelled) {
+              window.scrollTo({ top: targetY, left: 0, behavior: 'auto' });
+            }
+          };
           restore();
           rafId = window.requestAnimationFrame(() => {
             restore();
-            timerId = window.setTimeout(restore, 100);
+            timerId = window.setTimeout(() => {
+              restore();
+              detach();
+              removeCancelListeners = null;
+            }, 100);
           });
         }
       }
@@ -97,6 +132,7 @@ export default function RootLayout() {
       if (timerId !== null) window.clearTimeout(timerId);
       hashObserver?.disconnect();
       if (hashTimeoutId !== null) window.clearTimeout(hashTimeoutId);
+      removeCancelListeners?.();
     };
   }, [location, navType]);
 
@@ -158,7 +194,10 @@ export default function RootLayout() {
 
       <Navigation isMenuOpen={isMenuOpen} setIsMenuOpen={setIsMenuOpen} />
 
-      <main id="main-content" className="relative z-10 flex-1">
+      <main
+        id="main-content"
+        className="relative z-10 flex-1 pt-[calc(var(--hq-header-h)+var(--safe-top))]"
+      >
         <ErrorBoundary resetKey={location.pathname}>{currentOutlet}</ErrorBoundary>
       </main>
 

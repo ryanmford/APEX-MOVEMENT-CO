@@ -11,7 +11,7 @@ import {
   ChevronDown,
 } from 'lucide-react';
 import { SEO } from '../components/SEO';
-import { CONFIG, ECOSYSTEM_STATS } from '../data';
+import { CONFIG } from '../data';
 import {
   COACH_ALUMNI,
   COACH_OUTCOME_TRACKS,
@@ -64,11 +64,11 @@ export default function Coach() {
     if (!heroEl || !finalEl) return;
 
     let heroVisible = true;
-    let finalVisible = false;
     let hasPassedHero = false;
+    let hasReachedFinal = false;
 
     const updateVisibility = () => {
-      setShowMobileStickyCta(hasPassedHero && !heroVisible && !finalVisible);
+      setShowMobileStickyCta(hasPassedHero && !heroVisible && !hasReachedFinal);
     };
 
     const observer = new IntersectionObserver(
@@ -82,7 +82,7 @@ export default function Coach() {
               hasPassedHero = false;
             }
           } else if (entry.target === finalEl) {
-            finalVisible = entry.isIntersecting;
+            hasReachedFinal = entry.isIntersecting || entry.boundingClientRect.top < 0;
           }
         }
         updateVisibility();
@@ -105,36 +105,11 @@ export default function Coach() {
   });
 
   return (
-    <div className="w-full bg-[#fafafa] dark:bg-[#030303] text-zinc-950 dark:text-white transition-colors duration-200 pt-[calc(3.5rem+var(--safe-top))] sm:pt-[calc(4rem+var(--safe-top))]">
-      <SEO route="coach" />
-
-      {/* Single-Source Cohort Status Bar — Architectural Obsidian Strip (60-30-10 Accent Discipline) */}
-      <a
-        id="coach-cohort-banner"
-        href={trackUrl(CONFIG.calendlyLink, {
-          placement: 'coach_banner',
-          campaign: 'coach_mentorship',
-        })}
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label={CONFIG.cohort.bannerAria}
-        className="group w-full min-h-[44px] flex items-center justify-center gap-2 px-4 py-1.5 text-center font-mono text-[11px] sm:text-xs font-semibold uppercase tracking-wider bg-zinc-950 dark:bg-[#09090b] hover:bg-zinc-900 dark:hover:bg-white/[0.04] border-b border-zinc-800 dark:border-white/[0.08] transition-colors text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-amber-400"
-      >
-        <span className="w-3 h-[2px] bg-amber-400 shrink-0" aria-hidden="true" />
-        <span className="hidden min-[480px]:inline truncate">{CONFIG.cohort.bannerFull}</span>
-        <span className="hidden min-[350px]:inline min-[480px]:hidden truncate">
-          {CONFIG.cohort.bannerMedium}
-        </span>
-        <span className="min-[350px]:hidden truncate">{CONFIG.cohort.bannerShort}</span>
-        <ArrowUpRight
-          className="w-3.5 h-3.5 text-amber-400 shrink-0 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform"
-          strokeWidth={2.5}
-          aria-hidden="true"
-        />
-      </a>
+    <div className="w-full bg-[#fafafa] dark:bg-[#030303] text-zinc-950 dark:text-white transition-colors duration-200">
+      <SEO route="coach" faqs={COACH_FAQS} />
 
       {/* Hero Section — Shared Architectural Grid + State-Aware Cohort CTA */}
-      <section className="relative overflow-hidden pt-14 pb-20 sm:pt-20 sm:pb-28 px-4 sm:px-6 border-b border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#050507]">
+      <section className="relative overflow-hidden pt-12 pb-20 sm:pt-18 sm:pb-24 px-4 sm:px-6 border-b border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#050507]">
         <div
           aria-hidden="true"
           className="hq-arch-grid pointer-events-none absolute inset-0 opacity-[0.45] dark:opacity-[0.22]"
@@ -203,7 +178,7 @@ export default function Coach() {
       {/* Alumni Directory (Outcome Practice Tracks + Expandable Full Roster) */}
       <section
         id="alumni"
-        className="py-16 sm:py-24 px-4 sm:px-6 border-b border-zinc-200 dark:border-white/[0.08] bg-zinc-50/70 dark:bg-white/[0.015] scroll-mt-[calc(5rem+var(--safe-top))]"
+        className="py-16 sm:py-24 px-4 sm:px-6 border-b border-zinc-200 dark:border-white/[0.08] bg-zinc-50/70 dark:bg-white/[0.015] scroll-mt-[calc(var(--hq-header-h)+var(--safe-top)+1rem)]"
       >
         <div className="max-w-6xl mx-auto">
           <div className="max-w-2xl mx-auto text-center mb-10 space-y-3">
@@ -211,19 +186,16 @@ export default function Coach() {
               Alumni Track Record
             </p>
             <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight">
-              350+ coaches, gym owners, and educators trained since 2011
+              350+ coaches, gym owners, &amp; educators trained since 2011
             </h2>
             <div>
               <a
                 href={apwCoachesLedgerUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 min-h-[44px] rounded-md text-xs sm:text-sm font-medium text-amber-700 dark:text-amber-400 hover:underline tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+                className="inline-flex items-center gap-1.5 min-h-[44px] rounded-md text-xs sm:text-sm font-medium text-amber-700 dark:text-amber-400 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
               >
-                <span>
-                  Verify {ECOSYSTEM_STATS.apw.coaches.toLocaleString('en-US')} certified coaches on
-                  the public APW Coach Ledger
-                </span>
+                <span>Browse verified coaches on the public APW Coach Ledger</span>
                 <ArrowUpRight className="w-3.5 h-3.5 shrink-0" strokeWidth={2.5} aria-hidden="true" />
               </a>
             </div>
@@ -369,7 +341,7 @@ export default function Coach() {
                 referrerPolicy="no-referrer"
                 loading="lazy"
                 decoding="async"
-                className="w-full h-full object-cover"
+                className="w-full h-full object-cover object-top"
               />
             </div>
             <div className="mt-4 flex items-baseline justify-between gap-4">
@@ -585,7 +557,7 @@ export default function Coach() {
       {/* FAQs */}
       <section
         id="faq"
-        className="py-20 sm:py-28 px-4 sm:px-6 border-b border-zinc-200 dark:border-white/[0.08] scroll-mt-[calc(5rem+var(--safe-top))]"
+        className="py-20 sm:py-28 px-4 sm:px-6 border-b border-zinc-200 dark:border-white/[0.08] scroll-mt-[calc(var(--hq-header-h)+var(--safe-top)+1rem)]"
       >
         <div className="max-w-3xl mx-auto">
           <div className="mb-12">

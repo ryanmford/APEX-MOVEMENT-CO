@@ -8,19 +8,14 @@ import { AppShell } from '../src/App';
 import Coach from '../src/pages/Coach';
 import {
   ROUTES_SEO,
-  SITE_ORIGIN,
-  CANONICAL_SAME_AS,
   STATIC_REDIRECT_ROUTES,
-  buildOrganizationJsonLd,
-  buildWebSiteJsonLd,
-  buildEcosystemItemListJsonLd,
-  buildCourseJsonLd,
-  buildFaqPageJsonLd,
+  buildRouteJsonLd,
   type RouteSeoMeta,
   type StaticRedirectAlias,
-} from '../src/lib/apex-utils';
+} from '../src/lib/seo';
+import { SITE_ORIGIN } from '../src/lib/urls';
 import { renderHqOgPng } from '../src/lib/hq-og';
-import { COACH_FAQS } from '../src/data/coach';
+import { COACH_FAQS, COACH_LASTMOD } from '../src/data/coach';
 import { CONFIG, ECOSYSTEM_STATS } from '../src/data';
 
 const DIST_DIR = path.resolve(process.cwd(), 'dist');
@@ -67,7 +62,7 @@ function buildCspMetaTag(html: string): string {
     `script-src ${scriptSrc}`,
     "style-src 'self' 'unsafe-inline'",
     "font-src 'self' data:",
-    "img-src 'self' data: https://assets.skool.com",
+    "img-src 'self' data:",
     "media-src 'self'",
     "connect-src 'self'",
     "object-src 'none'",
@@ -253,13 +248,14 @@ function buildRedirectStubHtml(alias: StaticRedirectAlias): string {
 `;
 }
 
-function buildSitemapXml(routes: RouteSeoMeta[]): string {
-  const lastmod = new Date().toISOString().slice(0, 10);
+function buildSitemapXml(routes: Array<{ meta: RouteSeoMeta; lastmod: string }>): string {
   const urls = routes
-    .filter((r): r is RouteSeoMeta & { canonicalUrl: string } => Boolean(r.canonicalUrl))
+    .filter((entry): entry is { meta: RouteSeoMeta & { canonicalUrl: string }; lastmod: string } =>
+      Boolean(entry.meta.canonicalUrl),
+    )
     .map(
-      (r) =>
-        `  <url>\n    <loc>${escapeHtml(withResolvedOrigin(r.canonicalUrl))}</loc>\n    <lastmod>${lastmod}</lastmod>\n  </url>`,
+      ({ meta, lastmod }) =>
+        `  <url>\n    <loc>${escapeHtml(withResolvedOrigin(meta.canonicalUrl))}</loc>\n    <lastmod>${escapeHtml(lastmod)}</lastmod>\n  </url>`,
     )
     .join('\n');
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
@@ -276,8 +272,6 @@ async function run() {
   const homeBodyHtml = renderRouteBodyHtml('/');
   const coachBodyHtml = renderRouteBodyHtml('/coach');
 
-  const orgSchema = buildOrganizationJsonLd(CANONICAL_SAME_AS, RESOLVED_ORIGIN);
-
   // Render crisp 1200x630 OpenGraph PNG cards for Home and Coach
   const homeOgPng = renderHqOgPng('home', ECOSYSTEM_STATS, CONFIG.cohort.activeCohortLabel);
   const coachOgPng = renderHqOgPng('coach', ECOSYSTEM_STATS, CONFIG.cohort.activeCohortLabel);
@@ -286,11 +280,7 @@ async function run() {
   const homeHtml = injectRouteMeta(
     baseHtml,
     ROUTES_SEO.home,
-    [
-      orgSchema,
-      buildWebSiteJsonLd(RESOLVED_ORIGIN),
-      buildEcosystemItemListJsonLd(RESOLVED_ORIGIN),
-    ],
+    buildRouteJsonLd('home', { origin: RESOLVED_ORIGIN }),
     [
       '<link rel="preload" as="image" href="/media/apex-hero-1.webp" type="image/webp" fetchpriority="high" />',
     ],
@@ -298,22 +288,26 @@ async function run() {
   );
   await fs.writeFile(indexPath, homeHtml, 'utf-8');
 
-  // Coach (/coach)
+  // Coach (/coach) — modulepreload hashed Coach chunk so cold hydration avoids a serial RTT
+  const assetsDir = path.join(DIST_DIR, 'assets');
+  let coachPreloadTags: string[] = [];
+  try {
+    const assetFiles = await fs.readdir(assetsDir);
+    const coachChunk = assetFiles.find((file) => /^Coach-[A-Za-z0-9_-]+\.js$/.test(file));
+    if (coachChunk) {
+      coachPreloadTags = [`<link rel="modulepreload" crossorigin href="/assets/${coachChunk}" />`];
+    }
+  } catch {
+    // Ignore if assets directory does not exist
+  }
+
   const coachDir = path.join(DIST_DIR, 'coach');
   await fs.mkdir(coachDir, { recursive: true });
   const coachHtml = injectRouteMeta(
     baseHtml,
     ROUTES_SEO.coach,
-    [
-      orgSchema,
-      buildCourseJsonLd(
-        ROUTES_SEO.coach.description,
-        withResolvedOrigin(ROUTES_SEO.coach.canonicalUrl ?? `${SITE_ORIGIN}/coach`),
-        RESOLVED_ORIGIN,
-      ),
-      buildFaqPageJsonLd(COACH_FAQS),
-    ],
-    [],
+    buildRouteJsonLd('coach', { faqs: COACH_FAQS, origin: RESOLVED_ORIGIN }),
+    coachPreloadTags,
     coachBodyHtml,
   );
   await fs.writeFile(path.join(coachDir, 'index.html'), coachHtml, 'utf-8');
@@ -329,20 +323,31 @@ async function run() {
 
   // SPA fallback 404.html (empty #root for client-only routing, with noindex + stripped canonical/og:url/twitter:url/JSON-LD)
   const notFoundHtml = injectRouteMeta(baseHtml, ROUTES_SEO.notFound, []);
-  const sitemapXml = buildSitemapXml([ROUTES_SEO.home, ROUTES_SEO.coach]);
+  const homeLastmod = ECOSYSTEM_STATS.syncedAt.slice(0, 10);
+  const sitemapXml = buildSitemapXml([
+    { meta: ROUTES_SEO.home, lastmod: homeLastmod },
+    { meta: ROUTES_SEO.coach, lastmod: COACH_LASTMOD },
+  ]);
   const robotsTxt = buildRobotsTxt();
 
-  await Promise.all([
+  const writeTasks: Array<Promise<unknown>> = [
     fs.rm(path.join(DIST_DIR, 'assets', 'aistudio'), { recursive: true, force: true }),
     fs.writeFile(path.join(DIST_DIR, 'og-home.png'), homeOgPng),
     fs.writeFile(path.join(DIST_DIR, 'og-coach.png'), coachOgPng),
-    fs.writeFile(path.join(PUBLIC_DIR, 'og-home.png'), homeOgPng),
-    fs.writeFile(path.join(PUBLIC_DIR, 'og-coach.png'), coachOgPng),
     fs.writeFile(path.join(DIST_DIR, '404.html'), notFoundHtml, 'utf-8'),
     fs.writeFile(path.join(DIST_DIR, '.nojekyll'), '', 'utf-8'),
     fs.writeFile(path.join(DIST_DIR, 'sitemap.xml'), sitemapXml, 'utf-8'),
     fs.writeFile(path.join(DIST_DIR, 'robots.txt'), robotsTxt, 'utf-8'),
-  ]);
+  ];
+
+  if (process.env.UPDATE_PUBLIC_OG === '1') {
+    writeTasks.push(
+      fs.writeFile(path.join(PUBLIC_DIR, 'og-home.png'), homeOgPng),
+      fs.writeFile(path.join(PUBLIC_DIR, 'og-coach.png'), coachOgPng),
+    );
+  }
+
+  await Promise.all(writeTasks);
 
   console.log(
     `Prerendered static SSR HTML & SEO assets: / (${homeBodyHtml.length} chars), /coach (${coachBodyHtml.length} chars), ${STATIC_REDIRECT_ROUTES.length} redirect aliases, /404.html, /og-home.png, /og-coach.png, /sitemap.xml, /robots.txt`,

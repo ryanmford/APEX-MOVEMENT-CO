@@ -5,21 +5,21 @@ import React, {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useSyncExternalStore,
 } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { isGlobalModalType } from '../lib/apex-utils';
 import {
-  buildTrackedUrl,
-  captureSessionUtms,
   getInitialTheme,
-  isGlobalModalType,
   syncThemeDom,
   THEME_STORAGE_KEY,
   type ThemeMode,
-} from '../lib/apex-utils';
+} from '../lib/theme';
+import { buildTrackedUrl, captureSessionUtms } from '../lib/urls';
 import type { GlobalModalType, UtmParams } from '../types';
 
-interface TrackUrlOptions {
+export interface TrackUrlOptions {
   path?: string;
   includeTheme?: boolean;
   placement?: string;
@@ -43,7 +43,6 @@ interface AppContextType {
 
 interface ModalHistoryState {
   hqModalOpened?: boolean;
-  hqMobileDrawer?: string;
 }
 
 const AppContext = createContext<AppContextType | null>(null);
@@ -78,6 +77,10 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
   const [storedTheme, setThemeState] = useState<ThemeMode>(getInitialTheme);
   const [initialUtms] = useState<UtmParams>(captureSessionUtms);
 
+  // Track modal history entries pushed during *this* runtime session only, so reloading
+  // or restoring a tab on `/?modal=...` never calls `navigate(-1)` and exits the site.
+  const modalPushedInSessionRef = useRef(false);
+
   const theme: ThemeMode = isHydrated ? storedTheme : 'dark';
 
   const sessionUtms = useMemo(() => {
@@ -87,7 +90,16 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
     return Object.keys(latest).length > 0 ? latest : initialUtms;
   }, [initialUtms, isHydrated, location.search]);
 
-  const activeModal = useMemo(() => parseModalFromSearch(location.search), [location.search]);
+  const activeModal = useMemo(
+    () => (isHydrated ? parseModalFromSearch(location.search) : null),
+    [isHydrated, location.search],
+  );
+
+  useEffect(() => {
+    if (!activeModal) {
+      modalPushedInSessionRef.current = false;
+    }
+  }, [activeModal]);
 
   useEffect(() => {
     if (!isHydrated) return;
@@ -153,13 +165,16 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
       const params = new URLSearchParams(location.search);
       if (params.get('modal') === modal) return;
       const alreadyHadModal = isGlobalModalType(params.get('modal'));
+      const shouldReplace = Boolean(options?.replace || alreadyHadModal);
       params.set('modal', modal);
       const nextSearch = params.toString();
       const rawPrevState =
         location.state && typeof location.state === 'object'
           ? { ...(location.state as ModalHistoryState) }
           : {};
-      delete rawPrevState.hqMobileDrawer;
+      if (!shouldReplace) {
+        modalPushedInSessionRef.current = true;
+      }
       navigate(
         {
           pathname: location.pathname,
@@ -167,8 +182,8 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
           hash: location.hash,
         },
         {
-          replace: Boolean(options?.replace || alreadyHadModal),
-          state: { ...rawPrevState, hqModalOpened: true },
+          replace: shouldReplace,
+          state: { ...rawPrevState, hqModalOpened: modalPushedInSessionRef.current },
         },
       );
     },
@@ -179,10 +194,12 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
     const params = new URLSearchParams(location.search);
     if (!params.has('modal')) return;
     const state = location.state as ModalHistoryState | null;
-    if (state?.hqModalOpened) {
+    if (modalPushedInSessionRef.current && state?.hqModalOpened) {
+      modalPushedInSessionRef.current = false;
       navigate(-1);
       return;
     }
+    modalPushedInSessionRef.current = false;
     params.delete('modal');
     const nextSearch = params.toString();
     navigate(

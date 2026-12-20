@@ -1,5 +1,13 @@
 export type EcosystemAccent = 'neutral' | 'orange' | 'blue' | 'violet' | 'amber';
 
+export type SocialPlatform = 'instagram' | 'youtube' | 'x';
+
+export interface SocialLink {
+  key: SocialPlatform;
+  label: string;
+  url: string;
+}
+
 export interface EcosystemApp {
   id: 'hq' | 'apw' | 'speed' | 'skill';
   name: string;
@@ -19,7 +27,6 @@ export interface HeroClip {
   label: string;
   mp4: string;
   poster: string;
-  fallbackGif: string;
   alt: string;
 }
 
@@ -41,27 +48,6 @@ export interface PortfolioProject {
 }
 
 export type GlobalModalType = 'about' | 'inquiries' | 'privacy' | 'terms';
-
-export interface EcosystemPathwayLink {
-  label: string;
-  href: string;
-  accent: EcosystemAccent;
-  supportsThemeParam?: boolean;
-  internal?: boolean;
-}
-
-export interface EcosystemPathwayStep {
-  step: string;
-  verb: string;
-  title: string;
-  summary: string;
-  destinationLabel?: string;
-  href?: string;
-  internal?: boolean;
-  supportsThemeParam?: boolean;
-  accent: EcosystemAccent;
-  links?: EcosystemPathwayLink[];
-}
 
 export interface EcosystemStatsSnapshot {
   syncedAt: string;

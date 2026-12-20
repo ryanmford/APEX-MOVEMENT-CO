@@ -4,7 +4,7 @@ import { AppProvider } from './contexts/AppContext';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import RootLayout from './layouts/RootLayout';
 import Home from './pages/Home';
-import { STATIC_REDIRECT_ROUTES } from './lib/apex-utils';
+import { STATIC_REDIRECT_ROUTES } from './lib/seo';
 
 const LazyCoach = lazy(() => import('./pages/Coach'));
 const NotFound = lazy(() => import('./pages/NotFound'));
@@ -12,7 +12,7 @@ const NotFound = lazy(() => import('./pages/NotFound'));
 function RouteLoadingFallback() {
   return (
     <div
-      className="min-h-[70dvh] w-full flex items-center justify-center pt-[calc(4rem+var(--safe-top))]"
+      className="min-h-[70dvh] w-full flex items-center justify-center"
       role="status"
       aria-label="Loading page"
     >

@@ -1,8 +1,10 @@
 import { useEffect } from 'react';
-import { ROUTES_SEO } from '../lib/apex-utils';
+import { buildRouteJsonLd, ROUTES_SEO } from '../lib/seo';
+import type { FaqItem } from '../types';
 
 interface SEOProps {
   route?: 'home' | 'coach' | 'notFound';
+  faqs?: FaqItem[];
   title?: string;
   description?: string;
   image?: string;
@@ -33,7 +35,9 @@ function removeHeadTag(selector: string): void {
   document.head.querySelector(selector)?.remove();
 }
 
-export function stripDocumentJsonLd(doc: Pick<Document, 'head'> | undefined = typeof document !== 'undefined' ? document : undefined): number {
+export function stripDocumentJsonLd(
+  doc: Pick<Document, 'head'> | undefined = typeof document !== 'undefined' ? document : undefined,
+): number {
   if (!doc?.head) return 0;
   const nodes = Array.from(doc.head.querySelectorAll('script[type="application/ld+json"]'));
   for (const node of nodes) {
@@ -42,12 +46,32 @@ export function stripDocumentJsonLd(doc: Pick<Document, 'head'> | undefined = ty
   return nodes.length;
 }
 
+export function syncDocumentJsonLd(
+  route: 'home' | 'coach' | 'notFound',
+  faqs?: FaqItem[],
+  doc: Document | undefined = typeof document !== 'undefined' ? document : undefined,
+): number {
+  if (!doc?.head) return 0;
+  stripDocumentJsonLd(doc);
+  const schemas = buildRouteJsonLd(route, { faqs });
+  for (const schema of schemas) {
+    const script = doc.createElement('script');
+    script.type = 'application/ld+json';
+    script.textContent = JSON.stringify(schema);
+    doc.head.appendChild(script);
+  }
+  return schemas.length;
+}
+
+let lastSyncedJsonLdRoute: 'home' | 'coach' | 'notFound' | null = null;
+
 /**
  * Zero-dependency in-place head synchronizer for client-side route transitions.
- * Updates existing prerendered tags in place without duplicating meta/JSON-LD nodes.
+ * Updates existing prerendered meta/canonical tags and keeps JSON-LD aligned with the active route.
  */
 export function SEO({
   route = 'home',
+  faqs,
   title,
   description,
   image,
@@ -102,9 +126,19 @@ export function SEO({
 
     if (route === 'notFound' || (robots && /\bnoindex\b/i.test(robots))) {
       stripDocumentJsonLd(document);
+      lastSyncedJsonLdRoute = 'notFound';
+    } else {
+      const hasPrerenderedJsonLd =
+        lastSyncedJsonLdRoute === null &&
+        document.head.querySelector('script[type="application/ld+json"]') !== null;
+      if (!hasPrerenderedJsonLd && lastSyncedJsonLdRoute !== route) {
+        syncDocumentJsonLd(route, faqs, document);
+      }
+      lastSyncedJsonLdRoute = route;
     }
   }, [
     route,
+    faqs,
     resolvedTitle,
     resolvedDescription,
     resolvedOgTitle,

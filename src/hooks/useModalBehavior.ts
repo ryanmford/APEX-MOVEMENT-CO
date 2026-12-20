@@ -3,23 +3,27 @@ import type React from 'react';
 
 /**
  * Global LIFO modal stack so only the top-most open modal/drawer handles Escape
- * and document.body scroll locking is reference-counted without race conditions.
+ * and document/body scroll locking is reference-counted cleanly across iOS Safari and desktop.
  */
 const modalStack: string[] = [];
 let savedBodyOverflow: string | null = null;
+let savedHtmlOverflow: string | null = null;
+let savedHtmlOverscrollY: string | null = null;
 
 function pushModal(id: string) {
   const existingIdx = modalStack.indexOf(id);
   if (existingIdx !== -1) modalStack.splice(existingIdx, 1);
   if (modalStack.length === 0 && typeof document !== 'undefined') {
-    const scrollbarWidth = Math.max(
-      0,
-      window.innerWidth - document.documentElement.clientWidth,
-    );
+    const html = document.documentElement;
+    const scrollbarWidth = Math.max(0, window.innerWidth - html.clientWidth);
     savedBodyOverflow = document.body.style.overflow;
+    savedHtmlOverflow = html.style.overflow;
+    savedHtmlOverscrollY = html.style.overscrollBehaviorY;
     if (scrollbarWidth > 0) {
-      document.documentElement.style.setProperty('--hq-scrollbar-comp', `${scrollbarWidth}px`);
+      html.style.setProperty('--hq-scrollbar-comp', `${scrollbarWidth}px`);
     }
+    html.style.overflow = 'hidden';
+    html.style.overscrollBehaviorY = 'none';
     document.body.style.overflow = 'hidden';
   }
   modalStack.push(id);
@@ -29,9 +33,14 @@ function popModal(id: string) {
   const idx = modalStack.indexOf(id);
   if (idx !== -1) modalStack.splice(idx, 1);
   if (modalStack.length === 0 && typeof document !== 'undefined') {
+    const html = document.documentElement;
     document.body.style.overflow = savedBodyOverflow ?? '';
-    document.documentElement.style.removeProperty('--hq-scrollbar-comp');
+    html.style.overflow = savedHtmlOverflow ?? '';
+    html.style.overscrollBehaviorY = savedHtmlOverscrollY ?? '';
+    html.style.removeProperty('--hq-scrollbar-comp');
     savedBodyOverflow = null;
+    savedHtmlOverflow = null;
+    savedHtmlOverscrollY = null;
   }
 }
 
@@ -51,32 +60,16 @@ function isElementVisible(el: HTMLElement): boolean {
   return true;
 }
 
-export function buildOverlayHistoryState(
-  rawState: unknown,
-  patch: Record<string, unknown>,
-): Record<string, unknown> {
-  const next =
-    rawState && typeof rawState === 'object' ? { ...(rawState as Record<string, unknown>) } : {};
-  // Strip React Router's location key so temporary overlay history slots never impersonate a router entry
-  delete next.key;
-  return { ...next, ...patch };
-}
-
 export function useModalBehavior(
   isOpen: boolean,
   onClose: () => void,
   containerRef?: React.RefObject<HTMLElement | null>,
-  options?: { preventDismiss?: boolean; onPreventedDismiss?: () => void },
 ) {
   const id = useId();
   const onCloseRef = useRef(onClose);
-  const preventDismissRef = useRef(Boolean(options?.preventDismiss));
-  const onPreventedDismissRef = useRef(options?.onPreventedDismiss);
   useEffect(() => {
     onCloseRef.current = onClose;
-    preventDismissRef.current = Boolean(options?.preventDismiss);
-    onPreventedDismissRef.current = options?.onPreventedDismiss;
-  }, [onClose, options?.onPreventedDismiss, options?.preventDismiss]);
+  }, [onClose]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -105,11 +98,6 @@ export function useModalBehavior(
       if (!isTopModal(id)) return;
       if (e.key === 'Escape') {
         if (e.defaultPrevented) return;
-        if (preventDismissRef.current) {
-          e.preventDefault();
-          onPreventedDismissRef.current?.();
-          return;
-        }
         e.preventDefault();
         onCloseRef.current();
         return;
@@ -146,7 +134,11 @@ export function useModalBehavior(
       window.clearTimeout(focusTimer);
       window.removeEventListener('keydown', handleKeyDown);
       popModal(id);
-      if (previouslyFocused && typeof previouslyFocused.focus === 'function' && previouslyFocused.isConnected) {
+      if (
+        previouslyFocused &&
+        typeof previouslyFocused.focus === 'function' &&
+        previouslyFocused.isConnected
+      ) {
         previouslyFocused.focus({ preventScroll: true });
       }
     };

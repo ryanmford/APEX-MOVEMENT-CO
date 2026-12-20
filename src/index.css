@@ -64,12 +64,19 @@
 :root {
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --hq-header-h: 3.5rem;
+}
+
+@media (min-width: 640px) {
+  :root {
+    --hq-header-h: 4rem;
+  }
 }
 
 @layer base {
   html {
     scroll-behavior: smooth;
-    scroll-padding-top: calc(5rem + var(--safe-top));
+    scroll-padding-top: calc(var(--hq-header-h) + var(--safe-top) + 1rem);
     overscroll-behavior-x: none;
     color-scheme: light;
     background-color: #fafafa;

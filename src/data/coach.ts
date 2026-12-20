@@ -1,4 +1,7 @@
+import { CONFIG } from './index';
 import type { CoachAlumni, CoachTeamMember, FaqItem, ProgramModule } from '../types';
+
+export const COACH_LASTMOD = '2026-12-19';
 
 export const COACH_ALUMNI: CoachAlumni[] = [
   { name: 'Taylor Carpenter', cohort: 'Jul 2018', role: 'World Champion · Online Coach', metric: '640k Instagram', url: 'https://www.instagram.com/tlynncarpenter' },
@@ -38,7 +41,7 @@ export const COACH_ALUMNI: CoachAlumni[] = [
 export const COHORT_COMMITMENT_SPECS = [
   '3–4 hrs/week',
   'Live + Recorded',
-  '15-Coach Cap',
+  `${CONFIG.cohort.totalSpots}-Coach Cap`,
   'USPK L1/L2 Included',
 ] as const;
 
@@ -80,7 +83,7 @@ export const ENROLLMENT_STEPS = [
   {
     step: '03',
     title: 'Cohort Onboarding',
-    detail: 'If aligned, lock one of the 15 seats (3–4 hrs/week live + async) and start pre-cohort setup immediately.',
+    detail: `If aligned, lock one of the ${CONFIG.cohort.totalSpots} seats (3–4 hrs/week live + async) and start pre-cohort setup immediately.`,
   },
 ] as const;
 
