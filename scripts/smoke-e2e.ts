@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
@@ -25,9 +26,19 @@ const MIME_TYPES: Record<string, string> = {
   '.ico': 'image/x-icon',
 };
 
+function isRunnableBrowserBinary(binPath: string): boolean {
+  if (!fs.existsSync(binPath)) return false;
+  try {
+    execFileSync(binPath, ['--version'], { stdio: 'ignore', timeout: 3000 });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function findChromiumExecutable(): string | undefined {
   const envPath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH?.trim();
-  if (envPath && fs.existsSync(envPath)) return envPath;
+  if (envPath && isRunnableBrowserBinary(envPath)) return envPath;
 
   const msPlaywrightDir = '/ms-playwright';
   if (fs.existsSync(msPlaywrightDir)) {
@@ -43,7 +54,7 @@ function findChromiumExecutable(): string | undefined {
         path.join(msPlaywrightDir, entry, 'chrome-linux', 'chrome'),
       ];
       for (const candidate of candidates) {
-        if (fs.existsSync(candidate)) return candidate;
+        if (isRunnableBrowserBinary(candidate)) return candidate;
       }
     }
   }
@@ -54,7 +65,7 @@ function findChromiumExecutable(): string | undefined {
     '/usr/bin/chromium',
     '/usr/bin/chromium-browser',
   ]) {
-    if (fs.existsSync(sysPath)) return sysPath;
+    if (isRunnableBrowserBinary(sysPath)) return sysPath;
   }
 
   return undefined;
@@ -95,8 +106,31 @@ function startStaticDistServer(): Promise<{ server: http.Server; baseUrl: string
           res.end('Internal server error');
           return;
         }
+
+        const rangeHeader = req.headers.range;
+        if (status === 200 && rangeHeader && rangeHeader.startsWith('bytes=')) {
+          const total = data.length;
+          const [rawStart, rawEnd] = rangeHeader.replace(/^bytes=/, '').split('-');
+          const start = rawStart ? Number.parseInt(rawStart, 10) : 0;
+          const end = rawEnd ? Math.min(total - 1, Number.parseInt(rawEnd, 10)) : total - 1;
+          if (Number.isFinite(start) && Number.isFinite(end) && start >= 0 && start <= end && start < total) {
+            const slice = data.subarray(start, end + 1);
+            res.writeHead(206, {
+              'Content-Type': contentType,
+              'Content-Range': `bytes ${start}-${end}/${total}`,
+              'Accept-Ranges': 'bytes',
+              'Content-Length': String(slice.length),
+              'Cache-Control': 'no-store',
+            });
+            res.end(slice);
+            return;
+          }
+        }
+
         res.writeHead(status, {
           'Content-Type': contentType,
+          'Accept-Ranges': 'bytes',
+          'Content-Length': String(data.length),
           'Cache-Control': 'no-store',
         });
         res.end(data);
@@ -138,7 +172,8 @@ async function runSmokeTests() {
       if (msg.type() === 'error') {
         const text = msg.text();
         if (allowExpected404Log && text.includes('404 (Not Found)')) return;
-        errors.push(`[desktop console.error] ${text}`);
+        const loc = msg.location().url;
+        errors.push(`[desktop console.error] ${text}${loc ? ` (${loc})` : ''}`);
       }
     });
     page.on('requestfailed', (req) => {
@@ -149,7 +184,7 @@ async function runSmokeTests() {
       }
     });
 
-    // Home render + hydration + zero horizontal overflow
+    // Home render + hydration + boot watchdog signal + zero horizontal overflow
     await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
     await page.waitForSelector('h1');
 
@@ -157,6 +192,28 @@ async function runSmokeTests() {
     assert.match(homeH1 ?? '', /Move better in the real world\./);
     assert.equal(await page.locator('img[src*="apexlogo.png"]').count(), 0);
     assert.ok((await page.locator('header svg').count()) > 0, 'Inline SVG logo should render');
+
+    // HeroMediaReel inverted WebKit-safe z-stack & synchronous muted/inline attributes
+    const heroVideoState = await page.evaluate(() => {
+      const video = document.querySelector('video');
+      if (!video) return null;
+      const style = window.getComputedStyle(video);
+      return {
+        opacity: style.opacity,
+        zIndex: style.zIndex,
+        muted: video.muted,
+        defaultMuted: video.defaultMuted,
+        playsInline: video.playsInline,
+        hasWebkitPlaysInline: video.hasAttribute('webkit-playsinline'),
+      };
+    });
+    assert.ok(heroVideoState !== null, 'HeroMediaReel <video> must mount after hydration');
+    assert.equal(heroVideoState.opacity, '1', 'Hero <video> must stay at opacity 1 (no WebKit opacity-0 deadlock)');
+    assert.equal(heroVideoState.zIndex, '1', 'Hero <video> must sit at z-[1] underneath z-[2] poster');
+    assert.equal(heroVideoState.muted, true);
+    assert.equal(heroVideoState.defaultMuted, true);
+    assert.equal(heroVideoState.playsInline, true);
+    assert.equal(heroVideoState.hasWebkitPlaysInline, true);
 
     const homeOverflow = await page.evaluate(
       () => document.documentElement.scrollWidth > window.innerWidth,
@@ -219,13 +276,36 @@ async function runSmokeTests() {
     assert.equal(themeHandoffState.isDark, false, '?theme=light should apply light theme');
     assert.equal(themeHandoffState.datasetTheme, 'light');
 
-    // Direct cold-load ?modal=inquiries opens dialog & closes cleanly without exiting origin
+    // Direct cold-load ?modal=inquiries opens dialog, marks #root inert, & closes cleanly without exiting origin
     await page.goto(`${baseUrl}/?modal=inquiries`, { waitUntil: 'networkidle' });
     const dialog = page.getByRole('dialog');
     await dialog.waitFor({ state: 'visible' });
     assert.match((await dialog.textContent()) ?? '', /Inquiries/i);
+    const modalLockOpenState = await page.evaluate(() => {
+      const root = document.getElementById('root') as (HTMLElement & { inert?: boolean }) | null;
+      return {
+        rootInert: Boolean(root?.inert),
+        rootAriaHidden: root?.getAttribute('aria-hidden'),
+        modalLockAttr: document.documentElement.getAttribute('data-modal-lock'),
+      };
+    });
+    assert.equal(modalLockOpenState.rootInert, true, 'Open body-portaled modal must mark #root inert');
+    assert.equal(modalLockOpenState.rootAriaHidden, 'true');
+    assert.equal(modalLockOpenState.modalLockAttr, 'true');
+
     await page.getByRole('button', { name: /Close Projects, Media, & Inquiries/i }).click();
     await dialog.waitFor({ state: 'hidden' });
+    const modalLockClosedState = await page.evaluate(() => {
+      const root = document.getElementById('root') as (HTMLElement & { inert?: boolean }) | null;
+      return {
+        rootInert: Boolean(root?.inert),
+        rootAriaHidden: root?.getAttribute('aria-hidden'),
+        modalLockAttr: document.documentElement.getAttribute('data-modal-lock'),
+      };
+    });
+    assert.equal(modalLockClosedState.rootInert, false, 'Closing modal must release #root inert');
+    assert.equal(modalLockClosedState.rootAriaHidden, null);
+    assert.equal(modalLockClosedState.modalLockAttr, null);
     assert.equal(
       new URL(page.url()).origin,
       baseUrl,
@@ -234,7 +314,10 @@ async function runSmokeTests() {
     assert.equal(new URL(page.url()).search, '', 'Closing modal must clear ?modal=inquiries');
 
     // SPA navigation / -> /coach updates title, canonical, JSON-LD (Course + FAQPage), and cohort copy
-    await page.getByRole('navigation', { name: 'Primary Navigation' }).getByRole('link', { name: 'Coach' }).click();
+    await page
+      .getByRole('navigation', { name: 'Primary Navigation' })
+      .getByRole('link', { name: 'Coach' })
+      .click();
     await page.waitForURL(`${baseUrl}/coach`);
     await page.getByRole('heading', { level: 1, name: /Turn your parkour skills/i }).waitFor();
     await page.waitForFunction(() => /Coach Mentorship/i.test(document.title));
@@ -296,7 +379,7 @@ async function runSmokeTests() {
 
     await desktopCtx.close();
 
-    // ── 2. Mobile (390x844) layout, drawer & sticky CTA footer-overlap test ──
+    // ── 2. Mobile (390x844) layout, drawer Back dismissal & sticky CTA footer-overlap test ──
     const mobileCtx = await browser.newContext({
       viewport: { width: 390, height: 844 },
       hasTouch: true,
@@ -307,7 +390,8 @@ async function runSmokeTests() {
     mPage.on('pageerror', (err) => errors.push(`[mobile pageerror] ${err.message}`));
     mPage.on('console', (msg) => {
       if (msg.type() === 'error') {
-        errors.push(`[mobile console.error] ${msg.text()}`);
+        const loc = msg.location().url;
+        errors.push(`[mobile console.error] ${msg.text()}${loc ? ` (${loc})` : ''}`);
       }
     });
 
@@ -317,15 +401,27 @@ async function runSmokeTests() {
     );
     assert.equal(mobileHomeOverflow, false, 'Mobile / must have zero horizontal overflow');
 
-    // Mobile drawer open -> Inquiries modal transition
+    // Mobile drawer open -> hardware Back dismissal stays on /
     await mPage.getByRole('button', { name: 'Open menu' }).click();
     const mobileDrawer = mPage.getByRole('dialog', { name: 'Mobile Navigation' });
+    await mobileDrawer.waitFor({ state: 'visible' });
+    const drawerInert = await mPage.evaluate(
+      () => Boolean((document.getElementById('root') as HTMLElement & { inert?: boolean })?.inert),
+    );
+    assert.equal(drawerInert, true, 'Open mobile drawer must mark #root inert');
+    await mPage.goBack();
+    await mobileDrawer.waitFor({ state: 'hidden' });
+    assert.equal(new URL(mPage.url()).pathname, '/', 'Hardware Back on mobile drawer must stay on /');
+
+    // Mobile drawer open -> Inquiries modal atomic history slot handoff
+    await mPage.getByRole('button', { name: 'Open menu' }).click();
     await mobileDrawer.waitFor({ state: 'visible' });
     await mobileDrawer.getByRole('button', { name: 'Inquiries' }).click();
     const mobileInquiries = mPage.getByRole('dialog', { name: /Projects, Media, & Inquiries/i });
     await mobileInquiries.waitFor({ state: 'visible' });
     await mPage.getByRole('button', { name: /Close Projects, Media, & Inquiries/i }).click();
     await mobileInquiries.waitFor({ state: 'hidden' });
+    assert.equal(new URL(mPage.url()).search, '', 'Closing Inquiries handed off from drawer must clear ?modal=');
 
     // Mobile /coach zero overflow + sticky CTA visibility lifecycle
     await mPage.goto(`${baseUrl}/coach`, { waitUntil: 'networkidle' });
@@ -334,7 +430,9 @@ async function runSmokeTests() {
     );
     assert.equal(mobileCoachOverflow, false, 'Mobile /coach must have zero horizontal overflow');
 
-    const stickyBar = mPage.locator('div.fixed.bottom-0').filter({ hasText: '3-Month USPK Mentorship' });
+    const stickyBar = mPage
+      .locator('div.fixed.bottom-0')
+      .filter({ hasText: '3-Month USPK Mentorship' });
     assert.equal(
       await stickyBar.getAttribute('aria-hidden'),
       'true',
@@ -366,7 +464,7 @@ async function runSmokeTests() {
     }
 
     console.log(
-      `[smoke-e2e] PASS: desktop (1280x800) & mobile (390x844) verified across /, /coach, /apply, /404, modals, theme handoff, switcher keyboard nav, & sticky CTA lifecycle.`,
+      `[smoke-e2e] PASS: desktop (1280x800) & mobile (390x844) verified across /, /coach, /apply, /404, HeroMediaReel stack, #root inert modals, drawer Back history, theme handoff, switcher keyboard nav, & sticky CTA lifecycle.`,
     );
   } finally {
     await browser.close();

@@ -246,12 +246,14 @@ function copyViaExecCommandSync(text: string): boolean {
   }
 }
 
+export type ShareOrCopyOutcome = 'shared' | 'copied' | 'failed' | null;
+
 export async function shareOrCopyUrl(options: {
   title: string;
   url: string;
   preferNativeShare?: boolean;
   syncFirst?: boolean;
-}): Promise<'shared' | 'copied' | null> {
+}): Promise<ShareOrCopyOutcome> {
   const { title, url, syncFirst = false } = options;
   if (!url) return null;
 
@@ -290,5 +292,5 @@ export async function shareOrCopyUrl(options: {
     return 'copied';
   }
 
-  return null;
+  return 'failed';
 }

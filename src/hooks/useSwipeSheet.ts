@@ -104,8 +104,20 @@ export function useSwipeSheet({
       }
       clearSnapBackTimer();
       clearInlineStyles();
+      return;
     }
+
+    const handleResize = () => {
+      if (typeof window !== 'undefined' && window.innerWidth >= maxWidthPx) {
+        dragRef.current = null;
+        clearSnapBackTimer();
+        clearInlineStyles();
+      }
+    };
+
+    window.addEventListener('resize', handleResize);
     return () => {
+      window.removeEventListener('resize', handleResize);
       if (dismissTimerRef.current !== null) {
         window.clearTimeout(dismissTimerRef.current);
         dismissTimerRef.current = null;
@@ -114,7 +126,7 @@ export function useSwipeSheet({
       dragRef.current = null;
       clearInlineStyles();
     };
-  }, [clearInlineStyles, clearSnapBackTimer, enabled]);
+  }, [clearInlineStyles, clearSnapBackTimer, enabled, maxWidthPx]);
 
   const onPointerDown = useCallback(
     (e: React.PointerEvent<HTMLElement>) => {

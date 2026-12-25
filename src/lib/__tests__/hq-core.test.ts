@@ -42,6 +42,14 @@ import {
 } from '../stats';
 import { ACCENT_HEX } from '../tokens';
 import { preloadCoachRoute, shouldPreloadCoachOnBoot } from '../route-preload';
+import {
+  __resetModalStackForTests,
+  consumeModalHistorySlotForNavigation,
+  hasActiveModal,
+  isIOSWebKit,
+  subscribeModalStack,
+} from '../../hooks/useModalBehavior';
+import { shouldPreventNativePageZoom } from '../../hooks/useTouchZoomPolicy';
 import { AppShell } from '../../App';
 import { stripDocumentJsonLd, syncDocumentJsonLd } from '../../components/SEO';
 import Coach from '../../pages/Coach';
@@ -359,6 +367,24 @@ describe('URL routing, UTM attribution, theme resolution & share helpers', () =>
     ).toBe('copied');
     expect(execCommandMock).toHaveBeenCalledWith('copy');
     expect(writeTextSyncTest).not.toHaveBeenCalled();
+
+    // Explicit 'failed' outcome when both Clipboard API and execCommand fail (vs null for empty URL)
+    expect(await shareOrCopyUrl({ title: 'Apex Movement', url: '' })).toBeNull();
+    vi.stubGlobal('navigator', {
+      clipboard: { writeText: vi.fn().mockRejectedValue(new Error('NotAllowedError')) },
+    });
+    vi.stubGlobal('document', {
+      body: { appendChild: vi.fn(), removeChild: vi.fn() },
+      createElement: vi.fn().mockReturnValue(fakeTextarea),
+      execCommand: vi.fn().mockReturnValue(false),
+    });
+    expect(
+      await shareOrCopyUrl({
+        title: 'Apex Movement',
+        url: 'https://apexmovement.co/?modal=inquiries',
+        preferNativeShare: false,
+      }),
+    ).toBe('failed');
   });
 
   it('synchronizes and strips JSON-LD script tags cleanly across route transitions', () => {
@@ -414,6 +440,65 @@ describe('URL routing, UTM attribution, theme resolution & share helpers', () =>
 
     vi.stubGlobal('navigator', { connection: { saveData: false, effectiveType: '4g' } });
     expect(isSlowConnection()).toBe(false);
+
+    // High-RTT Wi-Fi / VPNs classified as '3g' by Chromium must NOT trigger slow-connection blocks
+    vi.stubGlobal('navigator', { connection: { saveData: false, effectiveType: '3g' } });
+    expect(isSlowConnection()).toBe(false);
+
+    vi.stubGlobal('navigator', { connection: { saveData: false, effectiveType: '2g' } });
+    expect(isSlowConnection()).toBe(true);
+    vi.stubGlobal('navigator', { connection: { saveData: false, effectiveType: 'slow-2g' } });
+    expect(isSlowConnection()).toBe(true);
+  });
+
+  it('enforces touch zoom policy and modal history/device helpers cleanly', () => {
+    __resetModalStackForTests();
+    expect(hasActiveModal()).toBe(false);
+    const listener = vi.fn();
+    const unsub = subscribeModalStack(listener);
+    unsub();
+
+    vi.stubGlobal('navigator', {
+      userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15',
+      platform: 'iPhone',
+      maxTouchPoints: 5,
+    });
+    expect(isIOSWebKit()).toBe(true);
+
+    vi.stubGlobal('navigator', {
+      userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15',
+      platform: 'MacIntel',
+      maxTouchPoints: 5,
+    });
+    expect(isIOSWebKit()).toBe(true);
+
+    vi.stubGlobal('navigator', {
+      userAgent: 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/134.0.0.0',
+      platform: 'Linux x86_64',
+      maxTouchPoints: 0,
+    });
+    expect(isIOSWebKit()).toBe(false);
+
+    vi.stubGlobal('window', {
+      history: { state: { __hqOverlayToken: 'hq-overlay-99' } },
+    });
+    expect(consumeModalHistorySlotForNavigation()).toBe(true);
+    expect(consumeModalHistorySlotForNavigation()).toBe(false);
+    __resetModalStackForTests();
+
+    const fakeProtectedTarget = {
+      closest: (sel: string) => (sel === '[data-hq-no-page-zoom="true"]' ? {} : null),
+    } as unknown as EventTarget;
+    const fakeTextNodeInsideProtected = {
+      parentElement: fakeProtectedTarget,
+    } as unknown as EventTarget;
+    const fakeReadingTarget = {
+      closest: () => null,
+    } as unknown as EventTarget;
+    expect(shouldPreventNativePageZoom(fakeProtectedTarget)).toBe(true);
+    expect(shouldPreventNativePageZoom(fakeTextNodeInsideProtected)).toBe(true);
+    expect(shouldPreventNativePageZoom(fakeReadingTarget)).toBe(false);
+    expect(shouldPreventNativePageZoom(null)).toBe(false);
   });
 });
 
@@ -479,7 +564,7 @@ describe('Ecosystem stats degradation guard & Skill Run fallback keys', () => {
 
 describe('SEO metadata, structured data & deterministic Safe-Zone OG cards', () => {
   it('defines versioned 1200x630 OG metadata per route, stripped 404 canonicalUrl, and static redirect aliases', () => {
-    expect(OG_IMAGE_CACHE_BUST).toBe('v5');
+    expect(OG_IMAGE_CACHE_BUST).toBe('v6');
     expect(ROUTES_SEO.home.canonicalUrl).toBe(`${SITE_ORIGIN}/`);
     expect(ROUTES_SEO.coach.canonicalUrl).toBe(`${SITE_ORIGIN}/coach`);
     expect(ROUTES_SEO.notFound.canonicalUrl).toBeNull();
@@ -684,6 +769,61 @@ describe('CONFIG, Ecosystem data invariants & asset hygiene', () => {
     expect(fs.existsSync(path.join(rootDir, 'bun.lock'))).toBe(false);
     expect(fs.existsSync(path.join(rootDir, 'bun.lockb'))).toBe(false);
     expect(fs.existsSync(path.join(publicDir, 'assets', 'aistudio'))).toBe(false);
+
+    // Repo-wide anti-crop flex+truncate guard & RFC-4648 / PNG data-URI integrity guard
+    const walkSourceFiles = (dir: string): string[] =>
+      fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) return entry.name === '__tests__' ? [] : walkSourceFiles(full);
+        return /\.(ts|tsx|css)$/.test(entry.name) ? [full] : [];
+      });
+
+    const classAttrRegex = /className\s*=\s*(?:\{cn\(([\s\S]*?)\)\}|["'`]([^"'`]+)["'`])/g;
+    const stringLitRegex = /["'`]([^"'`]+)["'`]/g;
+    const dataBase64Regex = /data:([^;,]+)(?:;charset=[^;,]+)?;base64,([A-Za-z0-9+/=\s]+)/g;
+
+    for (const file of walkSourceFiles(path.join(rootDir, 'src'))) {
+      const content = fs.readFileSync(file, 'utf-8');
+      const relFile = path.relative(rootDir, file);
+
+      if (/\.(ts|tsx)$/.test(file)) {
+        let classMatch: RegExpExecArray | null;
+        while ((classMatch = classAttrRegex.exec(content)) !== null) {
+          const rawGroup = classMatch[1] ?? `"${classMatch[2] ?? ''}"`;
+          const tokens: string[] = [];
+          let strMatch: RegExpExecArray | null;
+          while ((strMatch = stringLitRegex.exec(rawGroup)) !== null) {
+            tokens.push(...strMatch[1].trim().split(/\s+/).filter(Boolean));
+          }
+          const bareTokens = tokens.map((t) => t.split(':').pop() ?? t);
+          const hasFlexDisplay = bareTokens.includes('flex') || bareTokens.includes('inline-flex');
+          const hasTruncate = bareTokens.includes('truncate');
+          expect(
+            hasFlexDisplay && hasTruncate,
+            `${relFile} combines flex/inline-flex and truncate on the same element (${tokens.join(' ')})`,
+          ).toBe(false);
+        }
+      }
+
+      let b64Match: RegExpExecArray | null;
+      while ((b64Match = dataBase64Regex.exec(content)) !== null) {
+        const mime = b64Match[1].toLowerCase();
+        const cleaned = b64Match[2].replace(/\s+/g, '');
+        expect(cleaned.length % 4, `${relFile} has unpadded base64 data URI`).toBe(0);
+        expect(cleaned).toMatch(/^[A-Za-z0-9+/]+={0,2}$/);
+        const decoded = Buffer.from(cleaned, 'base64');
+        expect(decoded.length).toBeGreaterThan(0);
+        if (mime === 'image/png') {
+          expect(decoded.subarray(0, 8)).toEqual(
+            Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+          );
+          expect(decoded.subarray(12, 16).toString('ascii')).toBe('IHDR');
+          expect(decoded.subarray(decoded.length - 8, decoded.length - 4).toString('ascii')).toBe(
+            'IEND',
+          );
+        }
+      }
+    }
   });
 });
 

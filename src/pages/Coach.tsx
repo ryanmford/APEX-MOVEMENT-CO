@@ -667,6 +667,7 @@ export default function Coach() {
 
       {/* Mobile-Only Zero-Blur Sticky Bottom Conversion Bar (visible only between Hero CTA and Final CTA) */}
       <div
+        data-hq-no-page-zoom="true"
         aria-hidden={!showMobileStickyCta}
         className={cn(
           'md:hidden fixed inset-x-0 bottom-0 z-[260] border-t border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#09090b] px-4 pt-2 pb-[calc(0.5rem+var(--safe-bottom))] transition-transform duration-200',

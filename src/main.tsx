@@ -32,6 +32,11 @@ async function boot() {
   }
 
   const rootEl = document.getElementById('root')!;
+  if (rootEl.hasAttribute('data-hq-boot-fallback')) {
+    rootEl.removeAttribute('data-hq-boot-fallback');
+    rootEl.textContent = '';
+  }
+
   const appTree = (
     <StrictMode>
       <App coachElement={preloadedCoachElement} />
@@ -43,6 +48,8 @@ async function boot() {
   } else {
     createRoot(rootEl).render(appTree);
   }
+
+  (window as Window & { __hqMarkMounted?: () => void }).__hqMarkMounted?.();
 }
 
 void boot();

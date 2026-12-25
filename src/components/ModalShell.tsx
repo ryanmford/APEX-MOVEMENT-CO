@@ -1,9 +1,10 @@
-import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, Share, X } from 'lucide-react';
+import { AlertTriangle, Check, Share, X } from 'lucide-react';
 import { useModalBehavior } from '../hooks/useModalBehavior';
+import { useShareAction } from '../hooks/useShareAction';
 import { useSwipeSheet } from '../hooks/useSwipeSheet';
-import { cn, shareOrCopyUrl } from '../lib/apex-utils';
+import { cn } from '../lib/apex-utils';
 
 interface ModalShellProps {
   isOpen: boolean;
@@ -26,7 +27,7 @@ export function ModalShell({
   const backdropRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
-  const [shareFeedback, setShareFeedback] = useState<'shared' | 'copied' | null>(null);
+  const { status: shareStatus, reset: resetShareStatus, triggerShare } = useShareAction(1800);
 
   useModalBehavior(isOpen, onClose, panelRef);
 
@@ -39,22 +40,22 @@ export function ModalShell({
   });
 
   useEffect(() => {
-    if (!shareFeedback) return;
-    const timer = window.setTimeout(() => setShareFeedback(null), 1800);
-    return () => window.clearTimeout(timer);
-  }, [shareFeedback]);
+    if (!isOpen) {
+      resetShareStatus();
+    }
+  }, [isOpen, resetShareStatus]);
 
   const handleShareLink = useCallback(async () => {
     if (!shareUrl) return;
-    const result = await shareOrCopyUrl({ title: `${title} — Apex Movement`, url: shareUrl });
-    if (result) {
-      setShareFeedback(result);
-    }
-  }, [shareUrl, title]);
+    await triggerShare({ title: `${title} — Apex Movement`, url: shareUrl });
+  }, [shareUrl, title, triggerShare]);
 
   if (!isOpen) return null;
 
-  const feedbackLabel = shareFeedback === 'shared' ? 'Shared' : 'Copied';
+  const hasFeedback = shareStatus !== 'idle';
+  const isFailure = shareStatus === 'failed';
+  const feedbackLabel =
+    shareStatus === 'shared' ? 'Shared' : shareStatus === 'failed' ? 'Copy failed' : 'Copied';
 
   const modalNode = (
     <div
@@ -65,6 +66,7 @@ export function ModalShell({
     >
       <div
         ref={backdropRef}
+        data-hq-no-page-zoom="true"
         className="absolute inset-0 bg-black/65 sm:backdrop-blur-xs cursor-pointer touch-none"
         onClick={onClose}
         aria-hidden="true"
@@ -81,6 +83,7 @@ export function ModalShell({
         {/* Mobile swipe-down grab handle */}
         <div
           data-swipe-handle="true"
+          data-hq-no-page-zoom="true"
           className="sm:hidden flex items-center justify-center pt-2.5 pb-1 shrink-0 touch-none"
           aria-hidden="true"
         >
@@ -89,6 +92,7 @@ export function ModalShell({
 
         <div
           data-swipe-handle="true"
+          data-hq-no-page-zoom="true"
           className="flex items-center justify-between gap-3 px-5 py-3 sm:py-3.5 border-b border-zinc-200 dark:border-white/[0.08] shrink-0 touch-none sm:touch-auto"
         >
           <h2 id={titleId} className="font-display text-base font-bold tracking-tight truncate">
@@ -100,32 +104,51 @@ export function ModalShell({
                 type="button"
                 onClick={handleShareLink}
                 aria-label={
-                  shareFeedback ? `Link ${feedbackLabel.toLowerCase()}` : `Share or copy link to ${title}`
+                  hasFeedback
+                    ? isFailure
+                      ? 'Unable to copy link'
+                      : `Link ${feedbackLabel.toLowerCase()}`
+                    : `Share or copy link to ${title}`
                 }
                 className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl inline-flex items-center justify-center gap-1.5 text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-white/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-white"
               >
-                {shareFeedback ? (
-                  <>
-                    <Check
-                      className="w-4 h-4 text-emerald-600 dark:text-emerald-400"
-                      strokeWidth={2.5}
-                      aria-hidden="true"
-                    />
-                    <span className="font-mono text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
-                      {feedbackLabel}
-                    </span>
-                  </>
+                {hasFeedback ? (
+                  isFailure ? (
+                    <>
+                      <AlertTriangle
+                        className="w-4 h-4 text-amber-600 dark:text-amber-400"
+                        strokeWidth={2.5}
+                        aria-hidden="true"
+                      />
+                      <span className="font-mono text-[11px] font-semibold text-amber-600 dark:text-amber-400">
+                        {feedbackLabel}
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <Check
+                        className="w-4 h-4 text-emerald-600 dark:text-emerald-400"
+                        strokeWidth={2.5}
+                        aria-hidden="true"
+                      />
+                      <span className="font-mono text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+                        {feedbackLabel}
+                      </span>
+                    </>
+                  )
                 ) : (
                   <Share className="w-4 h-4" strokeWidth={2.5} aria-hidden="true" />
                 )}
               </button>
             )}
             <span className="sr-only" role="status" aria-live="polite">
-              {shareFeedback
-                ? shareFeedback === 'shared'
-                  ? 'Link shared.'
-                  : 'Direct link copied to clipboard.'
-                : ''}
+              {shareStatus === 'shared'
+                ? 'Link shared.'
+                : shareStatus === 'copied'
+                  ? 'Direct link copied to clipboard.'
+                  : shareStatus === 'failed'
+                    ? 'Unable to copy link.'
+                    : ''}
             </span>
             <button
               type="button"

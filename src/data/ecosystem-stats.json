@@ -1,26 +1,26 @@
 {
-  "syncedAt": "2026-12-19T06:10:13.812Z",
+  "syncedAt": "2026-12-25T00:21:14.570Z",
   "apw": {
-    "players": 297,
+    "players": 298,
     "coaches": 13,
-    "setters": 164,
-    "spots": 413,
-    "clips": 1663,
+    "setters": 165,
+    "spots": 422,
+    "clips": 1694,
     "countries": 25,
-    "cities": 135
+    "cities": 137
   },
   "speed": {
-    "players": 294,
-    "courses": 252,
-    "runs": 1312,
+    "players": 295,
+    "courses": 253,
+    "runs": 1313,
     "countries": 22,
-    "cities": 115
+    "cities": 116
   },
   "skill": {
-    "players": 24,
-    "challenges": 161,
-    "sends": 178,
-    "countries": 10,
-    "cities": 44
+    "players": 25,
+    "challenges": 172,
+    "sends": 191,
+    "countries": 11,
+    "cities": 45
   }
 }

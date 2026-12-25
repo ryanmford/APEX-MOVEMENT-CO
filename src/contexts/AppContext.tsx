@@ -28,6 +28,7 @@ export interface TrackUrlOptions {
 
 interface OpenModalOptions {
   replace?: boolean;
+  inheritHistoryPush?: boolean;
 }
 
 interface AppContextType {
@@ -172,7 +173,7 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
         location.state && typeof location.state === 'object'
           ? { ...(location.state as ModalHistoryState) }
           : {};
-      if (!shouldReplace) {
+      if (!shouldReplace || options?.inheritHistoryPush) {
         modalPushedInSessionRef.current = true;
       }
       navigate(

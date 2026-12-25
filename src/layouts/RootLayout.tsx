@@ -3,11 +3,14 @@ import { useLocation, useNavigationType, useOutlet } from 'react-router-dom';
 import { Navigation } from '../components/Navigation';
 import { Footer } from '../components/Footer';
 import { ErrorBoundary } from '../components/ErrorBoundary';
+import { useTouchZoomPolicy } from '../hooks/useTouchZoomPolicy';
 import { scrollIntoViewSafe } from '../lib/apex-utils';
 
 const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
 export default function RootLayout() {
+  useTouchZoomPolicy();
+
   const location = useLocation();
   const navType = useNavigationType();
   const currentOutlet = useOutlet();

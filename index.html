@@ -101,7 +101,7 @@
       property="og:description"
       content="Principle-based parkour coaching, USPK-accredited mentorship, and open global progression platforms across Apex Parkour World, Speed Run, and Skill Run."
     />
-    <meta property="og:image" content="https://apexmovement.co/og-home.png?v=v5" />
+    <meta property="og:image" content="https://apexmovement.co/og-home.png?v=v6" />
     <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
@@ -117,7 +117,7 @@
       name="twitter:description"
       content="Principle-based parkour coaching, USPK-accredited mentorship, and open global progression platforms across Apex Parkour World, Speed Run, and Skill Run."
     />
-    <meta name="twitter:image" content="https://apexmovement.co/og-home.png?v=v5" />
+    <meta name="twitter:image" content="https://apexmovement.co/og-home.png?v=v6" />
     <meta
       name="twitter:image:alt"
       content="Apex Movement — Global parkour coaching collective and open progression ecosystem"
@@ -144,6 +144,7 @@
 
     <style>
       #root:empty {
+        min-height: 100vh;
         min-height: 100dvh;
         width: 100%;
         display: flex;
@@ -176,6 +177,165 @@
   </head>
   <body class="overflow-x-clip">
     <div id="root"></div>
+    <script>
+      (function () {
+        var RECOVER_KEY = "hq_boot_recover_ts";
+        var mounted = false;
+        var recoveryShown = false;
+        var timer = null;
+        function cleanup() {
+          if (timer !== null) {
+            clearTimeout(timer);
+            timer = null;
+          }
+          window.removeEventListener("error", onScriptError, true);
+        }
+        function hasStaticSsrContent() {
+          var root = document.getElementById("root");
+          return Boolean(
+            root && root.firstElementChild !== null && !root.hasAttribute("data-hq-boot-fallback")
+          );
+        }
+        window.__hqMarkMounted = function () {
+          mounted = true;
+          cleanup();
+        };
+        function clearStaleWorkersAndCaches(done) {
+          var tasks = [];
+          try {
+            if (
+              "serviceWorker" in navigator &&
+              typeof navigator.serviceWorker.getRegistrations === "function"
+            ) {
+              tasks.push(
+                navigator.serviceWorker
+                  .getRegistrations()
+                  .then(function (regs) {
+                    return Promise.all(
+                      regs.map(function (r) {
+                        return r.unregister();
+                      })
+                    );
+                  })
+                  .catch(function () {})
+              );
+            }
+          } catch (e) {}
+          try {
+            if (typeof caches !== "undefined" && typeof caches.keys === "function") {
+              tasks.push(
+                caches
+                  .keys()
+                  .then(function (keys) {
+                    return Promise.all(
+                      keys.map(function (k) {
+                        return caches.delete(k);
+                      })
+                    );
+                  })
+                  .catch(function () {})
+              );
+            }
+          } catch (e) {}
+          Promise.all(tasks).finally(done);
+        }
+        function showFallbackUI() {
+          if (recoveryShown || mounted || hasStaticSsrContent()) return;
+          recoveryShown = true;
+          cleanup();
+          var root = document.getElementById("root");
+          if (!root) return;
+          root.setAttribute("data-hq-boot-fallback", "1");
+          var isDark = document.documentElement.classList.contains("dark");
+          var wrap = document.createElement("div");
+          wrap.setAttribute(
+            "style",
+            "min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;font-family:Inter,system-ui,-apple-system,sans-serif;background:" +
+              (isDark ? "#030303" : "#fafafa") +
+              ";color:" +
+              (isDark ? "#fafafa" : "#09090b") +
+              ";"
+          );
+          var brand = document.createElement("div");
+          brand.textContent = "APEX MOVEMENT CO";
+          brand.setAttribute(
+            "style",
+            "color:#71717a;font-family:'JetBrains Mono',ui-monospace,monospace;font-weight:700;letter-spacing:0.35em;font-size:11px;"
+          );
+          var msg = document.createElement("p");
+          msg.textContent = "Page stalled while loading. Reload to reconnect.";
+          msg.setAttribute(
+            "style",
+            "margin:0;font-size:14px;opacity:0.75;max-width:300px;line-height:1.5;"
+          );
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.textContent = "RELOAD";
+          btn.setAttribute(
+            "style",
+            "min-height:44px;min-width:140px;padding:0 20px;border:none;border-radius:12px;background:" +
+              (isDark ? "#ffffff" : "#09090b") +
+              ";color:" +
+              (isDark ? "#09090b" : "#ffffff") +
+              ";font-family:'Space Grotesk',system-ui,sans-serif;font-weight:700;font-size:12px;letter-spacing:0.12em;cursor:pointer;"
+          );
+          btn.addEventListener("click", function () {
+            btn.disabled = true;
+            btn.textContent = "RELOADING...";
+            clearStaleWorkersAndCaches(function () {
+              window.location.reload();
+            });
+          });
+          wrap.appendChild(brand);
+          wrap.appendChild(msg);
+          wrap.appendChild(btn);
+          root.appendChild(wrap);
+        }
+        function triggerRecovery(allowSsrReload) {
+          if (mounted) {
+            cleanup();
+            return;
+          }
+          if (!allowSsrReload && hasStaticSsrContent()) {
+            cleanup();
+            return;
+          }
+          var canAutoReload = false;
+          try {
+            var last = Number(sessionStorage.getItem(RECOVER_KEY) || "0");
+            var now = Date.now();
+            if (!last || now - last > 20000) {
+              sessionStorage.setItem(RECOVER_KEY, String(now));
+              canAutoReload = true;
+            }
+          } catch (e) {}
+          if (canAutoReload) {
+            clearStaleWorkersAndCaches(function () {
+              window.location.reload();
+            });
+          } else {
+            showFallbackUI();
+          }
+        }
+        function onScriptError(event) {
+          if (mounted) {
+            cleanup();
+            return;
+          }
+          var target = event && event.target;
+          if (target && target.tagName === "SCRIPT") {
+            var src = target.getAttribute("src") || "";
+            if (src.indexOf("/src/main") !== -1 || src.indexOf("/assets/index-") !== -1) {
+              triggerRecovery(true);
+            }
+          }
+        }
+        window.addEventListener("error", onScriptError, true);
+        timer = setTimeout(function () {
+          triggerRecovery(false);
+        }, 15000);
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

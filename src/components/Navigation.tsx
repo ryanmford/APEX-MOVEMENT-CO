@@ -4,7 +4,10 @@ import { useLocation, useNavigate, Link } from 'react-router-dom';
 import { Menu, Moon, Sun, X, ChevronDown, ArrowUpRight, ChevronRight } from 'lucide-react';
 import { useAppContext } from '../contexts/AppContext';
 import { useScroll } from '../hooks/useScroll';
-import { useModalBehavior } from '../hooks/useModalBehavior';
+import {
+  consumeModalHistorySlotForNavigation,
+  useModalBehavior,
+} from '../hooks/useModalBehavior';
 import { CONFIG } from '../data';
 import { cn, scrollToTopSafe } from '../lib/apex-utils';
 import { preloadCoachRoute } from '../lib/route-preload';
@@ -54,7 +57,7 @@ export const Navigation = React.memo(function Navigation({
     setIsMenuOpen(false);
   }, [setIsMenuOpen]);
 
-  useModalBehavior(isMenuOpen, closeDrawer, drawerRef);
+  useModalBehavior(isMenuOpen, closeDrawer, drawerRef, { enableBackClose: true });
 
   useEffect(() => {
     if (!switcherOpen) return;
@@ -111,16 +114,23 @@ export const Navigation = React.memo(function Navigation({
         scrollToTopSafe();
         return;
       }
+      const hadOverlayHistorySlot = isMenuOpen && consumeModalHistorySlotForNavigation();
       setIsMenuOpen(false);
       setSwitcherOpen(false);
       if (location.pathname === targetPath && (location.hash || location.search)) {
         e.preventDefault();
-        navigate(targetPath);
+        navigate(targetPath, { replace: hadOverlayHistorySlot });
         scrollToTopSafe();
+        return;
+      }
+      if (hadOverlayHistorySlot) {
+        e.preventDefault();
+        navigate(targetPath, { replace: true });
       }
     },
     [
       closeDrawer,
+      isMenuOpen,
       location.hash,
       location.pathname,
       location.search,
@@ -131,8 +141,12 @@ export const Navigation = React.memo(function Navigation({
   );
 
   const handleMobileOpenInquiries = useCallback(() => {
+    const hadOverlayHistorySlot = consumeModalHistorySlotForNavigation();
     setIsMenuOpen(false);
-    openModal('inquiries');
+    openModal('inquiries', {
+      replace: hadOverlayHistorySlot,
+      inheritHistoryPush: hadOverlayHistorySlot,
+    });
   }, [openModal, setIsMenuOpen]);
 
   const navLinks = useMemo(
@@ -181,6 +195,7 @@ export const Navigation = React.memo(function Navigation({
   return (
     <>
       <header
+        data-hq-no-page-zoom="true"
         className={cn(
           'fixed top-0 inset-x-0 w-full z-[300] pt-[var(--safe-top)] pr-[var(--hq-scrollbar-comp,0px)] transition-colors duration-200 border-b',
           scrolled || currentView !== 'home'

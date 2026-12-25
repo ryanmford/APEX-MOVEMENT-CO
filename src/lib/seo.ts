@@ -1,7 +1,7 @@
 import type { FaqItem } from '../types';
 import { ECOSYSTEM_URLS, SITE_ORIGIN } from './urls';
 
-export const OG_IMAGE_CACHE_BUST = 'v5';
+export const OG_IMAGE_CACHE_BUST = 'v6';
 export const DEFAULT_OG_IMAGE = `${SITE_ORIGIN}/og-home.png?v=${OG_IMAGE_CACHE_BUST}`;
 export const COACH_OG_IMAGE = `${SITE_ORIGIN}/og-coach.png?v=${OG_IMAGE_CACHE_BUST}`;
 

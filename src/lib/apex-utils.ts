@@ -42,11 +42,7 @@ export function isSlowConnection(): boolean {
   const conn = (navigator as Navigator & { connection?: NetworkInformationLike }).connection;
   if (!conn) return false;
   if (conn.saveData) return true;
-  return (
-    conn.effectiveType === 'slow-2g' ||
-    conn.effectiveType === '2g' ||
-    conn.effectiveType === '3g'
-  );
+  return conn.effectiveType === 'slow-2g' || conn.effectiveType === '2g';
 }
 
 export function scrollToTopSafe(): void {
